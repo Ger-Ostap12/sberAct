@@ -1721,6 +1721,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             self._format_amount_value, self._normalize_date_format,
         )
         self._remove_zero_fns_penalty_paragraph(doc, data)
+        self._remove_self_bankruptcy_amounts_paragraph(doc, data)
         cleaned_data = self._prepare_replacement_data(doc, data)
         # is_ip нужен ниже по методу; пролог его не возвращает — пересчёт из cleaned_data
         is_ip = "ip_enforcement" in (cleaned_data.get("sourceDocumentType") or "").lower()
@@ -1737,10 +1738,14 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         is_ip_collateral = (cleaned_data.get("sourceDocumentType") or "").lower() == "ip_enforcement_statement_collateral"
         is_physical_collateral = (cleaned_data.get("sourceDocumentType") or "").lower() in ["physical_realization_collateral", "physical_restructuring_collateral", "observation_collateral", "competition_collateral"]
 
+        # Абзацы с текстом до вычисток: опустевшие из них удаляются в конце метода.
+        filled_paragraphs: Dict[int, Any] = {}
+
         if is_mortgage_document:
             # Неустойка: если в заявлении её не было — убираем маркер [15] вместе с контекстом.
             self._apply_penalty_removal(doc, cleaned_data)
         else:
+            filled_paragraphs = self._snapshot_filled_paragraphs(doc)
             self._apply_empty_amounts_removal(doc, cleaned_data, field_mapping, is_ip or is_physical_collateral)
             self._unwrap_org_name_markers(doc, cleaned_data)
             self._normalize_case_number_markers(doc)
@@ -1895,8 +1900,11 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
        
         if not is_mortgage_document:
             self._apply_secretary_wording(doc, str(cleaned_data.get("authorRole") or "").strip().lower())
+            dropped = self._drop_emptied_paragraphs(doc, filled_paragraphs)
+            if dropped:
+                logger.info(f"Удалено абзацев, опустевших при генерации: {dropped}")
 
-        
+
         self._postprocess_document_formatting(doc, cleaned_data)
 
         # Последним: замены через paragraph.text после этого шага стёрли бы выделение.
@@ -2049,6 +2057,34 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 else:
                     parent.remove(element)
 
+    # «…следует включить в третью очередь реестра в соответствии с пунктом 3
+    # статьи 213.27…» вместе с соседней фразой об отдельном учёте неустоек.
+    _SELF_BANKRUPTCY_AMOUNTS = re.compile(
+        r"следует\s+включить\s+в\s+третью\s+очередь\s+реестра\s+в\s+соответствии\s+"
+        r"с\s+пунктом\s+3\s+статьи\s+213\.27",
+        re.IGNORECASE,
+    )
+
+    def _remove_self_bankruptcy_amounts_paragraph(self, doc: DocxDocument, data: Dict[str, Any]) -> None:
+        """В заявлении самобанкрота сумм по кредиторам нет, поэтому абзац о включении
+        долга, процентов и неустойки в третью очередь не печатается вовсе."""
+        if not self._is_self_bankruptcy(data):
+            return
+        for par in list(self._iter_all_paragraphs(doc)):
+            if not self._SELF_BANKRUPTCY_AMOUNTS.search(self._paragraph_text(par)):
+                continue
+            element = par._element
+            parent = element.getparent()
+            if parent is None:
+                continue
+            # В ячейке и врезке Word требует хотя бы один абзац.
+            if len(parent.findall(qn("w:p"))) > 1:
+                parent.remove(element)
+            else:
+                for child in list(element):
+                    if child.tag != qn("w:pPr"):
+                        element.remove(child)
+
     def _marker_value(self, cleaned_data: Dict[str, Any], field_mapping: Dict[str, str],
                       number: str, priority: Dict[str, str]) -> Any:
         """Значение, которое подстановка положит в маркер: приоритетное поле, иначе
@@ -2123,7 +2159,10 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     rf",?\s*из\s+них:?\s*как\s+обеспеченн\w+\s+залогом{dash}{m_}{rub}",
                 ] + items
             if number == "0071":
-                items = [rf",?\s*в\s+том\s+числе\s+неустойка{dash}{m_}{rub}"] + items
+                # Обе записи статьи: «в том числе неустойка – [0071] руб.» и
+                # «в том числе [0071] руб. – неустойка».
+                items = [rf",?\s*в\s+том\s+числе\s+неустойка{dash}{m_}{rub}",
+                         rf",?\s*в\s+том\s+числе\s+{m_}{rub}{dash}неустойк\w*"] + items
             if number == "16":
                 items = [rf"о\s+взыскании\s+с\s+должника\s+государственной\s+пошлины\s+в\s+размере\s*{m_}{rub}"] + items
             for item in items:
@@ -2137,8 +2176,14 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             # «требования об установлении [15] руб. неустойки учесть отдельно…» —
             # без суммы всё предложение теряет смысл.
             if number in ("15", "0071"):
-                anchor = re.compile(rf"требовани\w+\s+об\s+установлении\s+(?:неустойки\s+в\s+сумме\s*)?{m_}",
-                                    re.IGNORECASE)
+                # Вторая форма — самобанкротные акты: «Требование в размере [15] руб.
+                # неустойки следует включить…». Соседнее предложение об отдельном
+                # учёте санкций остаётся: решение Андрея 11.11.2026.
+                anchor = re.compile(
+                    rf"требовани\w+\s+(?:об\s+установлении\s+(?:неустойки\s+в\s+сумме\s*)?{m_}"
+                    rf"|в\s+размере\s*{m_}\s*(?:руб\w*\.?\s*)?неустойк\w*)",
+                    re.IGNORECASE,
+                )
                 for par in paragraphs:
                     text = self._paragraph_text(par)
                     found = anchor.search(text)

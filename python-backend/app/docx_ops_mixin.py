@@ -331,8 +331,59 @@ class DocxOpsMixin:
         anchor.addnext(new_run)
         return new_run
 
+    # Содержимое, ради которого абзац нужен даже без текста.
+    _LAYOUT_NODES = ("w:drawing", "w:pict", "w:object", "w:bookmarkStart",
+                     "w:bookmarkEnd", "w:sectPr")
+
+    def _snapshot_filled_paragraphs(self, doc: Document) -> Dict[int, Any]:
+        """Был ли текст в каждом абзаце на момент снимка.
+
+        Ссылки держим на ВСЕ абзацы: lxml освобождает обёртки без ссылок и выдаёт
+        их id новым элементам, из-за чего снимок опознавал бы чужой абзац.
+        """
+        return {
+            id(par._element): (par._element, bool(self._paragraph_text(par).strip()))
+            for par in list(self._iter_all_paragraphs(doc))
+        }
+
+    @staticmethod
+    def _paragraph_keeps_layout(element) -> bool:
+        """Картинка, разрыв страницы, закладка или свойства секции внутри абзаца:
+        такой абзац держит вёрстку и после вычистки текста."""
+        for tag in DocxOpsMixin._LAYOUT_NODES:
+            if element.find(".//" + qn(tag)) is not None:
+                return True
+        return any(br.get(qn("w:type")) == "page" for br in element.iter(qn("w:br")))
+
+    def _drop_emptied_paragraphs(self, doc: Document, filled: Dict[int, Any]) -> int:
+        """Удаляет абзацы, опустевшие при генерации: вырезанная статья долга,
+        пошлина или неустойка оставляла пустую строку вместо абзаца.
+
+        Пустые строки самого шаблона не трогаем — они держат межблочные отступы.
+        """
+        removed = 0
+        for par in list(self._iter_all_paragraphs(doc)):
+            element = par._element
+            before = filled.get(id(element))
+            if before is None or before[0] is not element or not before[1]:
+                continue
+            if self._paragraph_text(par).strip():
+                continue
+            if self._paragraph_keeps_layout(element):
+                continue
+            parent = element.getparent()
+            # В ячейке и врезке Word требует хотя бы один абзац.
+            if parent is None or len(parent.findall(qn("w:p"))) <= 1:
+                continue
+            parent.remove(element)
+            removed += 1
+        return removed
+
     def _iter_all_paragraphs(self, doc: Document):
         """Абзацы тела, таблиц, врезок и колонтитулов — один проход без дублей."""
+        # Выданные элементы держим: без ссылки lxml освобождает обёртку и отдаёт
+        # её id следующему абзацу, а тот отсеивался бы как уже виденный.
+        yielded = []
         seen = set()
         roots = [doc.element.body]
         for section in doc.sections:
@@ -348,6 +399,7 @@ class DocxOpsMixin:
                 if id(element) in seen:
                     continue
                 seen.add(id(element))
+                yielded.append(element)
                 yield _ParagraphView(element)
 
     def _clear_paragraphs_containing_only_placeholder(self, doc: Document, placeholder: str) -> None:

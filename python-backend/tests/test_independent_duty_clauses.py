@@ -103,9 +103,9 @@ def test_actual_rtk_acceptance_template(gen, loan, bankruptcy):
     text = "\n".join(p.text for p in doc.paragraphs)
     assert "[16]" not in text and "[17]" not in text
     assert ("государственной пошлины в размере 200 руб." in text) == bool(bankruptcy)
-    assert ("100 – государственная пошлина" in text) == bool(loan)
+    assert ("100 руб. – государственная пошлина" in text) == bool(loan)
     if loan:
-        assert text.index("штампу канцелярии") < text.index("100 – государственная пошлина")
+        assert text.index("штампу канцелярии") < text.index("100 руб. – государственная пошлина")
     if bankruptcy:
         assert text.index("штампу канцелярии") < text.index("государственной пошлины в размере 200 руб.")
     if not loan and bankruptcy:
@@ -159,10 +159,10 @@ def test_duties_stay_after_debt_list_with_mixed_contracts_and_empty_dates(gen):
         ],
     })
     text = next(p.text for p in doc.paragraphs if "штампу канцелярии" in p.text)
-    assert text.startswith("****** (согласно штампу канцелярии)")
+    assert text.startswith("****** (согласно штампу канцелярии")
     assert text.index("штампу канцелярии") < text.index("обратилось")
     assert text.index("обратилось") < text.index("неустойка")
-    assert text.index("неустойка") < text.index("105 544 – государственная пошлина")
-    assert text.index("105 544 – государственная пошлина") < text.index("123 123 руб.")
+    assert text.index("неустойка") < text.index("105 544 руб. – государственная пошлина")
+    assert text.index("105 544 руб. – государственная пошлина") < text.index("123 123 руб.")
     for number in ("1383367", "2105586", "99ТКПР24061300419782"):
         assert text.count(number) == 1

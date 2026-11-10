@@ -295,6 +295,20 @@ class ObligationsRenderMixin:
         """Повторяет знак номера в сводном списке, сохраняя сами номера."""
         return re.sub(r",\s*(?:№\s*)?(?=[^\s,])", ", № ", value)
 
+    def _contract_slot_count(self, doc: Document, placeholders=None) -> int:
+        """Сколько слотов договоров размечено в шаблоне: [100]+, [110]+, [120]+."""
+        placeholders = self._collect_placeholders(doc) if placeholders is None else placeholders
+        slots: Set[int] = set()
+        for placeholder in placeholders:
+            match = re.match(r"\[(\d+)\]", placeholder)
+            if not match:
+                continue
+            number = int(match.group(1))
+            for base in (100, 110, 120):
+                if base <= number < base + 10:
+                    slots.add(number - base)
+        return (max(slots) + 1) if slots else 0
+
     def replace_obligations_data(self, doc: Document, data: Dict[str, Any]):
         """
         Заменяет данные об обязательствах (договорах) в документе
@@ -308,6 +322,11 @@ class ObligationsRenderMixin:
         obligations = data.get('obligations', [])
         if not obligations or not isinstance(obligations, list):
             logger.warning("Нет данных об обязательствах для замены")
+            self._cleanup_contract_slots(
+                doc, 0, self._contract_slot_count(doc),
+                (data.get("sourceDocumentType") or "").lower() == "mortgage_claim",
+                bool(data.get("_skip_obligation_blocks")),
+            )
             return
 
         logger.info(f"Найдено {len(obligations)} обязательств")
@@ -339,23 +358,7 @@ class ObligationsRenderMixin:
 
         # Собираем информацию о плейсхолдерах обязательств, реально присутствующих в шаблоне
         placeholders_in_doc = self._collect_placeholders(doc)
-        available_slots: Set[int] = set()
-        for placeholder in placeholders_in_doc:
-            match = re.match(r"\[(\d+)\]", placeholder)
-            if not match:
-                continue
-            number = int(match.group(1))
-            slot_index: Optional[int] = None
-            if 100 <= number < 110:
-                slot_index = number - 100
-            elif 110 <= number < 120:
-                slot_index = number - 110
-            elif 120 <= number < 130:
-                slot_index = number - 120
-            if slot_index is not None:
-                available_slots.add(slot_index)
-
-        max_slots = (max(available_slots) + 1) if available_slots else 0
+        max_slots = self._contract_slot_count(doc, placeholders_in_doc)
         summary_placeholder = "[992]"
         has_summary_placeholder = summary_placeholder in placeholders_in_doc
 
@@ -517,6 +520,13 @@ class ObligationsRenderMixin:
         if not skip_obligations:
             self._cleanup_unused_obligation_placeholders(doc, obligations)
 
+        self._cleanup_contract_slots(doc, obligations_count, max_slots,
+                                    is_mortgage, skip_obligations)
+
+    def _cleanup_contract_slots(self, doc: Document, obligations_count: int, max_slots: int,
+                                is_mortgage: bool, skip_obligations: bool) -> None:
+        """Чистит слоты договоров, которым не хватило обязательств: без этого в акте
+        остаются «по договору № от ,» и голые хвосты «от №»."""
         slot_count = max_slots if max_slots else 5
         if not is_mortgage and obligations_count < slot_count:
             # Сначала удаляем текстовые куски для несуществующих обязательств
