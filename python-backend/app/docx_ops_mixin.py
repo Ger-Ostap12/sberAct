@@ -860,6 +860,29 @@ class DocxOpsMixin:
 
         return placeholders
 
+    _MONTHS_GENITIVE = (
+        "", "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря",
+    )
+
+    def _date_in_words(self, value: str) -> str:
+        """Дата прописью: «21.05.26» -> «21» мая 2026 года.
+        Вид тот же, что у [66]. Не дата (маркер [19] допускает текст) — как есть."""
+        text = str(value or "").strip()
+        match = re.fullmatch(r"(\d{1,2})[.,\-/](\d{1,2})[.,\-/](\d{2}|\d{4})", text)
+        if not match:
+            iso = re.fullmatch(r"(\d{4})[.\-](\d{1,2})[.\-](\d{1,2})", text)
+            if not iso:
+                return text
+            year, month, day = (int(p) for p in iso.groups())
+        else:
+            day, month, year = (int(p) for p in match.groups())
+            if year < 100:  # двузначный год шапки: «25» -> 2025
+                year += 2000
+        if not (1 <= day <= 31 and 1 <= month <= 12 and 1900 <= year <= 2100):
+            return text
+        return f"«{day:02d}» {self._MONTHS_GENITIVE[month]} {year} года"
+
     def _format_date_66(self, date_value: str) -> str:
         """
         Форматирует дату для маркера [66] в вид: «день» месяц год года.
