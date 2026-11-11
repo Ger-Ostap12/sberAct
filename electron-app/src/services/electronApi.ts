@@ -2,6 +2,7 @@ import { guarded } from '../shared/lib/diagnostics';
 import type { DiagnosticEvent } from '../shared/lib/diagnostics';
 import { AnalysisResult, ExtractedData } from '../types';
 import { Bank } from '../shared/constants/banks';
+import { GuardianshipOffice } from '../shared/constants/guardianship';
 import { webApi } from './webApi';
 
 // ── Формы запросов/ответов backend (snake_case — как отдаёт Python/preload) ──
@@ -242,6 +243,7 @@ export interface ElectronAPI {
   getTemplates: () => Promise<unknown>;
   /** Единый реестр банков-кредиторов с бэкенда (GET /banks). */
   getBanks: () => Promise<Bank[]>;
+  getGuardianshipOffices: () => Promise<GuardianshipOffice[]>;
   downloadDocument: (documentId: string) => Promise<DownloadResult>;
   downloadAllDocuments: (data: DownloadAllDocumentsRequest) => Promise<DownloadResult>;
   getDownloadPaths: () => Promise<unknown>;
@@ -421,6 +423,9 @@ export const getExtractedData = (): Promise<ExtractedData | null> =>
 export const selectFile = (): Promise<string | null> => guarded('Не удалось выбрать файл.', () => getApi().selectFile());
 
 export const getBanks = (): Promise<Bank[]> => guarded('Не удалось получить список кредиторов.', () => getApi().getBanks());
+
+export const getGuardianshipOffices = (): Promise<GuardianshipOffice[]> =>
+  guarded('Не удалось получить список органов опеки.', () => getApi().getGuardianshipOffices());
 
 // ── Convert-шаг ──
 

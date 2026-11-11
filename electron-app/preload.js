@@ -186,6 +186,20 @@ try {
     }
   },
 
+  // Органы опеки Ростова по районам с бэкенда (GET /guardianship)
+  getGuardianshipOffices: async () => {
+    try {
+      const response = await fetchBackend('/guardianship');
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status + ': ' + await response.text());
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error getting guardianship offices:', error);
+      throw error;
+    }
+  },
+
   // Единый реестр банков-кредиторов с бэкенда (GET /banks)
   getBanks: async () => {
     try {

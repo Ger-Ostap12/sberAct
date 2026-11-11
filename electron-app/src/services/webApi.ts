@@ -196,6 +196,11 @@ export const webApi: ElectronAPI = {
     return res.json();
   },
 
+  getGuardianshipOffices: async () => {
+    const res = await fetchBackend('/guardianship');
+    return res.json();
+  },
+
   downloadDocument: async (documentId: string): Promise<DownloadResult> => {
     try {
       const res = await fetchBackend(`/download-document/${documentId}`);

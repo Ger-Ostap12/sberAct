@@ -19,6 +19,7 @@ import BackIcon from '@mui/icons-material/ArrowBack';
 import CheckIcon from '@mui/icons-material/CheckCircle';
 import { DocumentData, ExtractedData, Obligation, Collateral, CollateralType, EntityType, CollateralOption, DebtorStatus, ApplicationKind, SelectedAct, ThirdParty, Creditor, Debtor, Heir, PartyLite, MortgageKind, MortgageProperty } from '../../types';
 import { useBanks } from './hooks/useBanks';
+import { useGuardianshipOffices } from './hooks/useGuardianshipOffices';
 import { extractCollateralData } from '../../shared/lib/collateral';
 import { isFnsCreditor, FNS_CREDITOR_KEY } from '../../shared/lib/banks';
 import { buildSubmitData } from './lib/buildSubmitData';
@@ -64,6 +65,7 @@ import AbsentDebtorSection from './sections/AbsentDebtorSection';
 import DeceasedSection from './sections/DeceasedSection';
 import ThirdPartiesSection from './sections/ThirdPartiesSection';
 import CreditorsListSection from './sections/CreditorsListSection';
+import FamilySection from './sections/FamilySection';
 import DebtorsSection from './sections/DebtorsSection';
 import CreditorSection from './sections/CreditorSection';
 import FinancesSection from './sections/FinancesSection';
@@ -143,6 +145,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
 
   // Единый реестр банков с бэкенда (для дропдауна кредитора и автозаполнения).
   const banks = useBanks();
+  const guardianshipOffices = useGuardianshipOffices();
 
   // Состояние для выбора актов
   const [entityType, setEntityType] = useState<EntityType | null>(null);
@@ -579,8 +582,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         );
 
         // Кредиторы приходят готовым списком из шапки самобанкрота; у прочих
-        // заявлений он пуст — секция тогда не показывается.
-        const initialCreditors: Creditor[] = (propExtractedData.creditors || []).map((c, i) => ({
+        // заявлений он пуст — секция тогда не показывается. Разбор собирает всех,
+        // но суд называет одного заявленного, поэтому юристу показываем первого.
+        const initialCreditors: Creditor[] = (propExtractedData.creditors || []).slice(0, 1).map((c, i) => ({
           ...c,
           id: c.id || `creditor-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`
         }));
@@ -1432,9 +1436,13 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                   <Grid container spacing={3}>
                     <Grid item xs={12} md={6}>
                       <ManagerSection editedFields={editedFields} onFieldChange={handleFieldChange} showSro={showSroField} showFio={showFioField} />
+                      {/* У самобанкрота финансов нет и в ФНС-раскладке: суммы
+                          по кредиторам в его акт не попадают. */}
+                      {!isSelf && (
                       <Box sx={{ mt: 3 }}>
                         <FinancesSection editedFields={editedFields} onFieldChange={handleFieldChange} financeBreakdown={analysisResult?.financeBreakdown} fieldQuality={analysisResult?.fieldQuality} />
                       </Box>
+                      )}
                     </Grid>
                     <Grid item xs={12} md={6}>
                       <PriorCollectionSection editedFields={editedFields} onFieldChange={handleFieldChange} />
@@ -1504,6 +1512,18 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 onUpdate={updateCreditor}
                 onAdd={addCreditor}
                 onRemove={removeCreditor}
+              />
+                </Grid>
+                )}
+
+                {/* Семья должника — только у самобанкрота: от неё зависят абзацы
+                    о браке, детях и привлечении органа опеки. */}
+                {isSelf && !isMortgage && (
+                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+              <FamilySection
+                editedFields={editedFields}
+                onFieldChange={handleFieldChange}
+                offices={guardianshipOffices}
               />
                 </Grid>
                 )}
