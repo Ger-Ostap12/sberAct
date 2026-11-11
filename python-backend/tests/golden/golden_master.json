@@ -132,7 +132,7 @@
    "introducedProcedure": "competition",
    "kommersantDate": "21.02.2026",
    "legalShortName": "СПОРТ",
-   "loanDebt": "5 529 653,03",
+   "loanDebt": "4 525 618,52",
    "loanStateDuty17": "220 570,00",
    "managerAddress": "127247, Москва, а/я 3",
    "managerInn": "772836588079",
@@ -341,7 +341,7 @@
    "inn": "644986285759, 644122681613",
    "interest": "211 032,76",
    "interest14": "211 032,76",
-   "loanDebt": "5 825 199,47",
+   "loanDebt": "5 538 563,74",
    "mortgageAppraisalReport1223": "№3782800 от 12.12.2022",
    "mortgageCollateralDescription1221": "Жилой дом, общей площадью 112.4 кв. м; Земельный участок, площадью 400 +/- 7 кв.м",
    "mortgageCollateralValue1224": "7166525",
@@ -766,7 +766,7 @@
    "inn": "231552257675",
    "interest": "237 906,88",
    "interest14": "237 906,88",
-   "loanDebt": "3 670 388,48",
+   "loanDebt": "3 427 257,83",
    "mortgageAppraisalReport1223": "№ 1877 от 15.03.2023",
    "mortgageCollateralDescription1221": "Квартира, общей площадью 83,9 кв. м., назначение жилое",
    "mortgageCollateralValue1224": "9010003,00",
@@ -948,7 +948,7 @@
    "inn": "200645614456",
    "interest": "71 922,24",
    "interest14": "71 922,24",
-   "loanDebt": "1 652 404,86",
+   "loanDebt": "1 579 243,52",
    "mortgageCollateralDescription1221": "Земельный участок, площадью 20:95:3049475:94 кв. м",
    "mortgageCollateralValue1224": "1 787 000",
    "mortgageCourtAddress001": "366300, г. Шали, ул. Чичерина, д. 6 А",
@@ -1133,7 +1133,7 @@
    "inn": "261263622039, 081255089801",
    "interest": "144 547,24",
    "interest14": "144 547,24",
-   "loanDebt": "1 734 694,06",
+   "loanDebt": "1 532 887,70",
    "mortgageAppraisalReport1223": "№ 170/59-1204",
    "mortgageCollateralDescription1221": "Жилой дом, общей площадью 71,1 кв. м; Земельный участок, площадью 461 +/- 8 кв.м",
    "mortgageCollateralValue1224": "3056000",
@@ -1347,7 +1347,7 @@
    "inn": "261543614802, 232879397753",
    "interest": "71 006,34",
    "interest14": "71 006,34",
-   "loanDebt": "1 177 237,23",
+   "loanDebt": "1 091 394,73",
    "mortgageAppraisalReport1223": "№3782800 от 12.12.2022",
    "mortgageCollateralDescription1221": "Жилой дом, общей площадью 69,7 кв. м; Земельный участок, площадью 1500 +/- 14 кв.м",
    "mortgageCollateralValue1224": "1918000",
@@ -1546,7 +1546,7 @@
    "inn": "201233777777",
    "interest": "166 506,03",
    "interest14": "166 506,03",
-   "loanDebt": "1 844 383,84",
+   "loanDebt": "1 667 918,04",
    "mortgageAppraisalReport1223": "№ Н-243/2024 от 22.08.2024",
    "mortgageCollateralDescription1221": "Жилой дом, общей площадью 252,9 кв. м., назначение жилое; Земельный участок, площадью 1053 +/- 11 кв.м",
    "mortgageCollateralValue1224": "4415000,00",
@@ -1795,7 +1795,7 @@
    "inn": "280111111111",
    "interest": "156 502,76",
    "interest14": "156 502,76",
-   "loanDebt": "5 199 989,94",
+   "loanDebt": "5 040 063,34",
    "mortgageCollateralDescription1221": "Квартира",
    "mortgageCollateralValue1224": "4 067 000,00",
    "mortgageCourtAddress001": "350001, г. Краснодар, ул. Ставропольская, д. 18/6",
@@ -1955,12 +1955,6 @@
   "fieldIssues": [
    {
     "cleared": false,
-    "field": "inn",
-    "reason": "ИНН не проходит контрольную сумму",
-    "value": "790499999999"
-   },
-   {
-    "cleared": false,
     "field": "companyInn",
     "reason": "ИНН не проходит контрольную сумму",
     "value": "790499999999"
@@ -1970,6 +1964,12 @@
     "field": "creditorAddress",
     "reason": "Юридический адрес в документе расходится со справочником: «117312, г. Москва, ул. Вавилова, д. 19». Проверьте.",
     "value": "117312, г. Москва, ул. Вавилова, д.29"
+   },
+   {
+    "cleared": false,
+    "field": "inn",
+    "reason": "ИНН не проходит контрольную сумму",
+    "value": "790499999999"
    },
    {
     "cleared": false,
@@ -2020,7 +2020,7 @@
    "inn": "790499999999",
    "interest": "13 239,54",
    "interest14": "13 239,54",
-   "loanDebt": "499 999,53",
+   "loanDebt": "486 151,03",
    "mortgageCollateralDescription1221": "Жилой дом, общей площадью 106.4 кв. м; Земельный участок, площадью 800 +/- 10 кв.м",
    "mortgageCollateralValue1224": "6 674 000",
    "mortgageCourtAddress001": "353520, г. Темрюк, ул. Таманская, д. 11",
@@ -2144,7 +2144,7 @@
   "debtorStatusHint": null,
   "debtors": [
    {
-    "address": "347375, Ростовская область, г. Волгодонск, пр-кт Курчатова д. 55, кв. 203.",
+    "address": "347375, Ростовская область, г. Волгодонск, пр-кт Курчатова д. 55, кв. 203",
     "birthDate": "01.06.1975",
     "birthPlace": "",
     "inn": "",
@@ -2192,7 +2192,7 @@
    "interest": "39 667,74",
    "interest14": "39 667,74",
    "introducedProcedure": "realization",
-   "loanDebt": "218 897,30",
+   "loanDebt": "505 750,27",
    "managerAddress": "610000, Кировская обл., г. Киров, а/я 99",
    "managerName": "Шалегин Вячеслав Владимирович",
    "messageDate": "28.04.2026",
@@ -2335,7 +2335,7 @@
    "interest": "133 912,85",
    "interest14": "133 912,85",
    "introducedProcedure": "realization",
-   "loanDebt": "437 176,96",
+   "loanDebt": "295 330,43",
    "loanStateDuty17": "2 589,01",
    "managerAddress": "344000, обл Ростовская, г.Ростов-на-Дону, а/я 6262",
    "managerInn": "614106118605",
@@ -2584,7 +2584,7 @@
    "interest": "406 884 376,83",
    "interest14": "406 884 376,83",
    "legalShortName": "Форте Пром Стил ГМБХ",
-   "loanDebt": "1 871 897 982,82",
+   "loanDebt": "1 465 013 605,99",
    "obligationType": "Кредитный договор",
    "obligations": [
     {
@@ -2727,7 +2727,7 @@
    "interest": "406 884 376,83",
    "interest14": "406 884 376,83",
    "legalShortName": "Форте Пром ГМБХ",
-   "loanDebt": "1 871 897 982,82",
+   "loanDebt": "1 465 013 605,99",
    "obligationType": "Кредитный договор",
    "obligations": [
     {
@@ -2869,7 +2869,7 @@
    "interest": "0,00",
    "interest14": "0,00",
    "legalShortName": "Форте Пром Стил ГмбХ",
-   "loanDebt": "2 549 999 707,35",
+   "loanDebt": "3 977 344 345,76",
    "messageDate": "27.03.2026",
    "messageNumber": "34855431",
    "obligations": [
@@ -3187,7 +3187,7 @@
    "interest14": "4 944,00",
    "introducedProcedure": "realization",
    "kommersantDate": "13.12.2025",
-   "loanDebt": "104 977,05",
+   "loanDebt": "99 997,16",
    "managerAddress": "пр. Соколова д. 63 а/я 525, г. Ростов - на - Дону, 344000",
    "managerName": "Карпусь Александра Викторовна",
    "obligations": [
@@ -3326,7 +3326,7 @@
    "interest": "278 844,35",
    "interest14": "278 844,35",
    "introducedProcedure": "realization",
-   "loanDebt": "3 779 221,49",
+   "loanDebt": "3 500 377,14",
    "managerAddress": "386151, РЕСП ИНГУШЕТИЯ, СЕЛО ЭКАЖЕВО, НАЗРАНОВСКИЙ Р-Н, УЛ МУТАЛИЕВА, 120",
    "managerInn": "060203933434",
    "managerName": "Аушев Дауд Мухамедович",
@@ -3457,7 +3457,7 @@
    "forfeit15": "0,00",
    "interest": "0,00",
    "interest14": "0,00",
-   "loanDebt": "8 020,73",
+   "loanDebt": "65 677,56",
    "managerAddress": "105005,г. Москва, а/я 80",
    "managerName": "Загорулько Анна Павловна",
    "obligations": [
@@ -3570,7 +3570,7 @@
    "forfeit15": "0,00",
    "interest": "0,00",
    "interest14": "0,00",
-   "loanDebt": "3 029,43",
+   "loanDebt": "79 968,05",
    "managerAddress": "191024, г. Санкт-Петербург, пр-кт Невский, д 148, литер А",
    "managerName": "Бубнова Светлана Васильевна",
    "obligations": [
@@ -3683,7 +3683,7 @@
    "forfeit15": "0,00",
    "interest": "7,48",
    "interest14": "7,48",
-   "loanDebt": "98 658,66",
+   "loanDebt": "164 726,18",
    "managerAddress": "344003, г. Ростов-на-Дону, а/я 63",
    "managerName": "Кутилева Виктория Сергеевна",
    "obligations": [
@@ -3797,7 +3797,7 @@
    "interest": "66 824,56",
    "interest14": "66 824,56",
    "introducedProcedure": "realization",
-   "loanDebt": "499 895,57",
+   "loanDebt": "427 122,94",
    "managerAddress": "344012, г. Ростов-на-Дону, ул. Юфимцева, д. 10/1, оф. 1",
    "managerName": "Ермакова Ольга Игоревна",
    "messageDate": "04.05.2026",
@@ -4022,7 +4022,7 @@
    "interest14": "190 140,59",
    "introducedProcedure": "realization",
    "ipCollateralClaimAmount": "3 859 760,52",
-   "loanDebt": "4 536 273,95",
+   "loanDebt": "4 333 328,58",
    "managerAddress": "410004, обл. Саратовская, г Саратов, ул. им Чернышев-ского Н.Г., д 50А, оф. 506",
    "managerInn": "645100186818",
    "managerName": "Рябинина Екатерина Сергеевна",
@@ -4209,7 +4209,7 @@
    "inn": "614600107524",
    "interest": "2 599,47",
    "interest14": "2 599,47",
-   "loanDebt": "37 490,52",
+   "loanDebt": "34 696,19",
    "managerInn": "740706331908",
    "managerName": "Галифинова Татьяна Сергеевна",
    "obligationType": "кредитный договор",
@@ -4327,7 +4327,7 @@
    "introducedProcedure": "realization",
    "kommersantDate": "30.05.2026",
    "kommersantNumber": "95",
-   "loanDebt": "10 138,00",
+   "loanDebt": "304 202,60",
    "managerAddress": "344019, Ростовская обл., г. Ростов-на-Дону, пр-кт Шолохова, д. 34А, оф.З.2",
    "managerInn": "615519848330",
    "managerName": "Удодов Сергей Александрович",
@@ -4457,7 +4457,7 @@
    "forfeit15": "1 798,93",
    "interest": "69 884,02",
    "interest14": "69 884,02",
-   "loanDebt": "1 875,00",
+   "loanDebt": "213 740,80",
    "managerAddress": "344002, Российская Федерация, обл Ростовская, г Ростов-на-Дону, ул Станиславского, зд. 8а, оф. 104",
    "managerName": "Срыбный Антон Станиславович",
    "obligationType": "кредитный договор",
@@ -4591,7 +4591,7 @@
    "forfeit15": "2 606,73",
    "interest": "0,00",
    "interest14": "0,00",
-   "loanDebt": "43 858,74",
+   "loanDebt": "48 869,75",
    "loanStateDuty17": "2 000,00",
    "managerAddress": "344082, г. Ростов-на-Дону, а/я 2717",
    "managerName": "Тесёлкин Дмитрий Сергеевич",
@@ -4702,7 +4702,7 @@
    "inn": "616803491568",
    "interest": "28 854,66",
    "interest14": "28 854,66",
-   "loanDebt": "100 000,00",
+   "loanDebt": "71 145,34",
    "managerAddress": "350012, Краснодарский край, Краснодар, Красных Партизан, 77, а/я 4701",
    "managerInn": "632107827106",
    "managerName": "Ефимович Евгения Николаевна",
@@ -4930,7 +4930,7 @@
    "interest": "0,00",
    "interest14": "0,00",
    "introducedProcedure": "realization",
-   "loanDebt": "30 529,00",
+   "loanDebt": "1 180 576,92",
    "managerAddress": "344029, обл Ростовская, г. Ростов-на-Дону, ул. 1-й Конной Армии, д. 23/10, офис 31",
    "managerInn": "616602539072",
    "managerName": "Тимченко Павел Иванович",
@@ -5059,7 +5059,7 @@
    "interest": "430 254,83",
    "interest14": "430 254,83",
    "legalShortName": "АО \"КОНЦЕРН \"САРМАТ\"",
-   "loanDebt": "2 789 060,93",
+   "loanDebt": "2 294 779,03",
    "obligationType": "Кредитный договор",
    "obligations": [
     {
@@ -5177,7 +5177,7 @@
    "interest": "430 254,83",
    "interest14": "430 254,83",
    "legalShortName": "КОЛОР",
-   "loanDebt": "2 789 060,93",
+   "loanDebt": "2 294 779,03",
    "obligationType": "Кредитный договор",
    "obligations": [
     {
@@ -5327,7 +5327,7 @@
    "inn": "613001729242",
    "interest": "610 359,98",
    "interest14": "610 359,98",
-   "loanDebt": "7 371 840,35",
+   "loanDebt": "6 545 133,36",
    "obligationType": "кредитный договор",
    "obligations": [
     {
@@ -5386,7 +5386,7 @@
    "collateralOption": "no_collateral",
    "entityType": "individual",
    "recommendedActIds": [
-    "final_restructuring",
+    "final_realization",
     "acceptance_definition"
    ]
   },
@@ -5446,7 +5446,7 @@
    "inn": "616483649926",
    "interest": "5 821 169,19",
    "interest14": "5 821 169,19",
-   "loanDebt": "27 297 873,89",
+   "loanDebt": "20 865 698,85",
    "obligationType": "кредитный договор",
    "obligations": [
     {
@@ -5540,7 +5540,7 @@
    "collateralOption": "no_collateral",
    "entityType": "individual",
    "recommendedActIds": [
-    "final_restructuring",
+    "final_realization",
     "acceptance_definition"
    ]
   },
@@ -5603,7 +5603,7 @@
    "interest": "1 476 946,91",
    "interest14": "1 476 946,91",
    "ipHasCollateral": "false",
-   "loanDebt": "21 681 376,81",
+   "loanDebt": "19 966 873,26",
    "obligationType": "Кредитный договор",
    "obligations": [
     {
@@ -5773,7 +5773,7 @@
    "inn": "616270139617",
    "interest": "2 023 342,66",
    "interest14": "2 023 342,66",
-   "loanDebt": "9 313 520,81",
+   "loanDebt": "7 157 894,72",
    "messageDate": "15.04.2026",
    "messageNumber": "35315847",
    "obligationType": "кредитный договор",
@@ -5941,7 +5941,7 @@
    "interest": "33 302,82",
    "interest14": "33 302,82",
    "ipCollateralClaimAmount": "1 456 479,05",
-   "loanDebt": "2 100 477,62",
+   "loanDebt": "2 067 174,49",
    "mortgageCollateralDescription1221": "квартира, общей площадью 31.4 кв.м., кадастровый номер: 61:48:0030519:436, расположенный по адресу: Ростовская область, г. Волгодонск, ул. Ленина, д. 22, кв. 5.",
    "obligationType": "кредитный договор",
    "obligations": [
@@ -6327,7 +6327,7 @@
    "collateralOption": "collateral",
    "entityType": "individual",
    "recommendedActIds": [
-    "final_restructuring",
+    "final_realization",
     "acceptance_no_motion_no_duty_collateral"
    ]
   },
@@ -6384,7 +6384,7 @@
    "interest": "510 347 567,42",
    "interest14": "510 347 567,42",
    "legalShortName": "имеет неисполненные денежные",
-   "loanDebt": "4 826 804 161,25",
+   "loanDebt": "4 270 225 391,47",
    "obligations": [
     {
      "contractDate": "17.01.2024",
@@ -6666,7 +6666,7 @@
    "interest": "518 326 017,27",
    "interest14": "518 326 017,27",
    "legalShortName": "имеет неисполненные денежные",
-   "loanDebt": "5 032 544 855,59",
+   "loanDebt": "4 463 145 841,47",
    "obligations": [
     {
      "contractDate": "07.03.2023",
@@ -6888,7 +6888,7 @@
     "birthDate": "",
     "birthPlace": "",
     "inn": "3461063590",
-    "name": "Общество с ограниченной ответственностью ООО «Форте Пром Стил ГмбХ»",
+    "name": "ООО «Форте Пром Стил ГмбХ»",
     "ogrn": "1183443007659",
     "ogrnip": "",
     "snils": ""
@@ -6925,7 +6925,7 @@
    "interest": "518 326 017,27",
    "interest14": "518 326 017,27",
    "legalShortName": "ООО «Форте Пром Стил ГмбХ»",
-   "loanDebt": "5 032 544 855,59",
+   "loanDebt": "4 463 145 841,47",
    "obligations": [
     {
      "contractDate": "21.06.2024",
@@ -7139,7 +7139,7 @@
    "interest": "518 326 017,27",
    "interest14": "518 326 017,27",
    "legalShortName": "Форте Хоум ГмбХ",
-   "loanDebt": "1 400 000 000,00",
+   "loanDebt": "4 463 145 841,47",
    "obligations": [
     {
      "contractDate": "17.01.2024",
@@ -7617,7 +7617,7 @@
    "interest14": "15 303 966,59",
    "ipCollateralClaimAmount": "7224940,66",
    "legalShortName": "СПН ТРАК",
-   "loanDebt": "91 120 214,12",
+   "loanDebt": "74 925 412,05",
    "mortgageCollateralDescription1221": "Имущественное обеспечение в соответствии с договором залога.\nДоговор залога №6142027489-24-1З02 Залогодатель ООО «СПН ТРАК».\nавтомобиль: VIN: XWK27175090025634, Грузовой ИЖ 27175 2009.",
    "mortgageDebtorName": "Спн Трак",
    "mortgageDebtorNameDative": "Спн Трак",
@@ -7799,9 +7799,8 @@
    "collateralOption": "collateral_auto",
    "entityType": "legal",
    "recommendedActIds": [
-    "final_observation",
-    "acceptance_no_motion_no_duty_collateral",
-    "final_competition"
+    "final_competition",
+    "acceptance_no_motion_no_duty_collateral"
    ]
   },
   "thirdParties": []
@@ -7856,7 +7855,7 @@
    "interest": "5 902 239,34",
    "interest14": "5 902 239,34",
    "legalShortName": "ТМД",
-   "loanDebt": "31 633 546,28",
+   "loanDebt": "25 336 868,83",
    "obligationType": "кредитный договор",
    "obligations": [
     {
@@ -8085,9 +8084,9 @@
    "collateralOption": "no_collateral",
    "entityType": "legal",
    "recommendedActIds": [
-    "final_observation",
+    "final_competition",
     "acceptance_definition",
-    "final_competition"
+    "final_observation"
    ]
   },
   "thirdParties": []
@@ -8200,6 +8199,8 @@
    "companyInn": "612102429513",
    "contractNumber": "ами",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "125315, город Москва, Ленинградский пр-кт, д. 80 к. 9",
+   "creditorName": "АО МКК Займ-Экспресе",
    "debtAmount": "279 733,06",
    "debtorAddress": "347211, Ростовская обл, Морозовский р-н, Морозовск, ул Калинина, двлд 38",
    "debtorName": "Тарасенко (Матвеенко) Ольга Анатольевна",
@@ -8304,6 +8305,10 @@
    "childName_1": "Каплунов Евгений Витальевич",
    "companyInn": "615007959197",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "150003, Ярославская область, г Ярославль, Республиканская ул, д. 16",
+   "creditorInn": "7744000912",
+   "creditorName": "ПАО \"Банк ПСБ\"",
+   "creditorOgrn": "1027739019142",
    "debtAmount": "545 770,14",
    "debtorAddress": "346404,Ростовская обл., г. Новочеркасск, ул. Флерова, д. 4, кв. 18",
    "debtorName": "Каплунов Виталий Геннадиевич",
@@ -8432,6 +8437,10 @@
    "birthPlace": "с. Развильное Песчанокопский район Ростовская область",
    "companyInn": "612704321215",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "630099, Новосибирская область, город Новосибирск, Советская ул., д. 12, этаж 4",
+   "creditorInn": "5407496776",
+   "creditorName": "ООО МФК \"Джой Мани\"",
+   "creditorOgrn": "1145476064711",
    "debtAmount": "438 983,73",
    "debtorAddress": "347561, Ростовская область, Песчанокопский р-н, с. Развильное, ул. Соляника, д. 20",
    "debtorName": "Слабунов Сергей Сергеевич",
@@ -8535,6 +8544,8 @@
    "contractDate": "13.05.2024, 19.06.2024, 04.08.2025",
    "contractNumber": "2-1178/2024, 2-1535/2024, 2-1387/2025",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "121096, город Москва, Василисы Кожиной ул., д. 1, офис д13",
+   "creditorName": "ООО ПКО «Айди Коллект»",
    "debtAmount": "808 803,58",
    "debtSnapshotDate88": "10.03.2026",
    "debtorAddress": "346900, Ростовская обл., гор. Новошахтинск, ул. Харьковская, д. 259, кв. 103",
@@ -8606,8 +8617,7 @@
    "entityType": "individual",
    "recommendedActIds": [
     "final_realization",
-    "acceptance_definition",
-    "final_restructuring"
+    "acceptance_definition"
    ]
   },
   "thirdParties": []
@@ -8709,13 +8719,13 @@
     "ogrn": "1205400014467"
    },
    {
-    "address": "115432, город Москва, Даниловский р-н, пр-кт Андропова, дом 18 корп. 1 Уполномоченный орган:",
+    "address": "115432, город Москва, Даниловский р-н, пр-кт Андропова, дом 18 корп. 1",
     "inn": "9725144937",
     "name": "ООО МКК «М-ФИНАНС»",
     "ogrn": "1237700922645"
    },
    {
-    "address": "346500, Ростовская область, город Шахты, улица Советская, дом 134 А Сумма задолженности перед кредиторами: 826 313,77 руб.",
+    "address": "346500, Ростовская область, город Шахты, улица Советская, дом 134 А",
     "name": "Межрайонная инспекция Федеральной налоговой службы № 12 по Ростовской области"
    }
   ],
@@ -8752,11 +8762,17 @@
    "companyInn": "614208901558",
    "contractDate": "19.04.2025, 17.04.2025, 05.03.2025, 22.02.2025, 31.01.2025, 29.01.2025, 21.04.2023, 24.05.2025, 20.04.2025, 18.04.2025, 03.02.2025, 02.01.2025, 20.11.2024",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "630055, город Новосибирск, улица Гнесиных, дом 10/1, офис 202",
+   "creditorInn": "5408292849",
+   "creditorName": "ООО МКК «РУСИНТЕРФИНАНС»",
+   "creditorOgrn": "1125476023298",
+   "debtAmount": "826 313,77",
    "debtorAddress": "347022, Ростовская область, Белокалитвинский р-н, рп. Шолоховский, улица М. Горького, дом 46, квартира 1",
    "debtorName": "Медведев Максим Юрьевич",
    "entityType": "individual",
    "inn": "614208901558",
    "loanDebt": "826 313,77",
+   "maritalStatus": "married",
    "obligationType": "Кредитный договор",
    "passportNumber": "561928",
    "passportSeries": "6005",
@@ -8849,7 +8865,7 @@
     "ogrn": "1166196099057"
    },
    {
-    "address": "121087, горо . 5, помещ. 231/4 000 ПКО «Нэйва» ИНН 7734387354 ОГРН 1167746657033 Адрес: 117218, город Москва, ул. Кржижановского, д. 15 к. 5; офис 402 000 «ПКО ЮСВ»",
+    "address": "121087, горо . 5, помещ. 231/4 000 ПКО «Нэйва» ИНН 7734387354 ОГРН 1167746657033 Адрес: 117218, город Москва, ул. Кржижановского, д. 15 к. 5; офис 402 000 «ПКО ЮСВ» Адрес: 344101, Ростовская область, Ростов-На-Дону, Ленинградская ул, зд. 7, помещ. 25",
     "inn": "7734387354",
     "name": "ИФНС России по Октябрьскому району г. Ростова-на-Дону Адрес: 344000, г. Ростов-на-Дону, пр. Ворошиловский, 54/112 Опека и попечительство отдела образования Октябрьского района города Ростова-на-Дону Адрес: 344068, г. Ростов-на-Дону, Октябрьский район, Ларина, 19/2 в порядке ст.213.4 ФЗ «О несостоятельности (банкротстве)» № 127-ФЗ от 26.10.2002 г. Адрес",
     "ogrn": "1167746657033"
@@ -8883,7 +8899,14 @@
   "documentTypeWarning": null,
   "entityType": "individual",
   "entityTypeWarning": null,
-  "fieldIssues": [],
+  "fieldIssues": [
+   {
+    "cleared": false,
+    "field": "creditorAddress",
+    "reason": "Адреса кредитора в документе нет, значение из справочника. Проверьте.",
+    "value": "117312, г. Москва, ул. Вавилова, д.19"
+   }
+  ],
   "fields": {
    "applicantAddress": "344039, г. Ростов-на-Дону, ул. Средняя, д. 23",
    "applicantName": "Мирский Алексей Степанович",
@@ -8893,21 +8916,33 @@
    "applicantNameInstrumental": "Мирским Алексеем Степановичем",
    "birthDate": "14.06.1990",
    "birthPlace": "г. Ростов-на-Дону",
+   "childBirthDate_1": "18 апреля 2014",
+   "childName_1": "София Алексеевна",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "117312, г. Москва, ул. Вавилова, д.19",
+   "creditorInn": "7707083893",
+   "creditorName": "ПАО «Сбербанк»",
+   "creditorOgrn": "1027700132195",
    "debtAmount": "2 126 507,25",
    "debtorAddress": "344039, г. Ростов-на-Дону, ул. Средняя, д. 23",
    "debtorName": "Мирский Алексей Степанович",
    "entityType": "individual",
    "forfeit15": "0,00",
+   "guardianshipAddress": "344068, г. Ростов-на-Дону, ул. Ларина, 19/2",
+   "guardianshipDistrict": "Октябрьский",
+   "guardianshipName": "Отдел образования по Октябрьскому району Управления образования города Ростова-на-Дону",
    "interest14": "0,00",
+   "maritalStatus": "married",
    "passportNumber": "278902",
    "passportSeries": "6023",
    "principalDebt13": "121 727,96",
    "representativeName": "Шульженко Ю.В.",
    "requirementsSum": "2 126 507,25",
    "sourceDocumentType": "rtk_application",
+   "spouseName": "Мирская Анжелика Петровна",
    "sroName": "Саморегулируемая организация \"Ассоциация арбитражных управляющих \"Паритет\"",
-   "totalDebt": "2 126 507,25"
+   "totalDebt": "2 126 507,25",
+   "vehicleDescription": "NISSAN PRIMERA, 2003 года выпуска"
   },
   "financeBreakdown": {
    "principalDebt": [
@@ -8924,14 +8959,13 @@
   "mortgageProperties": [],
   "obligations": [],
   "rawTextLen": 18085,
-  "rawTextSha": "05c89a9fd6da6bf7c99b351c9af340486337d8480672815710af74aa81f55b13",
+  "rawTextSha": "2f418e267ce690152e32108a349a37d7a615590d033b471295e7e7d39e620af5",
   "recommendedActs": {
    "collateralOption": "no_collateral",
    "entityType": "individual",
    "recommendedActIds": [
     "final_realization",
-    "acceptance_definition",
-    "final_restructuring"
+    "acceptance_definition"
    ]
   },
   "thirdParties": []
@@ -8979,7 +9013,7 @@
     "ogrn": "1027700132195"
    },
    {
-    "address": "156000, Костромская область, город Кострома, пр-кт Текстильщиков, д. 46 Сумма задолженности перед Кредиторами: 859 764.45 рублей",
+    "address": "156000, Костромская область, город Кострома, пр-кт Текстильщиков, д. 46",
     "inn": "4401116480",
     "name": "ПАО «Совкомбанк»",
     "ogrn": "1144400000425"
@@ -9017,11 +9051,18 @@
    "birthPlace": "ГОР. РОСТОВ-НА-ДОНУ РОССИЯ",
    "companyInn": "616118814199",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "630055, Новосибирская область, город Новосибирск, ул. Гнесиных, д. 10/1, офис 202",
+   "creditorInn": "5408292849",
+   "creditorName": "ООО МКК «Русинтерфинанс»",
+   "creditorOgrn": "1125476023298",
    "debtAmount": "859 764,45",
    "debtorAddress": "ОБЛ. РОСТОВСКАЯ, Г. РОСТОВ-НА-ДОНУ, УЛ. HOBATOPOB, Д. 6, КВ. 16",
    "debtorName": "Федоренко Алексей Алексеевич",
    "entityType": "individual",
    "inn": "616118814199",
+   "maritalStatus": "married",
+   "marriageCertificate": "Ш-АН № 695627",
+   "marriageDate": "06.09.2024",
    "passportNumber": "513897",
    "passportSeries": "6019",
    "procedureType": "observation",
@@ -9030,6 +9071,7 @@
    "requirementsSum": "859 764,45",
    "snils": "157-887-524-35",
    "sourceDocumentType": "initiation_physical",
+   "spouseName": "Федоренко Александра Александровна",
    "sroName": "Союз \"Саморегулируемая организация \"Гильдия арбитражных управляющих\"",
    "totalDebt": "859 764,45"
   },
@@ -9159,6 +9201,8 @@
    "childName_1": "Корсунов Марк Вячеславович",
    "companyInn": "615301047741",
    "courtName": "Арбитражный суд Ростовской области",
+   "creditorAddress": "432071, Ульяновская область, г Ульяновск, ул Карла Маркса, д. 13а к. 1, помещ./этаж 32/3",
+   "creditorName": "ООО МКК Эквазайм",
    "debtAmount": "1 096 979,68",
    "debtorAddress": "347631, обл. Ростовская, р-н Сальский, гор. Сальск, ул. Севастопольская, д. 93-в, кв. 61",
    "debtorName": "Корсунов Вячеслав Валерьевич",
@@ -9251,6 +9295,7 @@
    "debtorName": "Галета (Карпух) Ольга Николаевна",
    "entityType": "individual",
    "inn": "615398867985",
+   "maritalStatus": "married",
    "obligationType": "Договор займа",
    "passportNumber": "402670",
    "passportSeries": "6018",
@@ -9258,7 +9303,8 @@
    "snils": "049-288-075 97",
    "sourceDocumentType": "rtk_application",
    "sroName": "Союз \"Межрегиональный центр арбитражных управляющих\"",
-   "totalDebt": "394 270,65"
+   "totalDebt": "394 270,65",
+   "vehicleDescription": "ВАЗ 21703, 2007 года, госномер Н823КК761, VIN XTA21703070011431"
   },
   "financeBreakdown": null,
   "heirs": [],
@@ -9271,7 +9317,7 @@
   "mortgageProperties": [],
   "obligations": [],
   "rawTextLen": 10682,
-  "rawTextSha": "8262f1ca3bc6fd3c04a7255f80088a35a688ab6b3108deaac60b9ce5d7b72e27",
+  "rawTextSha": "407a3ab8e4bdce540c3296066cd6816fc4a4803bf55efd5ffac3f969604da179",
   "recommendedActs": {
    "collateralOption": "no_collateral",
    "entityType": "individual",
@@ -9346,12 +9392,6 @@
   "entityTypeWarning": null,
   "fieldIssues": [
    {
-    "cleared": true,
-    "field": "creditorName",
-    "reason": "убран адресный хвост (почтовый индекс) из наименования",
-    "value": "ПАО Сбербанк России в лице Юго-Западного банка 344068"
-   },
-   {
     "cleared": false,
     "field": "creditorAddress",
     "reason": "Адреса кредитора в документе нет, значение из справочника. Проверьте.",
@@ -9383,7 +9423,7 @@
    "inn": "614104690687",
    "interest": "0,00",
    "interest14": "0,00",
-   "loanDebt": "8 340 246,57",
+   "loanDebt": "14 986 720,68",
    "obligations": [
     {
      "contractDate": "21.11.2013",
@@ -10248,7 +10288,7 @@
    "collateralOption": "no_collateral",
    "entityType": "individual",
    "recommendedActIds": [
-    "final_restructuring",
+    "final_realization",
     "acceptance_definition"
    ]
   },
@@ -10332,7 +10372,7 @@
    "collateralOption": "no_collateral",
    "entityType": "individual",
    "recommendedActIds": [
-    "final_restructuring",
+    "final_realization",
     "acceptance_definition"
    ]
   },
@@ -10466,7 +10506,7 @@
    "entityType": "individual",
    "loanDebt": "45 999,98",
    "loanStateDuty17": "2 000,00",
-   "managerAddress": "101000,г. Москва, Мясницкая улица д. 26А стр 1 а\\я, 564",
+   "managerAddress": "101000,г. Москва, Мясницкая улица д. 26А стр 1 а/я, 564",
    "managerName": "Эфендиева Амина Агаевна",
    "obligations": [
     {
@@ -10580,7 +10620,7 @@
    "inn": "616511409929",
    "interest": "17 768,28",
    "interest14": "17 768,28",
-   "loanDebt": "36 658,28",
+   "loanDebt": "16 890,00",
    "loanStateDuty17": "2 000,00",
    "managerAddress": "404101, Волгоградская область, г. Волжский, а/я 620",
    "managerName": "Шиленко Юлия Борисовна",
