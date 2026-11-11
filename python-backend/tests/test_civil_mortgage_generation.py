@@ -272,12 +272,28 @@ def test_other_documents_untouched(generator, kind, doc_type, source, outcome):
     assert xml(doc) == before
 
 
+@pytest.mark.parametrize("kind", ["military"])
+def test_zero_penalty_drops_clause_for_any_kind(generator, kind):
+    """Ноль — отсутствие санкции: строка неустойки уходит при любом виде.
+
+    Прежняя редакция держала «[15] — неустойка» на значении «0», потому что
+    непустая строка считалась суммой. Из-за этого штрафы из заявления не
+    доезжали до акта, а нулевая неустойка — доезжала (11.11.2026).
+    """
+    doc = Document()
+    doc.add_paragraph("[13] — долг, [14] — проценты, [15] — неустойка.")
+    generator._apply_penalty_removal(doc, scope(selectedMortgageKind=kind, forfeit="0"))
+    text = doc.paragraphs[0].text
+    assert "[15]" not in text and "неустойка" not in text
+    assert "[13]" in text and "[14]" in text
+
+
 @pytest.mark.parametrize("kind", ["ddu", "military"])
-def test_zero_penalty_keeps_other_mortgage_behaviour(generator, kind):
+def test_nonzero_penalty_keeps_clause(generator, kind):
     doc = Document()
     doc.add_paragraph("[13] — долг, [14] — проценты, [15] — неустойка.")
     before = xml(doc)
-    generator._apply_penalty_removal(doc, scope(selectedMortgageKind=kind, forfeit="0"))
+    generator._apply_penalty_removal(doc, scope(selectedMortgageKind=kind, forfeit="2 440"))
     assert xml(doc) == before
 
 

@@ -1,4 +1,4 @@
-"""Точное удаление абзаца о санкциях только в резолютивках ФНС без санкций."""
+"""Точное удаление абзаца о санкциях в резолютивках без санкций (любой кредитор)."""
 import re
 
 import pytest
@@ -37,21 +37,23 @@ def test_only_exact_paragraph_removed_and_neighbors_byte_identical(gen, text, ze
     doc.add_paragraph(text + " Дополнительное условие — не удалять.")
     doc.add_paragraph("После абзаца: 200 руб. госпошлины.")
     before = xml_children(doc)
-    gen._remove_zero_fns_penalty_paragraph(doc, {
+    gen._remove_zero_penalty_paragraph(doc, {
         **BASE, "forfeit15": zero, "fnsQ3Forfeit": zero, "fnsQ3Penalties": zero,
         "obligations": [{"forfeit": zero}],
     })
     assert xml_children(doc) == before[:1] + before[2:]
 
 
-@pytest.mark.parametrize("creditor", ["ПАО Сбербанк", "Другой кредитор", "", None])
+@pytest.mark.parametrize("creditor", ["ПАО Сбербанк", "ООО ПКО «Голиаф»", "", None])
 @pytest.mark.parametrize("text", [FNS, MARKER])
-def test_other_creditors_unchanged(gen, creditor, text):
+def test_other_creditors_also_lose_paragraph(gen, creditor, text):
+    """Правило не про ФНС, а про отсутствие санкций: кредитор любой."""
     doc = Document()
     doc.add_paragraph(text)
+    doc.add_paragraph("После абзаца.")
     before = xml_children(doc)
-    gen._remove_zero_fns_penalty_paragraph(doc, {**BASE, "creditorName": creditor})
-    assert xml_children(doc) == before
+    gen._remove_zero_penalty_paragraph(doc, {**BASE, "creditorName": creditor})
+    assert xml_children(doc) == before[1:]
 
 
 @pytest.mark.parametrize("field", [
@@ -66,7 +68,7 @@ def test_any_nonzero_or_unknown_penalty_keeps_paragraph(gen, field, value, neste
     doc.add_paragraph(FNS)
     before = xml_children(doc)
     extra = {"obligations": [{field: value}]} if nested else {field: value}
-    gen._remove_zero_fns_penalty_paragraph(doc, {**BASE, "forfeit15": "0", **extra})
+    gen._remove_zero_penalty_paragraph(doc, {**BASE, "forfeit15": "0", **extra})
     assert xml_children(doc) == before
 
 
@@ -75,7 +77,7 @@ def test_other_document_types_unchanged(gen, doc_type):
     doc = Document()
     doc.add_paragraph(FNS)
     before = xml_children(doc)
-    gen._remove_zero_fns_penalty_paragraph(doc, {**BASE, "_current_doc_type": doc_type})
+    gen._remove_zero_penalty_paragraph(doc, {**BASE, "_current_doc_type": doc_type})
     assert xml_children(doc) == before
 
 
@@ -98,7 +100,7 @@ def test_all_actual_fns_templates_exact_xml_change(gen, nonzero):
         target_xml = etree.tostring(targets[0]._element)
         expected = before if nonzero else [node for node in before if node != target_xml]
         assert nonzero or len(expected) == len(before) - 1
-        gen._remove_zero_fns_penalty_paragraph(doc, {**BASE, "fnsQ3Penalties": "0,01" if nonzero else "0"})
+        gen._remove_zero_penalty_paragraph(doc, {**BASE, "fnsQ3Penalties": "0,01" if nonzero else "0"})
         assert xml_children(doc) == expected, path
 
 

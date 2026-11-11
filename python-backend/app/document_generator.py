@@ -548,7 +548,11 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         elif cleaned_data.get("forfeit15") and not cleaned_data.get("forfeit"):
             cleaned_data["forfeit"] = cleaned_data["forfeit15"]
 
-        if cleaned_data.get("penalties") and not cleaned_data.get("forfeit15"):
+        # Штрафы — та же строка акта, что неустойка ([15]). Нулевая неустойка
+        # значением считаться не должна, иначе штрафы из заявления («194,86 руб.
+        # – штрафы») в акт не попадают, хотя входят в общую сумму требования.
+        if (not self._is_zero_amount(cleaned_data.get("penalties"))
+                and self._is_zero_amount(cleaned_data.get("forfeit15"))):
             cleaned_data["forfeit15"] = cleaned_data["penalties"]
             cleaned_data["forfeit"] = cleaned_data["penalties"]
 
@@ -710,6 +714,15 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 cleaned_data[f'interestedBirthDate52_{idx}'] = person['birthDate']
                 cleaned_data[f'interestedAddress54_{idx}'] = person['address']
             logger.info(f"Заинтересованных лиц в пуле: {len(interested)}")
+
+        # [19.1] — тот же срок, что [19], но прописью: в шапке резолютивки
+        # печатают «19 мая 2025 года», а не «19.05.25».
+        # Источник даты в шапке финального акта — поле срока, а если юрист
+        # заполнил только общую дату акта, берём её: раньше там стоял [66].
+        _deadline = (str(cleaned_data.get("considerationDeadline19") or "").strip()
+                     or str(cleaned_data.get("date") or "").strip())
+        if _deadline:
+            cleaned_data["considerationDeadline19Words"] = self._date_in_words(_deadline)
         return cleaned_data
 
     # Слотов под заинтересованных лиц в легенде маркеров: [25.1]-[25.5]
@@ -1266,6 +1279,8 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             "loanStateDuty17": "17",     # [17] - Ссудная госпошлина
             "objectionsDeadline18": "18",  # [18] - Установка срока на предоставление возражений
             "considerationDeadline19": "19",  # [19] - На рассмотрение заявления в срок
+            # [19.1] - тот же срок прописью («19 мая 2025 года») для шапки резолютивки
+            "considerationDeadline19Words": "19.1",
             "withoutMovementDeadline20": "20",  # [20] - Срок для оставления без движения
             "authorName": "29",          # [29] - ФИО секретаря/помощника судьи
             "separateDisputeNumber22": "22",  # [22] - Номер обособленного спора
@@ -1742,7 +1757,8 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             doc, data, self._replace_span_in_paragraph,
             self._format_amount_value, self._normalize_date_format,
         )
-        self._remove_zero_fns_penalty_paragraph(doc, data)
+        self._insert_restore_term_paragraph(doc, data)
+        self._remove_zero_penalty_paragraph(doc, data)
         self._remove_self_bankruptcy_amounts_paragraph(doc, data)
         apply_family_blocks(doc, data, self)
         cleaned_data = self._prepare_replacement_data(doc, data)
@@ -2034,10 +2050,64 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         except ValueError:
             return False
 
-    def _remove_zero_fns_penalty_paragraph(self, doc: DocxDocument, data: Dict[str, Any]) -> None:
-        """Убираем только абзац об отдельном учёте санкций в резолютивке ФНС."""
-        if not self._is_fns_creditor(data):
+    # «О П Р Е Д Е Л И Л:» печатают с разрядкой букв, в решениях — «Р Е Ш И Л:».
+    _RESOLUTION_HEAD_RE = re.compile(
+        r"^(?:о\s*п\s*р\s*е\s*д\s*е\s*л\s*и\s*л|р\s*е\s*ш\s*и\s*л)\s*:?$", re.IGNORECASE)
+    _RESTORE_TERM_SENTENCE = ("Восстановить срок для подачи заявления о включении [989] "
+                              "в реестр требований кредиторов Должника.")
+    _RESTORE_TERM_DOC_TYPES = frozenset({
+        "acceptance", "acceptance_after_no_motion", "short_text",
+        "rtk_inclusion", "fns_inclusion", "resolution",
+    })
+
+    def _insert_restore_term_paragraph(self, doc: DocxDocument, data: Dict[str, Any]) -> None:
+        """Просил восстановить срок — суд разрешает это первым пунктом акта.
+        В шаблонах такой фразы нет, поэтому абзац добавляем по образцу соседнего."""
+        if not data.get("restoreTermRequest"):
             return
+        if data.get("_current_doc_type") not in self._RESTORE_TERM_DOC_TYPES:
+            return
+        import copy
+
+        from docx.text.paragraph import Paragraph
+
+        paragraphs = list(self._iter_all_paragraphs(doc))
+        if any("Восстановить срок для подачи заявления" in self._paragraph_text(par)
+               for par in paragraphs):
+            return
+        for index, par in enumerate(paragraphs):
+            plain = re.sub(r"\s+", " ", self._paragraph_text(par)).strip()
+            if not self._RESOLUTION_HEAD_RE.match(plain):
+                continue
+            # Образец берём у ближайшего НЕПУСТОГО абзаца: в части шаблонов
+            # сразу за «ОПРЕДЕЛИЛ:» стоит пустая строка, и её формат не годится.
+            sample = par
+            for candidate in paragraphs[index + 1:index + 6]:
+                if candidate._element.findall(qn("w:r")) and self._paragraph_text(candidate).strip():
+                    sample = candidate
+                    break
+            element = copy.deepcopy(sample._element)
+            runs = element.findall(qn("w:r"))
+            for child in list(element):
+                if child.tag != qn("w:pPr") and child is not (runs[0] if runs else None):
+                    element.remove(child)
+            if runs:
+                for node in list(runs[0]):
+                    if node.tag != qn("w:rPr"):
+                        runs[0].remove(node)
+                text = OxmlElement("w:t")
+                text.text = self._RESTORE_TERM_SENTENCE
+                text.set(qn("xml:space"), "preserve")
+                runs[0].append(text)
+                sample._element.addprevious(element) if sample is not par else par._element.addnext(element)
+            else:
+                sample._element.addprevious(element) if sample is not par else par._element.addnext(element)
+                Paragraph(element, doc).add_run(self._RESTORE_TERM_SENTENCE)
+            return
+
+    def _remove_zero_penalty_paragraph(self, doc: DocxDocument, data: Dict[str, Any]) -> None:
+        """Нет санкций в заявлении — нет и абзаца об их отдельном учёте.
+        Правило общее для всех кредиторов, не только для ФНС."""
         if data.get("_current_doc_type") not in {
             "short_text", "rtk_inclusion", "fns_inclusion", "resolution",
         }:
@@ -2332,9 +2402,11 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             value = self._marker_value(cleaned_data, self._base_field_mapping(), "15", {})
             has_penalty = not self._is_zero_amount(value)
         else:
-            has_penalty = bool(str(
-                cleaned_data.get("forfeit15") or cleaned_data.get("forfeit") or cleaned_data.get("penalties") or ""
-            ).strip())
+            # Ноль — это отсутствие санкции: «0,00» в поле держать строку
+            # неустойки в акте не должно.
+            has_penalty = any(
+                not self._is_zero_amount(cleaned_data.get(key))
+                for key in ("forfeit15", "forfeit", "penalties"))
         if has_penalty:
             return
 
