@@ -17,6 +17,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.shared import OxmlElement, qn
 # Локальный импорт анализатора без package-префикса, чтобы работать при запуске из app/
 from claim_resolution import CLAIM_RESOLUTION_TEXTS, CIVIL_DENIAL_TEXT, DENY, PARTIAL, build_partial_denial
+from family_blocks import apply_family_blocks
 from mortgage_properties import expand_property_blocks
 from mortgage_awards import (
     AWARD_BOOKMARKS, DEBT_CLAUSE, DUTY_CLAUSE, TOTAL_CLAUSE,
@@ -1314,6 +1315,27 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             "ppDepositDate80": "80",              # [80] - Дата ПП депозит
             "ppStateDutyDate81": "81",            # [81] - Дата ПП ГП
             "thirdPartyName25": "25",             # [25] - Название/ФИО третьего лица
+            # Семья должника-самобанкрота: супруг(а), дети, орган опеки.
+            "spouseName": "1500",                 # [1500] - ФИО супруга(и)
+            "spouseNameInstrumental": "1500.3",   # [1500.3] - ФИО супруга(и) в творительном падеже
+            "spouseBirthDate": "1501",            # [1501] - Дата рождения супруга(и)
+            "spouseAddress": "1502",              # [1502] - Адрес регистрации супруга(и)
+            "marriageDate": "1503",               # [1503] - Дата заключения брака
+            "marriageCertificate": "1504",        # [1504] - Серия и номер свидетельства о браке
+            "marriageAuthority": "1505",          # [1505] - Орган, выдавший свидетельство о браке
+            "vehicleDescription": "1530",         # [1530] - Транспортное средство должника
+            "guardianshipName": "1520",           # [1520] - Наименование органа опеки
+            "guardianshipAddress": "1521",        # [1521] - Адрес органа опеки
+            # Слоты несовершеннолетних детей: [1510.x] ФИО, [1511.x] дата рождения,
+            # [1512.x] свидетельство о рождении, [1513.x] дата свидетельства.
+            **{
+                f"child{field}_{idx}": f"{marker}.{idx}"
+                for idx in range(1, 6)
+                for field, marker in (
+                    ("Name", "1510"), ("BirthDate", "1511"),
+                    ("Certificate", "1512"), ("CertificateDate", "1513"),
+                )
+            },
             # Заинтересованные лица = наследники = третьи лица (лица равны, один пул):
             # [25.x] ФИО, [52.x] дата рождения, [54.x] адрес регистрации.
             # [53.x] (место рождения) не мапится — данных нет, маркер вычищается.
@@ -1722,6 +1744,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         )
         self._remove_zero_fns_penalty_paragraph(doc, data)
         self._remove_self_bankruptcy_amounts_paragraph(doc, data)
+        apply_family_blocks(doc, data, self)
         cleaned_data = self._prepare_replacement_data(doc, data)
         # is_ip нужен ниже по методу; пролог его не возвращает — пересчёт из cleaned_data
         is_ip = "ip_enforcement" in (cleaned_data.get("sourceDocumentType") or "").lower()
@@ -1737,6 +1760,9 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         is_mortgage_document = (cleaned_data.get("sourceDocumentType") or "").lower() == "mortgage_claim"
         is_ip_collateral = (cleaned_data.get("sourceDocumentType") or "").lower() == "ip_enforcement_statement_collateral"
         is_physical_collateral = (cleaned_data.get("sourceDocumentType") or "").lower() in ["physical_realization_collateral", "physical_restructuring_collateral", "observation_collateral", "competition_collateral"]
+
+        self._blank_self_bankruptcy_amounts(cleaned_data, field_mapping)
+        self._apply_first_creditor(cleaned_data)
 
         # Абзацы с текстом до вычисток: опустевшие из них удаляются в конце метода.
         filled_paragraphs: Dict[int, Any] = {}
@@ -2084,6 +2110,38 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 for child in list(element):
                     if child.tag != qn("w:pPr"):
                         element.remove(child)
+
+    # Денежные маркеры: у самобанкрота их не печатают — в заявлении должника
+    # сумм по кредиторам нет, а пошлину он платит сам.
+    _MONEY_MARKERS = frozenset({
+        "12", "13", "14", "15", "16", "17", "26", "27", "35", "36", "37",
+        "34.1", "34.2", "34.3", "0007", "0071", "1000", "1003", "122",
+    })
+
+    def _apply_first_creditor(self, cleaned_data: Dict[str, Any]) -> None:
+        """В акт самобанкрота идёт только ПЕРВЫЙ кредитор из перечисленных должником:
+        разбор собирает всех, но суд называет одного заявленного."""
+        if not self._is_self_bankruptcy(cleaned_data):
+            return
+        creditors = cleaned_data.get("creditors")
+        if not isinstance(creditors, list) or not creditors:
+            return
+        first = creditors[0] if isinstance(creditors[0], dict) else {}
+        for field, key in (("creditorName", "name"), ("creditorAddress", "address"),
+                           ("creditorInn", "inn"), ("creditorOgrn", "ogrn")):
+            if not str(cleaned_data.get(field) or "").strip():
+                cleaned_data[field] = str(first.get(key) or "").strip()
+        cleaned_data["creditors"] = creditors[:1]
+
+    def _blank_self_bankruptcy_amounts(self, cleaned_data: Dict[str, Any],
+                                       field_mapping: Dict[str, str]) -> None:
+        """Обнуляет суммы в самобанкротных актах: фразы с пустыми суммами уберёт
+        обычная вычистка, а опустевшие абзацы — удаление пустых абзацев."""
+        if not self._is_self_bankruptcy(cleaned_data):
+            return
+        for field, marker in field_mapping.items():
+            if marker in self._MONEY_MARKERS and cleaned_data.get(field):
+                cleaned_data[field] = ""
 
     def _marker_value(self, cleaned_data: Dict[str, Any], field_mapping: Dict[str, str],
                       number: str, priority: Dict[str, str]) -> Any:

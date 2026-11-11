@@ -1,4 +1,4 @@
-import stdio_encoding  # noqa: F401 - configure pipes before logging imports
+import stdio_encoding 
 
 from fastapi import FastAPI, File, UploadFile, HTTPException, Form, Request
 from fastapi.concurrency import run_in_threadpool
@@ -755,6 +755,24 @@ async def get_templates():
     except Exception as e:
         logger.exception("Сбой операции API")
         raise HTTPException(status_code=500, detail=diagnostics.failure(e, message='Не удалось получить список шаблонов.'))
+
+@app.get("/guardianship")
+async def get_guardianship():
+    """Органы опеки Ростова-на-Дону по районам: единый источник для выпадающего
+    списка на форме и автозаполнения наименования и адреса."""
+    try:
+        from guardianship_registry import available_districts, office_by_district
+
+        return [
+            {"district": district, **(office_by_district(district) or {})}
+            for district in available_districts()
+        ]
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Сбой операции API")
+        raise HTTPException(status_code=500,
+                            detail=diagnostics.failure(e, message='Не удалось получить список органов опеки.'))
 
 @app.get("/banks")
 async def get_banks():
