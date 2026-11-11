@@ -236,8 +236,31 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     logger.debug(f"Не удалось открыть DOCX заранее: {exc}")
 
             text = self.extract_text(file_path, doc=doc)
+            analysis_text = text
+            _self_bankruptcy_docx = self._detect_self_bankruptcy(text) or bool(
+                re.search(r"о\s+признании\s+физическ\w+\s+лиц\w+\s+банкрот", text, re.IGNORECASE)
+                and re.search(
+                    r"список\s+кредиторов\s+и\s+должников|опись\s+имуществ|"
+                    r"ст(?:ать[ьяи]|\.)?\s*213\.4",
+                    text, re.IGNORECASE,
+                )
+            )
+            # В заявлениях гражданина о собственном банкротстве реквизиты
+            # должника часто лежат в таблице МЕЖДУ абзацами шапки. Плоское
+            # представление extract_text исторически переносит все таблицы в
+            # конец и делает должником первую фразу «Должник не владеет...». Для
+            # этой разновидности документа анализируем реальный порядок DOCX;
+            # само extract_text и его golden-инвариант не меняем.
+            if is_docx and _self_bankruptcy_docx:
+                try:
+                    ordered = self._docx_parts_true_order(file_path)
+                    ordered_text = "\n".join(part for part, _origin, _index in ordered if part)
+                    if ordered_text.strip():
+                        analysis_text = ordered_text
+                except Exception as exc:
+                    logger.debug(f"Не удалось восстановить порядок самобанкротства: {exc}")
             result = self.analyze_from_text(
-                text, page_count=self.get_page_count(file_path, doc=doc)
+                analysis_text, page_count=self.get_page_count(file_path, doc=doc)
             )
             # Таблица расчёта задолженности разбирается точнее, чем плоский текст:
             # см. _apply_table_amounts.
@@ -249,6 +272,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # Запись управляющего, разорванную порядком сборки плоского
                 # текста, восстанавливаем по истинному порядку чтения.
                 self._fill_manager_address_true_order(result, file_path)
+                # DOCX-таблицы разбираются после основного анализа и могут снова
+                # затереть выверенные реквизиты самобанкрота (например, принять
+                # вознаграждение управляющего 25 000 за общий долг либо адрес
+                # ФНС за адрес должника). Для этой разновидности документа
+                # последним источником истины остаётся реальный порядок DOCX.
+                if _self_bankruptcy_docx:
+                    _fields = result.get("fields")
+                    if isinstance(_fields, dict):
+                        self._apply_self_bankruptcy_layout(_fields, analysis_text)
+                        self._apply_self_bankruptcy_total(_fields, analysis_text)
+                        _single = self._single_debtor_from_fields(_fields)
+                        result["debtors"] = [_single]
             return result
         except Exception as e:
             logger.error(f"Ошибка при анализе документа: {str(e)}")
@@ -750,6 +785,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # не даёт ей сработать на чужом документе.
             self._apply_text_debt_table(extracted_fields, text)
 
+            # Поле loanDebt историческое и дублирует основной долг. Исправляем
+            # его только после всех источников и только при сошедшейся разбивке.
+            self._align_loan_debt_with_validated_breakdown(extracted_fields)
+
             # Самобанкротство: свой источник итога (сводная фраза «общий объём
             # задолженности составляет …»). Последним — ни один слой выше такой
             # раскладки не знает, а его итог перекрывает сумму первого кредитора.
@@ -777,6 +816,44 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # когда ФИО и адрес на разных строках (общие паттерны не справляются).
             self._fill_manager_address(extracted_fields, text)
 
+            # Повтор идемпотентной чистки после того, как managerName уже точно
+            # известен: теперь можно убрать его ФИО/ИНН, прилипшие к должнику.
+            self._cleanup_party_artifacts(extracted_fields, text)
+
+            # В некоторых шапках ФИО финансового управляющего следует сразу за
+            # должником и общий парсер склеивает их: «Иванов И.И., Петров П.П.».
+            # На этом этапе managerName уже окончательно распознан, поэтому
+            # безопасно удалить только его точное нормализованное ФИО. Заодно не
+            # отдаём управляющего как второго должника.
+            _manager = re.sub(
+                r"\s+", " ", str(extracted_fields.get("managerName") or "")
+            ).strip()
+            if _manager:
+                for _name_key in ("applicantName", "debtorName"):
+                    _raw_name = extracted_fields.get(_name_key)
+                    if not isinstance(_raw_name, str):
+                        continue
+                    _norm_name = re.sub(r"\s+", " ", _raw_name).strip()
+                    if _norm_name.casefold().endswith(_manager.casefold()):
+                        _prefix = _norm_name[: -len(_manager)].rstrip()
+                        if _prefix.endswith((",", ";")):
+                            extracted_fields[_name_key] = _prefix.rstrip(" ,;")
+
+                if len(debtors_result or []) > 1:
+                    _not_manager = [
+                        _debtor for _debtor in debtors_result
+                        if re.sub(r"\s+", " ", str(_debtor.get("name") or "")).strip().casefold()
+                        != _manager.casefold()
+                    ]
+                    if _not_manager:
+                        debtors_result = _not_manager
+
+            if len(debtors_result or []) == 1:
+                if extracted_fields.get("debtorName"):
+                    debtors_result[0]["name"] = extracted_fields["debtorName"]
+                if extracted_fields.get("inn"):
+                    debtors_result[0]["inn"] = extracted_fields["inn"]
+
             # Саморегулируемая организация: сопоставляем упоминание СРО из текста с
             # реестром sro_data и подставляем каноничное полное имя (NAIM_FULL).
             self._resolve_manager_sro(extracted_fields, text)
@@ -788,6 +865,25 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # Адрес не может содержать реквизиты (ИНН/ОГРН/ОГРНИП/СНИЛС/КПП) —
             # обрезаем хвост, а полностью мусорные адреса (без букв) убираем.
             self._sanitize_address_fields(extracted_fields)
+
+            # Обрывок «у: ...» возникает, когда общий адресный regex цепляется
+            # за окончание фразы «имущество расположено по адресу: ...». Это
+            # адрес объекта/договора, а не должника. Повреждённую шапку нельзя
+            # восстанавливать догадкой — безопаснее оставить поле пустым для
+            # ручной проверки, чем подставить заведомо чужой адрес.
+            _debtor_addr = str(
+                extracted_fields.get("applicantAddress")
+                or extracted_fields.get("debtorAddress")
+                or ""
+            ).strip()
+            if _debtor_addr.lower().startswith("у:") and re.search(
+                r"располож\w*[^\n]{0,100}?по\s+адресу\s*:", text, re.IGNORECASE
+            ):
+                extracted_fields.pop("applicantAddress", None)
+                extracted_fields.pop("debtorAddress", None)
+                for _debtor in (debtors_result or []):
+                    if str(_debtor.get("address") or "").strip().lower().startswith("у:"):
+                        _debtor.pop("address", None)
 
             # Адреса в записях должников/третьих лиц строятся отдельным путём (не через
             # fields) — чистим их той же обрезкой склейки (хвост «В лице ликвидатора: …
@@ -803,6 +899,8 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         # («…а/д «Ростов-на-Дону Азов» Наследник: Ким Эмма
                         # Николаевна 346744, …»).
                         _clean = self._ADDRESS_TAIL_LABEL_RE.split(
+                            _clean, maxsplit=1)[0].strip(" ,;-")
+                        _clean = self._ADDRESS_TAIL_EXTRA_RE.split(
                             _clean, maxsplit=1)[0].strip(" ,;-")
                         _entry["address"] = self._truncate_glued_address(_clean)
 
@@ -908,6 +1006,36 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 _mgr_cand = self._extract_manager_candidate(text)
                 if _mgr_cand:
                     extracted_fields["managerName"] = _mgr_cand
+
+            # _extract_manager_candidate выше может впервые получить чистое ФИО
+            # управляющего. Именно после него окончательно разводим управляющего
+            # и должника (ранний проход ещё мог видеть мусорную фразу вместо ФИО).
+            _mgr_final = re.sub(
+                r"\s+", " ", str(extracted_fields.get("managerName") or "")
+            ).strip()
+            if _mgr_final:
+                for _name_key in ("applicantName", "debtorName"):
+                    _raw_name = extracted_fields.get(_name_key)
+                    if not isinstance(_raw_name, str):
+                        continue
+                    _norm_name = re.sub(r"\s+", " ", _raw_name).strip()
+                    if _norm_name.casefold().endswith(_mgr_final.casefold()):
+                        _prefix = _norm_name[: -len(_mgr_final)].rstrip()
+                        if _prefix.endswith((",", ";")):
+                            extracted_fields[_name_key] = _prefix.rstrip(" ,;")
+                if len(debtors_result or []) > 1:
+                    _other_debtors = [
+                        _debtor for _debtor in debtors_result
+                        if re.sub(r"\s+", " ", str(_debtor.get("name") or "")).strip().casefold()
+                        != _mgr_final.casefold()
+                    ]
+                    if _other_debtors:
+                        debtors_result = _other_debtors
+                if len(debtors_result or []) == 1:
+                    if extracted_fields.get("debtorName"):
+                        debtors_result[0]["name"] = extracted_fields["debtorName"]
+                    if extracted_fields.get("inn"):
+                        debtors_result[0]["inn"] = extracted_fields["inn"]
 
 
             debtor_status_hint = None
@@ -2655,6 +2783,37 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         from party_name_parser import completes_creditor_name, explicit_creditor_name
 
         candidate = explicit_creditor_name(text)
+        # Если сам документ явно объявляет сокращённое наименование, оно имеет
+        # приоритет над длинной строкой шапки с реквизитами. При malformed
+        # вложенных кавычках такого объявления нет — ниже сработает header-блок.
+        if candidate and re.search(
+            r"сокращенн\w*\s+наименован\w*[^\n]{0,160}?"
+            + re.escape(candidate.name),
+            text,
+            re.IGNORECASE,
+        ):
+            fields["creditorName"] = candidate.name
+            return
+
+        # Вложенные кавычки без парного экранирования встречаются в названиях
+        # ПКО: «ООО "Профессиональная ... "Агентство ..."». Quote-парсер
+        # останавливается на внутренней кавычке, зато явный блок шапки надёжно
+        # ограничен следующей меткой «Адрес:/ИНН:/Должник:».
+        header = re.search(
+            r"(?:Заявитель\s*\(\s*Кредитор\s*\)|Кредитор)\s*:\s*"
+            r"([\s\S]{3,320}?)(?=\n\s*(?:Адрес|ИНН|ОГРН|Телефон|Должник)\s*:)",
+            text, re.IGNORECASE,
+        )
+        if header:
+            header_name = re.sub(r"\s+", " ", header.group(1)).strip(" ,;:-")
+            current = str(fields.get("creditorName") or "").strip()
+            current_core = re.sub(r"[\s\"«»]+", "", current).lower()
+            header_core = re.sub(r"[\s\"«»]+", "", header_name).lower()
+            if (len(header_name) > len(current)
+                    and (not current_core or current_core in header_core)):
+                fields["creditorName"] = header_name
+                return
+
         name = fields.get("creditorName")
         if candidate and completes_creditor_name(name, candidate.name):
             fields["creditorName"] = candidate.name
@@ -2680,7 +2839,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
     _CREDITOR_NAME_TAIL_RE = re.compile(
         r"\s*(?:Мест\w*\s+нахожд\w*|Юридическ\w+\s+адрес|Почтов\w+(?:\s+адрес)?|"
         r"Адрес\s+для\s+корреспонденции|Адрес[:\s]|ОГРН|ИНН|Телефон|e-?mail|"
-        r"Дата\s+(?:государственн\w+\s+)?регистрац\w+)",
+        r"Дата\s+(?:государственн\w+\s+)?регистрац\w+|\d{6}\b|\S+@\S+)",
         re.IGNORECASE,
     )
     # Исходящий номер письма, вклеенный pdf2docx в середину адреса
@@ -3053,13 +3212,31 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             fields.pop("companyInn", None)
 
         addr = re.search(
-            r"(?:адрес\s+(?:мест[аом]*\s+)?регистрации|место\s+жительства\s+по\s+регистрации|"
+            r"(?:адрес\s+(?:мест[аом]*\s+)?регистрации|зарегистрирован\w*\s+по\s+адресу|"
+            r"место\s+жительства\s+по\s+регистрации|"
             r"мест[ао]\s+регистрации|адрес)\s*[:\s]\s*(.{5,240}?)(?=\s*" + self._SB_FIELD_STOP + r")",
             blk, re.IGNORECASE | re.DOTALL,
         )
         addr_val = None
         if addr:
-            addr_val = re.sub(r"\s+", " ", addr.group(1)).strip(" ,;")
+            _raw_addr = addr.group(1)
+            # DOCX может разорвать одно слово границей таблицы и обычного
+            # абзаца: «с. Николаев" + "евка, ...». Склеиваем только короткое
+            # строчное продолжение слова; обычные строки адреса не затрагиваем.
+            def _join_split_address_word(_match):
+                _left, _right = _match.group(1), _match.group(2)
+                _overlap = 0
+                for _size in range(min(len(_left), len(_right)), 0, -1):
+                    if _left[-_size:].casefold() == _right[:_size].casefold():
+                        _overlap = _size
+                        break
+                return _left + _right[_overlap:]
+
+            _raw_addr = re.sub(
+                r"([а-яё]+)\n([а-яё]{1,4})(?=[\s,.;]|$)",
+                _join_split_address_word, _raw_addr, flags=re.IGNORECASE,
+            )
+            addr_val = re.sub(r"\s+", " ", _raw_addr).strip(" ,;")
         else:
             # Фолбэк: первая индекс-строка блока.
             m6 = re.search(r"(\d{6}\s*,?\s*[^\n]{5,160}(?:\n[^\n]{2,80}){0,2})", blk)
@@ -4385,6 +4562,19 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         re.IGNORECASE,
     )
 
+    # Служебные границы, которые не являются универсальными полями стороны,
+    # поэтому не входят в label_synonyms, но гарантированно завершают адрес.
+    # У части конвертированных DOCX двоеточие или конец длинной метки потерян.
+    _ADDRESS_TAIL_EXTRA_RE = re.compile(
+        r"[\s,;]+(?:"
+        r"номер\s+дела|дело\s*№|"
+        r"адрес\s+почтов(?:ой|о)\s*(?:корреспонденци\w*)?|"
+        r"управляющ\w*\s+в\s+рамках\s+процедур\w*(?:\s+банкротств\w*)?|"
+        r"отдел\s+опеки\s+и\s+попечительства"
+        r")\s*[:\-–—,]?",
+        re.IGNORECASE,
+    )
+
 
     _BARE_LABEL_VALUE_RE = re.compile(
         r"^[\W_]*(?:" + labels_alternation(all_labels()) + r")[\W_]*$",
@@ -4406,6 +4596,9 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 r"\b(?:ИНН|ОГРНИП|ОГРН|СНИЛС|КПП)\b", v, flags=re.IGNORECASE
             )[0].strip().rstrip(" ,;-")
             cleaned = self._ADDRESS_TAIL_LABEL_RE.split(
+                cleaned, maxsplit=1
+            )[0].strip().rstrip(" ,;-")
+            cleaned = self._ADDRESS_TAIL_EXTRA_RE.split(
                 cleaned, maxsplit=1
             )[0].strip().rstrip(" ,;-")
             cleaned = self._truncate_glued_address(cleaned)

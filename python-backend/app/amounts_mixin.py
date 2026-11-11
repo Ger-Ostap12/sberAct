@@ -538,6 +538,19 @@ class AmountsMixin:
 
     
     _SB_TOTAL_RES = (
+        # Табличная/бланочная шапка: итог назван напрямую, без глагола
+        # «составляет». Этот источник приоритетнее похожей фразы в теле, где
+        # конвертер иногда теряет десятичный разделитель («1 539 981 98»).
+        re.compile(
+            r"сумма\s+задолженност\w+\s+перед\s+кредиторами\s*[:\-–—]?\s*"
+            + _SB_AMOUNT_FULL,
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"сумма\s+требован\w+\s+кредиторов[^\n]{0,180}?"
+            r"составля\w+\s*[:\-–—]?\s*" + _SB_AMOUNT_FULL,
+            re.IGNORECASE,
+        ),
         re.compile(
             r"общ\w+\s+объ[её]м\w*\s+задолженност\w+\s+составляет\s*" + _SB_AMOUNT_FULL,
             re.IGNORECASE,
@@ -621,7 +634,7 @@ class AmountsMixin:
         return float(re.sub(r"[   ]", "", рубли).replace(",", "."))
 
 
-    _ОСНОВА_РАЗБИВКИ = r"из\s*к-?о-?т-?о-?р\w+|в\s+том\s+чис-?ле"
+    _ОСНОВА_РАЗБИВКИ = r"из\s*к-?о-?т-?о-?р\w+|из\s+них|в\s+том\s+чис-?ле"
     _РАЗБИВКА_АНКОР = re.compile(_ОСНОВА_РАЗБИВКИ, re.IGNORECASE)
 
     # Копейки ОТДЕЛЬНЫМ словом: «1 615 241 руб. 33 коп.», «2 800 000 рублей
@@ -646,6 +659,18 @@ class AmountsMixin:
     _РАСЧЁТ_ОТРЕЗОК = re.compile(
         r"[Пп]о\s+(?:\w+\s+){0,2}договор\w*(?:\s+\w+){0,2}\s*№\s*([^\s,;:]+)\s*"
         r"от\s*\d{1,2}\.\d{1,2}\.\d{4}[^\n:]{0,80}:",
+    )
+
+    # Короткая форма коллекторских заявлений: «Договор №... задолженность
+    # 3000 руб. — основной долг, ... а всего 6280 руб.». Номер договора здесь
+    # находится рядом с суммами и раньше ошибочно становился principalDebt.
+    # Принимаем блок только после проверки «слагаемые = а всего».
+    _ДОГОВОР_ЗАДОЛЖЕННОСТЬ = re.compile(
+        r"договор\w*\s*№\s*([^\s,;:]+)[^\n]{0,100}?"
+        r"задолженност\w*\s*(?P<body>[\s\S]{0,1400}?)"
+        r"(?:,|;)\s*а\s+всего\s*"
+        r"(?P<total>\d[\d\s  ]*(?:[.,]\d{1,2})?)\s*руб",
+        re.IGNORECASE,
     )
 
     _ГП_ШАПКА = re.compile(
@@ -692,9 +717,16 @@ class AmountsMixin:
         low = text.lower()
         NUM = r"(\d[\d   ]*(?:[.,]\d{1,2})?)"
 
-        amt_re = re.compile(r"(\d[\d   ]*(?:[.,]\d{1,2})?)\s*руб(?:л\w*|\.)?", re.IGNORECASE)
+        # В банковских заявлениях единица часто записана как
+        # «1 234,56 российских рублей». Раньше такие суммы вообще не попадали
+        # в разбор просительной части, и вместо долга мог выбираться номер
+        # договора либо случайная сумма из основного текста.
+        amt_re = re.compile(
+            r"(\d[\d   ]*(?:[.,]\d{1,2})?)\s*(?:российск\w+\s+)?руб(?:л\w*|\.)?",
+            re.IGNORECASE,
+        )
         dash_cat_re = re.compile(
-            r"\d[\d   ]*(?:,\d{2})?\s*руб[^\u2013\-]{0,15}[\u2013\-]\s*"
+            r"\d[\d   ]*(?:,\d{2})?\s*(?:российск\w+\s+)?руб[^\u2013\-]{0,15}[\u2013\-]\s*"
             r"(?:основн\w*\s+долг|ссудн\w*|процент\w*|неустойк\w*|штраф\w*|госпошлин\w*|пошлин\w*)",
             re.IGNORECASE,
         )
@@ -780,11 +812,15 @@ class AmountsMixin:
             # иначе «80 727,56 - проценты; 8893,98 - пени» даёт «пени» в окне процентов.
             def win_after(i, m):
                 nb = starts[i + 1] if i + 1 < len(allm) else len(seg)
-                return обрезать_справа(seg[m.end():min(nb, m.end() + 45)])
+                # OCR/Word нередко разрывает подпись табами и переносным
+                # дефисом («государствен-ная        пошлина»). Соседняя сумма
+                # уже служит жёсткой границей, поэтому более широкое окно не
+                # захватит чужое слагаемое.
+                return обрезать_справа(seg[m.end():min(nb, m.end() + 100)])
 
             def win_before(i, m):
                 pe = ends[i - 1] if i - 1 >= 0 else 0
-                return обрезать_слева(seg[max(pe, m.start() - 45):m.start()])
+                return обрезать_слева(seg[max(pe, m.start() - 100):m.start()])
 
             def слитный(i, m):
                 """Подпись объявляет строку составной — ищем маркер ДАЛЬШЕ 45 знаков.
@@ -876,8 +912,153 @@ class AmountsMixin:
         addends: Dict[str, list] = {"principal": [], "interest": [], "forfeit": [],
                                     "penalty": [], "loan_duty": [], "composite": []}
 
+        # Один пункт просьбы может содержать нумерованные подблоки по каждому
+        # договору (1.1, 1.2, ...). Их нельзя принимать частично: раньше первые
+        # два валидных подблока затирали правильный общий итог, если третий или
+        # четвёртый имел немного другую грамматику («а именно» вместо «из них»).
+        # Проверяем каждый договор отдельно и применяем результат только когда
+        # сумма ВСЕХ подблоков совпала с общим требованием.
+        numbered_contract_re = re.compile(
+            r"(?m)^\s*\d+\.\d+\.\s*По\s+Договору\s+№\s*[^\n]{0,100}?"
+            r"(?:в\s*размере|на\s+сумму)\s+" + NUM
+            + r"\s*руб\w*\.?\s*(?:\([^)]{0,180}\))?\s*,?\s*"
+              r"(?:из\s+них|а\s+именно)\s*:?",
+            re.IGNORECASE,
+        )
+        numbered_blocks = list(numbered_contract_re.finditer(prayer_full))
+        if numbered_blocks:
+            _g = [0.0, 0.0, 0.0, 0.0, 0.0]
+            _block_addends: Dict[str, list] = {
+                "principal": [], "interest": [], "forfeit": [],
+                "penalty": [], "loan_duty": [], "composite": [],
+            }
+            _all_valid = True
+            for _idx, _match in enumerate(numbered_blocks):
+                _end = (
+                    numbered_blocks[_idx + 1].start()
+                    if _idx + 1 < len(numbered_blocks)
+                    else len(prayer_full)
+                )
+                _segment = prayer_full[_match.end():_end]
+                # Следующий верхнеуровневый пункт уже не относится к договору.
+                _top = re.search(r"(?m)^\s*\d+\.\s+[А-ЯЁA-Z]", _segment)
+                if _top:
+                    _segment = _segment[:_top.start()]
+                _subtotal = self._fin_amount(_match.group(1))
+                _pr, _it, _fo, _pen, _ld, _hits, _adds, _comp = parse_seg(_segment)
+                _parts = _pr + _it + _fo + _pen + _ld + _comp
+                if not _hits or abs(_parts - _subtotal) >= 1.5:
+                    _all_valid = False
+                    break
+                _g[0] += _pr; _g[1] += _it; _g[2] += _fo
+                _g[3] += _pen; _g[4] += _ld
+                for _cat, _vals in _adds.items():
+                    _block_addends[_cat].extend(_vals)
+
+            _overall = re.search(
+                r"общ\w*\s+сумм\w*\s+требован\w*[^\n]{0,100}?"
+                r"(?:в\s*размере|на\s+сумму)\s+" + NUM + r"\s*руб",
+                prayer_full,
+                re.IGNORECASE,
+            )
+            _aggregate = sum(_g)
+            if (
+                _all_valid
+                and len(numbered_blocks) > 1
+                and _overall
+                and abs(_aggregate - self._fin_amount(_overall.group(1))) < 1.5
+            ):
+                principal, interest, forfeit, penalty, loan_duty = _g
+                addends = _block_addends
+                validated = True
+                logger.info(
+                    "PRAYER: подтверждено договорных подблоков %d, общий итог %s",
+                    len(numbered_blocks), self._fin_fmt(_aggregate),
+                )
+
+        # Несколько самостоятельных пунктов просьбы (1. Включить..., 2.
+        # Включить...), у каждого свой итог и разбивка. Принимаем только полный
+        # набор арифметически сошедшихся пунктов — частичный результат запрещён.
+        numbered_claim_re = re.compile(
+            # region может начинаться прямо со слова «Включить»: p_anchor выше
+            # намеренно отрезает номер первого пункта. У последующих номер есть.
+            r"(?m)^\s*(?:\d+\.\s*)?(?:Включить|Установить|Признать)\b[^\n]{0,900}?"
+            r"(?:в\s+сумме|в\s*размере|на\s+сумму)\s+" + NUM
+            + r"\s*руб\w*\.?\s*(?:\([^)]{0,180}\))?\s*,?\s*"
+              r"(?:из\s+них|из\s+котор\w+|в\s+том\s+числе)\s*[-:]?",
+            re.IGNORECASE,
+        )
+        numbered_claims = list(numbered_claim_re.finditer(prayer_full))
+        if not validated and len(numbered_claims) > 1:
+            _g = [0.0, 0.0, 0.0, 0.0, 0.0]
+            _claim_addends: Dict[str, list] = {
+                "principal": [], "interest": [], "forfeit": [],
+                "penalty": [], "loan_duty": [], "composite": [],
+            }
+            _all_valid = True
+            for _idx, _match in enumerate(numbered_claims):
+                _end = (
+                    numbered_claims[_idx + 1].start()
+                    if _idx + 1 < len(numbered_claims)
+                    else len(prayer_full)
+                )
+                _segment = prayer_full[_match.end():_end]
+                _top = re.search(r"(?m)^\s*\d+\.\s+[А-ЯЁA-Z]", _segment)
+                if _top:
+                    _segment = _segment[:_top.start()]
+                _subtotal = self._fin_amount(_match.group(1))
+                _pr, _it, _fo, _pen, _ld, _hits, _adds, _comp = parse_seg(_segment)
+                if not _hits or abs((_pr + _it + _fo + _pen + _ld + _comp) - _subtotal) >= 1.5:
+                    logger.info(
+                        "PRAYER: пункт %s не сошёлся: principal=%s interest=%s "
+                        "forfeit=%s penalty=%s duty=%s composite=%s hits=%s",
+                        self._fin_fmt(_subtotal), self._fin_fmt(_pr), self._fin_fmt(_it),
+                        self._fin_fmt(_fo), self._fin_fmt(_pen), self._fin_fmt(_ld),
+                        self._fin_fmt(_comp), _hits,
+                    )
+                    _all_valid = False
+                    break
+                _g[0] += _pr; _g[1] += _it; _g[2] += _fo
+                _g[3] += _pen; _g[4] += _ld
+                for _cat, _vals in _adds.items():
+                    _claim_addends[_cat].extend(_vals)
+            if _all_valid:
+                principal, interest, forfeit, penalty, loan_duty = _g
+                addends = _claim_addends
+                validated = True
+                logger.info(
+                    "PRAYER: подтверждено самостоятельных пунктов %d, общий итог %s",
+                    len(numbered_claims), self._fin_fmt(sum(_g)),
+                )
+
+        # Иногда разбивки нет вовсе, но просительная часть прямо называет
+        # категорию и сумму: «основная задолженность в размере 9 800 000».
+        # Это более сильный источник, чем счета/платежи в описательной части.
+        if not validated:
+            _explicit_principal = re.search(
+                r"основн\w*\s+задолженност\w*\s+"
+                r"(?:в\s*размере|на\s+сумму)\s+" + NUM + r"\s*руб",
+                prayer_full,
+                re.IGNORECASE,
+            )
+            if _explicit_principal:
+                _principal = self._fin_amount(_explicit_principal.group(1))
+                if _principal > 0:
+                    _formatted = self._fin_fmt(_principal)
+                    fields["principalDebt"] = _formatted
+                    fields["principalDebt13"] = _formatted
+                    fields["loanDebt"] = _formatted
+                    fields["totalDebt"] = _formatted
+                    fields["debtAmount"] = _formatted
+                    fields["interest"] = "0,00"
+                    fields["interest14"] = "0,00"
+                    fields["forfeit"] = "0,00"
+                    fields["forfeit15"] = "0,00"
+                    fields["penalties"] = "0,00"
+                    return True
+
         verb_block_re = re.compile(
-            r"(?:включить|установить|призна\w+[^.\n]{0,60}?включить)"
+            r"(?:включить|установить|призна\w+[^.\n]{0,100}?включ\w+)"
             + self._ЗАЗОР_ДО_СУММЫ + r"(?:в\s*размере|вразмере|на\s+сумму)\s+" + NUM +
 
             r"\s*(?:руб\w*\.?)?\s*(?:\([^)]{0,120}\))?"
@@ -893,7 +1074,7 @@ class AmountsMixin:
             re.IGNORECASE,
         )
         vblocks = list(verb_block_re.finditer(text))
-        if vblocks:
+        if vblocks and not validated:
             seen_sub = set()
             g = [0.0, 0.0, 0.0, 0.0, 0.0]
             nvalid = 0
@@ -912,7 +1093,13 @@ class AmountsMixin:
                 )
                 if cw:
                     window = window[:cw.start()]
-                window = window[:1800]
+                # Крупные банковские заявления перечисляют несколько договоров
+                # внутри одного пункта просьбы. 1800 символов хватало только на
+                # первые два договора, поэтому подтверждённая разбивка
+                # получалась частичной. Правая граница уже ограничена следующим
+                # пунктом/служебной формулировкой выше; здесь оставляем запас на
+                # все договорные подблоки.
+                window = window[:12000]
                 # Отрезки «свой подытог -> своя разбивка». Без продолжений список
                 # из одного элемента и поведение в точности прежнее.
                 конты = list(cont_block_re.finditer(window))
@@ -948,6 +1135,32 @@ class AmountsMixin:
                 validated = True
 
 
+
+        if not validated:
+            короткие_договоры = list(self._ДОГОВОР_ЗАДОЛЖЕННОСТЬ.finditer(text))
+            if короткие_договоры:
+                seen_sub = set()
+                g = [0.0, 0.0, 0.0, 0.0, 0.0]
+                nvalid = 0
+                for m in короткие_договоры:
+                    подытог = self._fin_amount(m.group("total"))
+                    pr, it_, fo, pen, ld, h, add, comp = parse_seg(m.group("body"))
+                    ssum = pr + it_ + fo + pen + ld + comp
+                    ключ = (m.group(1), round(подытог, 2))
+                    if h and abs(ssum - подытог) < 1.5 and ключ not in seen_sub:
+                        seen_sub.add(ключ)
+                        g[0] += pr; g[1] += it_; g[2] += fo; g[3] += pen; g[4] += ld
+                        lumped_sum += comp
+                        for cat, vals in add.items():
+                            addends[cat].extend(vals)
+                        nvalid += 1
+                if nvalid:
+                    principal, interest, forfeit, penalty, loan_duty = g
+                    validated = True
+                    logger.info(
+                        "ФИНАНСЫ ИЗ ТЕЛА: подтверждено коротких договорных блоков %d",
+                        nvalid,
+                    )
 
         if not validated:
             отрезки_тела = list(self._РАСЧЁТ_ОТРЕЗОК.finditer(text))
@@ -1137,6 +1350,38 @@ class AmountsMixin:
 
 
         return True
+
+    def _align_loan_debt_with_validated_breakdown(self, fields: Dict[str, Any]) -> None:
+        """Не даёт случайной сумме тела документа оставаться «основным долгом».
+
+        ``loanDebt`` — историческое имя того же основного долга, что и
+        ``principalDebt``. Общие регулярки могли успеть положить туда сумму
+        выдачи кредита, коммунальный платёж или итог требования. Заменять её
+        безопасно только когда финансовая разбивка арифметически подтверждена:
+        итог равен компонентам либо компонентам вместе с ссудной госпошлиной.
+        """
+        principal = self._fin_amount(fields.get("principalDebt"))
+        total = self._fin_amount(fields.get("totalDebt") or fields.get("debtAmount"))
+        if principal <= 0 or total <= 0:
+            return
+
+        components = (
+            principal
+            + self._fin_amount(fields.get("interest"))
+            + self._fin_amount(fields.get("forfeit"))
+            + self._fin_amount(fields.get("penalties"))
+        )
+        with_duty = components + self._fin_amount(fields.get("loanStateDuty17"))
+        if min(abs(total - components), abs(total - with_duty)) > 1.5:
+            return
+
+        value = self._fin_fmt(principal)
+        if fields.get("loanDebt") != value:
+            logger.info(
+                "loanDebt приведён к подтверждённому основному долгу: %s -> %s",
+                fields.get("loanDebt"), value,
+            )
+            fields["loanDebt"] = value
 
     _FNS_AMT_RE = re.compile(
         r"(\d[\d\s  ]*(?:[.,]\d{1,2})?)\s*(?:руб\w*|рублей|py6\w*|р\.|лей)",
