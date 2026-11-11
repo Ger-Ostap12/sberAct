@@ -42,6 +42,67 @@ def _сгладить(text: str) -> str:
     return re.sub(r"\s+", " ", без_переносов)
 
 
+# Зазор внутри одного предложения: точка в дате и сокращении его не кончает.
+_ЗАЗОР = r"(?:[^.]|\.(?!\s)){0,200}?"
+
+# Вид судебного акта по делу: решением должника ПРИЗНАЮТ банкротом (реализация,
+# конкурсное), определением ВВОДЯТ реструктуризацию или наблюдение.
+_РЕШЕНИЕ = re.compile(
+    r"решени\w*" + _ЗАЗОР + r"(?:призна\w+|банкрот)|"
+    r"(?:призна\w+|банкрот)" + _ЗАЗОР + r"решени\w+\s+(?:арбитражн\w+\s+)?суда",
+    re.IGNORECASE,
+)
+_ОПРЕДЕЛЕНИЕ = re.compile(
+    r"определени\w*" + _ЗАЗОР
+    + r"(?:введен\w*|введени\w*|реструктуризаци\w*|наблюдени\w*)|"
+    r"(?:введен\w*|введени\w*)" + _ЗАЗОР
+    + r"определени\w+\s+(?:арбитражн\w+\s+)?суда",
+    re.IGNORECASE,
+)
+
+_ПО_ВИДУ_АКТА = {
+    ("decision", "individual"): "realization",
+    ("decision", "ip"): "realization",
+    ("decision", "legal"): "competition",
+    ("decision", "kfh"): "competition",
+    ("definition", "individual"): "restructuring",
+    ("definition", "ip"): "restructuring",
+    ("definition", "legal"): "observation",
+    ("definition", "kfh"): "observation",
+}
+
+
+def court_act_kind(text: str) -> Optional[str]:
+    """Каким актом суд уже распорядился по делу: decision / definition."""
+    if not text:
+        return None
+    гладкий = _сгладить(text)
+    решение = _РЕШЕНИЕ.search(гладкий)
+    определение = _ОПРЕДЕЛЕНИЕ.search(гладкий)
+    if решение and определение:
+        return "decision" if решение.start() <= определение.start() else "definition"
+    if решение:
+        return "decision"
+    if определение:
+        return "definition"
+    return None
+
+
+def procedure_from_court_act(text: str, entity_type: str) -> Optional[str]:
+    """Процедура по виду судебного акта и типу лица.
+
+    Решение — признание банкротом: реализация у гражданина и ИП, конкурсное
+    у организации. Определение — реструктуризация либо наблюдение.
+    """
+    вид = court_act_kind(text)
+    if not вид:
+        return None
+    процедура = _ПО_ВИДУ_АКТА.get((вид, (entity_type or "").lower()))
+    if процедура:
+        logger.info("Процедура по виду акта: %s (%s, %s)", процедура, вид, entity_type)
+    return процедура
+
+
 def detect_introduced_procedure(text: str) -> Optional[str]:
     """Введённая процедура: realization / restructuring / competition / observation."""
     if not text:

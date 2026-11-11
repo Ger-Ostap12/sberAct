@@ -25,6 +25,45 @@ class AmountsMixin:
     # («А47-7950/2011», «Кому выдана», «руб.» отрезаем отдельно).
     _MONEY_LETTERS_RE = re.compile(r"[^\W\d_]", re.UNICODE)
 
+    # Сколько знаков отделяет сумму от её подписи в одной строке. Перечень
+    # пишут вплотную («1 039 411,92 руб. – просроченный основной долг»), а
+    # дальше этого окна начинается уже соседняя запись.
+    _LABEL_WINDOW = 60
+
+    # Подписи сумм в перечне требования. «Основной долг» намеренно без
+    # оборота «по основному долгу»: так пишут очередность погашения, а не сумму.
+    _PRINCIPAL_LABEL_RE = re.compile(
+        r"(?<!по\s)(?:просроченн\w+\s+)?основн\w+\s+долг\w*|тело\s+долга", re.IGNORECASE)
+    _INTEREST_LABEL_RE = re.compile(r"(?:просроченн\w+\s+)?процент\w+", re.IGNORECASE)
+    _DUTY_LABEL_RE = re.compile(
+        r"госпошлин\w*|государственн\w+\s+пошлин\w*|нотариальн\w*", re.IGNORECASE)
+
+    @staticmethod
+    def amount_near_label(line: str, label_re: "re.Pattern[str]",
+                          money_re: "re.Pattern[str]") -> Optional[str]:
+        """Сумма, стоящая ПРИ подписи, а не любая в строке. None — такой нет.
+
+        Подпись где-то в строке ничего не значит: «…учесть после удовлетворения
+        требований по основному долгу» отдавала в основной долг сумму неустойки,
+        а строка перечня — итог требования в графу госпошлины. Предпочитается
+        число слева от подписи (основная форма перечня), затем справа.
+        """
+        labels = [m.span() for m in label_re.finditer(line)]
+        amounts = [m.span() for m in money_re.finditer(line)]
+        if not labels or not amounts:
+            return None
+        best: Optional[tuple] = None
+        for a_start, a_end in amounts:
+            for l_start, l_end in labels:
+                distance = l_start - a_end if a_end <= l_start else a_start - l_end
+                if distance < 0 or distance > AmountsMixin._LABEL_WINDOW:
+                    continue
+                # Слева от подписи — приоритетнее: так пишут перечни.
+                приоритет = (0 if a_end <= l_start else 1, distance)
+                if best is None or приоритет < best[0]:
+                    best = (приоритет, line[a_start:a_end])
+        return best[1] if best else None
+
     def money_token_from_capture(self, raw: Union[str, None]) -> str:
         """Первый денежный токен из захвата паттерна; '' — денег в захвате нет.
 
@@ -148,20 +187,33 @@ class AmountsMixin:
                 is_principal_line = ("основн" in lower_line and "долг" in lower_line)
                 is_interest_line = ("процент" in lower_line)
 
+                # Сумма при подписи сильнее максимума строки: в перечне
+                # «из которых: … – основной долг … – проценты …» обе подписи
+                # стоят в одной строке, и максимум отдавал бы итог требования.
+                money_re = re.compile(money_pattern)
+                при_долге = self.amount_near_label(line, self._PRINCIPAL_LABEL_RE, money_re)
+                при_процентах = self.amount_near_label(line, self._INTEREST_LABEL_RE, money_re)
+
                 # Берём МАКСИМАЛЬНУЮ сумму среди подходящих строк (а не первую),
                 # чтобы мелкие значения/шум не побеждали реальные суммы.
-                if is_principal_line and not is_interest_line:
-                    v = self._safe_amount_field(amount)
+                principal_amount = (self.normalize_amount_value(при_долге) if при_долге
+                                    else (amount if is_principal_line and not is_interest_line
+                                          else None))
+                if principal_amount:
+                    v = self._safe_amount_field(principal_amount)
                     if v > principal_candidate_val:
                         principal_candidate_val = v
-                        principal_candidate = amount
+                        principal_candidate = principal_amount
 
                 # Для процентов исключаем строки основного долга, чтобы не было подмены.
-                if is_interest_line and "основн" not in lower_line:
-                    v = self._safe_amount_field(amount)
+                interest_amount = (self.normalize_amount_value(при_процентах) if при_процентах
+                                   else (amount if is_interest_line and "основн" not in lower_line
+                                         else None))
+                if interest_amount:
+                    v = self._safe_amount_field(interest_amount)
                     if v > interest_candidate_val:
                         interest_candidate_val = v
-                        interest_candidate = amount
+                        interest_candidate = interest_amount
 
         if principal_candidate:
             logger.info(f"Найден основной долг [13] по строке: {principal_candidate}")
@@ -251,6 +303,13 @@ class AmountsMixin:
                 money_matches = re.findall(money_pattern, line_no_refs)
                 if not money_matches:
                     continue
+
+                # Сумма при подписи «госпошлина» сильнее максимума строки:
+                # в пункте перечня максимумом было бы ИТОГО требования.
+                при_пошлине = self.amount_near_label(
+                    line_no_refs, self._DUTY_LABEL_RE, re.compile(money_pattern))
+                if при_пошлине:
+                    money_matches = [при_пошлине]
 
                 # В одной строке может быть несколько чисел (или частичные совпадения).
                 # Берем ОДНО — максимальное — чтобы не выбрать "4,03" вместо "53 349,00".
@@ -480,6 +539,25 @@ class AmountsMixin:
                 logger.info(f"Selected {field_name}: {extracted_fields[field_name]}")
         return True
 
+    # Итог требования, объявленный в тексте словами «в общем размере»,
+    # «общая сумма требований», «Сумма требований:».
+    _DECLARED_TOTAL_RES = (
+        r"в\s+общем\s+размере\s+(\d[\d   ]*(?:[.,]\d{1,2})?)",
+        r"общ\w*\s+сумм\w*\s+(?:требован\w*|задолженност\w*)[^\n]{0,80}?"
+        r"(?:в\s*размере|на\s+сумму|:)\s*(\d[\d   ]*(?:[.,]\d{1,2})?)",
+        r"Сумм\w*\s+требован\w*\s*:?\s*(\d[\d   ]*(?:[.,]\d{1,2})?)",
+    )
+
+    def _declared_claim_totals(self, text: str) -> list:
+        """Суммы, названные в документе общим размером требования."""
+        out = []
+        for rx in self._DECLARED_TOTAL_RES:
+            for m in re.finditer(rx, text or "", re.IGNORECASE):
+                value = self._fin_amount(m.group(1))
+                if value > 0:
+                    out.append(value)
+        return out
+
     def _fin_amount(self, s) -> float:
         """Парсит денежную строку в float (учёт пробелов/неразрывных пробелов/запятой)."""
         if not s:
@@ -678,11 +756,17 @@ class AmountsMixin:
         r"(\d[\d\s  ]*(?:[.,]\d{1,2})?)",
         re.IGNORECASE | re.MULTILINE)
 
+    # Отдельное требование о взыскании пошлины: графа банкротная.
+    _ГП_ВЗЫСКАТЬ = re.compile(
+        r"взыска\w+[^.]{0,120}?(?:государственн\w+\s+пошлин\w*|госпошлин\w*)",
+        re.IGNORECASE)
+
     # «Итого» отрезка: его подытог и правая граница.
     _ОТРЕЗОК_ИТОГО = re.compile(
         r"итого\s*:?\s*(\d[\d\s  ]*(?:[.,]\d{1,2})?)", re.IGNORECASE)
 
-    def _apply_prayer_finances(self, fields: Dict[str, Any], text: str, prefer_prayer=True):
+    def _apply_prayer_finances(self, fields: Dict[str, Any], text: str, prefer_prayer=True,
+                               declared=None):
         """Финансы из ПРОСИТЕЛЬНОЙ части: суммирует разбивки долга по категориям
         (осн.долг/проценты/неустойка/ссудная госпошлина), итог = их сумма.
 
@@ -700,7 +784,11 @@ class AmountsMixin:
             marker = re.search(r"(?:ПРОСИТ\s+СУД\b|(?:ПРОСИТ|ПРОШУ|ПРОСИМ)\s*:)", text, re.IGNORECASE)
             if marker and re.search(patterns_mod.RTK_PRAYER_CONTEXT, text[marker.end():], re.IGNORECASE):
                 candidate = dict(fields)
-                if self._apply_prayer_finances(candidate, text[marker.end():], prefer_prayer=False):
+                # Объявленный итог требования называют ДО просительной части,
+                # поэтому считаем его по всему документу и передаём внутрь.
+                if self._apply_prayer_finances(candidate, text[marker.end():],
+                                               prefer_prayer=False,
+                                               declared=self._declared_claim_totals(text)):
                     fields.clear()
                     fields.update(candidate)
                     return True
@@ -984,11 +1072,41 @@ class AmountsMixin:
             # намеренно отрезает номер первого пункта. У последующих номер есть.
             r"(?m)^\s*(?:\d+\.\s*)?(?:Включить|Установить|Признать)\b[^\n]{0,900}?"
             r"(?:в\s+сумме|в\s*размере|на\s+сумму)\s+" + NUM
-            + r"\s*руб\w*\.?\s*(?:\([^)]{0,180}\))?\s*,?\s*"
+            # «2 100 477,62 руб. рублей» — единица названа дважды.
+            + r"\s*(?:руб\w*\.?\s*){1,2}(?:\([^)]{0,180}\))?\s*,?\s*"
               r"(?:из\s+них|из\s+котор\w+|в\s+том\s+числе)\s*[-:]?",
             re.IGNORECASE,
         )
         numbered_claims = list(numbered_claim_re.finditer(prayer_full))
+
+        def _claim_segment(idx, match):
+            end = (numbered_claims[idx + 1].start()
+                   if idx + 1 < len(numbered_claims) else len(prayer_full))
+            segment = prayer_full[match.end():end]
+            top = re.search(r"(?m)^\s*\d+\.\s+[А-ЯЁA-Z]", segment)
+            return segment[:top.start()] if top else segment
+
+        # Пункты просьбы бывают об одном и том же требовании: «включить в
+        # реестр» называет весь итог, «установить в реестре» — только часть.
+        # Складывать их нельзя, поэтому пункт с объявленным общим размером
+        # требований выигрывает у остальных.
+        if not validated and numbered_claims:
+            declared = list(declared or []) + self._declared_claim_totals(text)
+            for _idx, _match in enumerate(numbered_claims):
+                _subtotal = self._fin_amount(_match.group(1))
+                if not any(abs(_subtotal - d) < 1.5 for d in declared):
+                    continue
+                _pr, _it, _fo, _pen, _ld, _hits, _adds, _comp = parse_seg(
+                    _claim_segment(_idx, _match))
+                if not _hits or abs((_pr + _it + _fo + _pen + _ld + _comp) - _subtotal) >= 1.5:
+                    continue
+                principal, interest, forfeit, penalty, loan_duty = _pr, _it, _fo, _pen, _ld
+                addends = _adds
+                validated = True
+                logger.info("PRAYER: пункт общего размера требований %s принят",
+                            self._fin_fmt(_subtotal))
+                break
+
         if not validated and len(numbered_claims) > 1:
             _g = [0.0, 0.0, 0.0, 0.0, 0.0]
             _claim_addends: Dict[str, list] = {
@@ -996,6 +1114,9 @@ class AmountsMixin:
                 "penalty": [], "loan_duty": [], "composite": [],
             }
             _all_valid = True
+            # Один и тот же пункт, прочитанный дважды, складываться не должен:
+            # различает пункты номер договора, а при его отсутствии — подытог.
+            _seen_claims: set = set()
             for _idx, _match in enumerate(numbered_claims):
                 _end = (
                     numbered_claims[_idx + 1].start()
@@ -1007,6 +1128,18 @@ class AmountsMixin:
                 if _top:
                     _segment = _segment[:_top.start()]
                 _subtotal = self._fin_amount(_match.group(1))
+                # Залоговый пункт переквалифицирует ЧАСТЬ уже заявленного
+                # требования, а не добавляет второе (§S.51, корпус-32).
+                if _seen_claims and self._ЗАЛОГ_ПЕРЕКВАЛИФ.search(
+                        _match.group(0) + " " + _segment):
+                    logger.info("PRAYER: пункт %s — залоговая переквалификация, не слагаемое",
+                                self._fin_fmt(_subtotal))
+                    continue
+                _номер = self._НОМЕР_БЛОКА.search(_match.group(0))
+                _ключ = (round(_subtotal, 2), _номер.group(1) if _номер else "")
+                if _ключ in _seen_claims:
+                    continue
+                _seen_claims.add(_ключ)
                 _pr, _it, _fo, _pen, _ld, _hits, _adds, _comp = parse_seg(_segment)
                 if not _hits or abs((_pr + _it + _fo + _pen + _ld + _comp) - _subtotal) >= 1.5:
                     logger.info(
@@ -1892,6 +2025,12 @@ class AmountsMixin:
                     continue
                 ctx = flat[max(0, m.start() - 80): m.end() + 60].lower()
                 is_bank, is_loan = classify_duty(ctx)
+                # Отдельное требование «Взыскать с должника расходы по уплате
+                # государственной пошлины» — это пошлина за подачу ЭТОГО
+                # заявления, то есть банкротная: слова «расходы по уплате»
+                # сами по себе ссудной её не делают.
+                if self._ГП_ВЗЫСКАТЬ.search(ctx):
+                    is_bank, is_loan = True, False
                 if is_loan and not is_bank and round(val, 2) in свои_пошлины:
                     is_bank, is_loan = True, False
                 if is_bank and not is_loan:
@@ -1912,6 +2051,12 @@ class AmountsMixin:
             if sem_loan > 0:
                 fields["loanStateDuty17"] = fmt(sem_loan)
                 sd17 = sem_loan
+            elif sd17 > 0 and abs(sd17 - sem_bankrupt) > 0.01:
+                # Ворота, а не запрет: пошлину-слагаемое перечня семантика не
+                # опознаёт (её подпись стоит далеко от слов «по иску»), и
+                # стирать уже найденное значение нельзя. Убираем только дубль
+                # банкротной — ради него эта чистка и заводилась.
+                pass
             else:
                 fields.pop("loanStateDuty17", None)
                 sd17 = 0.0

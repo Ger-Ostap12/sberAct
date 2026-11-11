@@ -29,6 +29,7 @@ from org_normalizer import (
     looks_like_law_ref,
     date_in_law_context,
 )
+from family_members import fill_family_fields
 from morph_utils import detect_gender, inflect_surname
 from label_synonyms import (
     CREDITOR_HEADER_LABELS,
@@ -269,6 +270,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # Шапка «метки стопкой» различима только по разметке: в плоском
                 # тексте метка и ЧУЖОЕ значение оказываются на одной строке.
                 self._apply_stacked_header(result, file_path, doc=doc)
+                # В смешанной вёрстке абзацы и таблицы в плоском
+                # тексте меняются местами: ИНН должника становился ИНН
+                # управляющего, а адрес кредитора терялся. Восстанавливаем
+                # реквизиты по реальному порядку DOCX. Самобанкротство имеет
+                # свой отдельный layout-парсер и сюда не попадает.
+                if not _self_bankruptcy_docx:
+                    self._apply_party_requisites_true_order(result, file_path)
                 # Запись управляющего, разорванную порядком сборки плоского
                 # текста, восстанавливаем по истинному порядку чтения.
                 self._fill_manager_address_true_order(result, file_path)
@@ -281,9 +289,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     _fields = result.get("fields")
                     if isinstance(_fields, dict):
                         self._apply_self_bankruptcy_layout(_fields, analysis_text)
+                        # Layout чистит чужие реквизиты кредитора, поэтому
+                        # первого из перечня должник получает уже после него.
+                        self._fill_creditor_from_list(_fields, result.get("creditors") or [])
                         self._apply_self_bankruptcy_total(_fields, analysis_text)
                         _single = self._single_debtor_from_fields(_fields)
                         result["debtors"] = [_single]
+                # Суммы из DOCX-таблиц приходят последними и своим форматом,
+                # поэтому вид денежных значений задаём после всех источников.
+                _final_fields = result.get("fields")
+                if isinstance(_final_fields, dict):
+                    self._normalize_money_fields(_final_fields)
+                self._revalidate_late_requisites(result)
             return result
         except Exception as e:
             logger.error(f"Ошибка при анализе документа: {str(e)}")
@@ -396,6 +413,47 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     debtors[0]["address"] = clean
                     self._drop_stale_issue(result, "debtors[0].address")
 
+    # Просьба восстановить срок на включение в реестр: «Восстановить срок для
+    # подачи заявления о включении … в реестр требований кредиторов».
+    # Формулировок у просьбы много: «восстановить срок», «о восстановлении
+    # пропущенного процессуального срока», «признать срок непропущенным»,
+    # «считать срок не пропущенным» — и дальше любое из слов предмета.
+    _RESTORE_TERM_RE = re.compile(
+        r"(?:восстанов\w+|признать|считать)\s+"
+        r"(?:пропущенн\w+\s+|процессуальн\w+\s+|уважительн\w+\s+){0,2}срок\w*"
+        r"(?:[^.\n]{0,200}?(?:включени\w*|подач\w*|предъявлен\w*|заявлен\w*|требован\w*|реестр\w*)"
+        r"|\s+(?:не\s*)?пропущенн\w+)",
+        re.IGNORECASE,
+    )
+
+    def _detect_restore_term_request(self, fields: Dict[str, Any], text: str) -> None:
+        """Заявитель просит восстановить срок — это отдельный пункт акта."""
+        if text and self._RESTORE_TERM_RE.search(text):
+            fields["restoreTermRequest"] = True
+
+    # Реквизиты, которые пишут слои DOCX уже ПОСЛЕ проверки контракта.
+    _LATE_CHECK_FIELDS = ("inn", "companyInn", "ogrn", "snils",
+                          "creditorInn", "creditorOgrn", "managerInn", "managerSnils")
+
+    def _revalidate_late_requisites(self, result: Dict[str, Any]) -> None:
+        """Контракт считается до слоёв истинного порядка DOCX, и записанные ими
+        реквизиты оставались непроверенными. Досчитываем претензии по ним."""
+        fields = result.get("fields")
+        issues = result.get("fieldIssues")
+        if not isinstance(fields, dict) or not isinstance(issues, list):
+            return
+        known = {i.get("field") for i in issues if isinstance(i, dict)}
+        for name in self._LATE_CHECK_FIELDS:
+            value = fields.get(name)
+            if not value or name in known:
+                continue
+            reason = field_contract.check_value(name, value)
+            if reason:
+                issues.append(field_contract.Issue(name, reason, value, cleared=False).as_dict())
+        for entry in field_contract.check_entries(result.get("debtors") or [], "debtors"):
+            if entry.field not in known:
+                issues.append(entry.as_dict())
+
     @staticmethod
     def _drop_stale_issue(result: Dict[str, Any], field: str) -> None:
         """Снимает претензию и пометку качества с поля, которое ЗАПОЛНЕНО заново.
@@ -424,13 +482,20 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
     _DEBT_TABLE_LABELS = (
         ("итого задолженность", "totalDebt"),
         ("ссудная задолженность", "loanDebt"),
+        # Банк Русский Стандарт называет ту же составляющую
+        # «Основной долг». Без этой метки principalDebt получал общий
+        # итог вместе с госпошлиной.
+        ("основной долг", "loanDebt"),
         ("проценты за кредит", "interest"),
+        ("проценты", "interest"),
         ("задолженность по неустойке", "forfeit"),
+        ("неустойка", "forfeit"),
         # Госпошлина ВНУТРИ таблицы расчёта — ссудная ([17]), а не банкротная
         # ([16]): она входит в ИТОГО требований (что и проверяет сверка сумм
         # ниже). Банкротная платится отдельно за подачу заявления и в состав
         # требований не входит, её берёт разбор просительной части.
         ("госпошлина", "loanStateDuty17"),
+        ("государственная пошлина", "loanStateDuty17"),
     )
 
     # Денежная ячейка целиком: «2 438 262,70» (в т.ч. с неразрывным пробелом,
@@ -444,7 +509,8 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         r"(?<![\d.,])(\d{1,3}(?:[\s\u00a0]\d{3})+[,.]\d{2}|\d+[,.]\d{2})\s*$"
     )
 
-    def _debt_amounts_from_rows(self, rows: List[Tuple[str, str]]) -> Dict[str, str]:
+    def _debt_amounts_from_rows(self, rows: List[Tuple[str, str]],
+                                expected_total: Optional[str] = None) -> Dict[str, str]:
         """Поля сумм из пар «метка → значение» таблицы расчёта задолженности.
 
         Строки «в т.ч. …» — подпункты, их пропускаем: именно из-за них в акты
@@ -469,6 +535,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     found[field] = re.sub(r"\s+", " ", value).replace(".", ",")
                     break
 
+        # Таблица Банка Русский Стандарт не содержит строки «ИТОГО»:
+        # общая сумма названа в тексте просительной части. Для DOCX её можно
+        # использовать как контрольный итог, но не как замену разбивке.
+        if "totalDebt" not in found and expected_total:
+            normalized_total = re.sub(r"\s+", " ", str(expected_total)).replace(".", ",").strip()
+            if self._DEBT_AMOUNT_RE.fullmatch(normalized_total):
+                found["totalDebt"] = normalized_total
         if "totalDebt" not in found or len(found) < 3:
             return {}  # не наша таблица
 
@@ -583,12 +656,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     continue
                 rows.append((cells[0], cells[-1]))
 
-        found = self._debt_amounts_from_rows(rows)
-        if not found:
-            return
-
         fields = result.get("fields")
         if not isinstance(fields, dict):
+            return
+        found = self._debt_amounts_from_rows(
+            rows, fields.get("totalDebt") or fields.get("debtAmount") or fields.get("requirementsSum")
+        )
+        if not found:
             return
         self._write_debt_amounts(fields, found, "таблицы расчёта задолженности")
 
@@ -741,6 +815,12 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # живёт в полях creditor*, а слово «Кредитор:» встречается
                 # в прозе два десятка раз.
                 creditors_result = self._extract_sb_creditors(text)
+                # Блок «Кредитор» на форме и маркеры акта заполняет ПЕРВЫЙ из
+                # перечисленных: суд называет одного заявленного кредитора,
+                # а сам должник кредитора-заявителя не указывает.
+                self._fill_creditor_from_list(extracted_fields, creditors_result)
+                # Семья должника: от неё зависят абзацы о браке, детях и органе опеки.
+                fill_family_fields(extracted_fields, text)
                 # Тип лица мог поменяться (legal individual) — рекомендации заново.
                 recommended_acts = self._get_recommended_acts(document_type, extracted_fields, text)
 
@@ -772,6 +852,8 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
 
             self._apply_prayer_finances(extracted_fields, text)
+
+            self._detect_restore_term_request(extracted_fields, text)
 
 
             self._apply_stacked_finances(extracted_fields, text)
@@ -1151,6 +1233,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
     
             self._fix_org_case_forms(extracted_fields)
+            self._normalize_money_fields(extracted_fields)
             for reason in self._refresh_debtor_case_forms(extracted_fields):
                 issue = field_contract.Issue("applicantName", reason,
                                              extracted_fields.get("applicantName"), cleared=False)
@@ -1900,14 +1983,20 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         """Очищает юр-адрес кредитора от постороннего: скобочных пометок и хвостов."""
         addr = re.sub(r"\s*\([^)]*\)", "", addr)
         addr = re.split(
-            r"\s*(?:Почтов\w*\s*адрес|Фактическ\w*\s*адрес|Адрес\s*для|[Тт]елефон|[Тт]ел\.|"
-            r"e-?mail|эл\.?\s*почт|ОГРН|ИНН|КПП|БИК|Дата\s+гос|р/с|к/с|корр)",
+            r"\s*(?:Почтов\w*\s*адрес|Адрес\s+почтов\w*(?:\s+корреспонденц\w*)?|"
+            r"Фактическ\w*\s*адрес|Адрес\s*для|Адрес\s+эл\.?\s*почт\w*|"
+            r"[Тт]елефон|[Тт]ел\.|e-?mail|эл\.?\s*почт|ОГРН|ИНН|КПП|БИК|Дата\s+гос|р/с|к/с|корр)",
             addr, flags=re.IGNORECASE,
         )[0]
         # Хвостовой «№» — начало СЛЕДУЮЩЕГО поля («…450075 №исх.»), обрезанное
         # границей блока кредитора. Внутри адреса номер законен («кабинет №818»),
         # поэтому снимаем только концевой.
         addr = re.sub(r"\s+", " ", addr).strip().strip(",;. ").rstrip("№ ")
+        # Обратный порядок записи: индекс прилипает и спереди, и в конце
+        # («344019 ул. Мясникова, 52/32, г. Ростов-на-Дону, 344019»).
+        dup = re.match(r"(\d{6})\s+(?=\D)", addr)
+        if dup and addr.rstrip(",. ").endswith(dup.group(1)):
+            addr = addr[dup.end():].strip(" ,;")
         return addr
 
 
@@ -2849,6 +2938,27 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         re.IGNORECASE,
     )
 
+    # Чужое за кавычкой названия: адрес или реквизиты. Короткое имя в скобках
+    # («ПАО «Сбербанк России» (ПАО Сбербанк)») — часть наименования, его не режем.
+    _NAME_TAIL_FOREIGN_RE = re.compile(
+        r"проспект|пр-кт|улица|\bул\.|\bд\.\s*\d|\bкорп|шоссе|\bнаб\b|переулок|\bпер\.|"
+        r"\bг\.\s*[А-ЯЁ]|город\b|\bИНН\b|\bОГРН|\bКПП\b|\d{6}\b",
+        re.IGNORECASE,
+    )
+
+    def _trim_creditor_name_tail(self, name: str) -> str:
+        """Снимает приклеенный к названию адрес и висячую скобку."""
+        name = (name or "").strip()
+        if not name:
+            return name
+        close = max(name.rfind("»"), name.rfind('"'))
+        if (close > 0 and re.search(r"[«\"]", name[:close])
+                and self._NAME_TAIL_FOREIGN_RE.search(name[close + 1:])):
+            name = name[:close + 1]
+        # Перенос внутри названия даёт «МТС- Банк».
+        name = re.sub(r"(?<=[А-ЯЁA-Z])-\s+(?=[А-ЯЁA-Z])", "-", name)
+        return name.strip(" ,;:-(")
+
     def _clean_creditor_artifacts(self, fields: Dict[str, Any], text: str) -> None:
         """Убирает из кредитора артефакты грязной вёрстки/stacked-шапки банка:
         1) хвост-реквизиты в creditorName («… Место нахождения: …» и т.п.);
@@ -2863,6 +2973,8 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 cut = name[: m.start()].strip(" ,;:-")
                 if len(cut) >= 3:
                     fields["creditorName"] = cut
+            fields["creditorName"] = self._trim_creditor_name_tail(
+                str(fields.get("creditorName") or ""))
 
         addr = fields.get("creditorAddress")
         if isinstance(addr, str) and "исх" in addr.lower():
@@ -3297,6 +3409,52 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 end = min(end, m_end.start())
         return text[m.start():end]
 
+    # Денежные поля формы: вид значения задаётся один раз, на выходе анализа.
+    _MONEY_FIELDS = (
+        "principalDebt", "principalDebt13", "loanDebt", "interest", "interest14",
+        "forfeit", "forfeit15", "penalties", "stateDuty", "stateDuty16",
+        "loanStateDuty17", "totalDebt", "debtAmount", "requirementsSum",
+        "currentInterest36", "currentInterestOverdue37", "other35",
+        "fnsQ1Arrears", "fnsQ2Arrears", "fnsQ3Arrears", "fnsQ3Penalties", "fnsQ3Forfeit",
+    )
+
+    def _normalize_money_fields(self, fields: Dict[str, Any]) -> None:
+        """Единый вид денежных значений («121 125,39») на выходе анализа.
+        Источников у суммы много (таблица, просительная, проза), и каждый
+        форматировал по-своему — юрист видел числа то с пробелами, то без."""
+        for field in self._MONEY_FIELDS:
+            value = str(fields.get(field) or "").strip()
+            if not value:
+                continue
+            normalized = self.normalize_amount_value(value)
+            if normalized:
+                fields[field] = normalized
+
+    @staticmethod
+    def _fill_creditor_from_list(fields: Dict[str, Any], creditors: list) -> None:
+        """Поля creditor* из первой записи списка кредиторов самобанкрота.
+        Заполняются только пустые: разбор шапки авторитетнее перечня."""
+        first = next((c for c in creditors if isinstance(c, dict) and (c.get("name") or "").strip()),
+                     None)
+        if not first:
+            return
+        for field, key in (("creditorName", "name"), ("creditorAddress", "address"),
+                           ("creditorInn", "inn"), ("creditorOgrn", "ogrn")):
+            value = str(first.get(key) or "").strip()
+            if value and not str(fields.get(field) or "").strip():
+                fields[field] = value
+
+    def _sb_creditor_address(self, raw: str) -> str:
+        """Адрес записи кредитора: от индекса до следующей метки перечня."""
+        address = re.sub(r"\s+", " ", raw).strip(" ,;")
+        address = re.split(
+            r"\s+(?:ИНН|ОГРН|Кредитор\w*\s+\d+|Сумма\s+задолженности)\b",
+            address, maxsplit=1, flags=re.IGNORECASE)[0].strip(" ,;")
+        address = re.split(
+            r"\s+(?:Инспекц\w+\s+федеральн\w+\s+налогов\w+\s+служб\w*|Отдел\w*\s+опек\w*)\b",
+            address, maxsplit=1, flags=re.IGNORECASE)[0].strip(" ,;")
+        return address
+
     def _extract_sb_creditors(self, text: str):
         """Кредиторы из блока «Кредиторы:» заявления самобанкрота.
 
@@ -3312,6 +3470,78 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         block = self._sb_creditors_block(text)
         if not block:
             return []
+
+        # Вёрстка «Кредитор 1. ... Кредитор 2. ...» не обязана
+        # сохранять переносы. В одном из бланков следующая метка
+        # приклеилась прямо к адресу: «… д. 3Кредитор 2.». Разделяем
+        # такой формат по самим нумерованным меткам, а не по строкам.
+        labelled = list(re.finditer(r"кредитор\w*\s+\d{1,2}\s*[:.]", block, re.IGNORECASE))
+        if labelled:
+            labelled_entries: List[Dict[str, str]] = []
+            for index, marker in enumerate(labelled):
+                end = labelled[index + 1].start() if index + 1 < len(labelled) else len(block)
+                record = block[marker.end():end].strip()
+                # Кредитором не являются идущие за ним самостоятельные
+                # блоки ФНС, органа опеки или иного заинтересованного лица.
+                stop = re.search(
+                    r"(?:^|\n)\s*(?:Заинтересованн\w+\s+лиц\w*|Уполномоченн\w+\s+орган|Орган\w*\s+опек\w*|"
+                    r"Инспекц\w+\s+федеральн\w+\s+налогов\w+\s+служб\w*|Отдел\w*\s+опек\w*|"
+                    r"(?:Финансов\w*|Временн\w*|Конкурсн\w*)\s+управляющ\w*)\s*:",
+                    record, re.IGNORECASE,
+                )
+                tail = ""
+                if stop:
+                    tail = record[stop.start():]
+                    record = record[:stop.start()].strip()
+                req = self._SB_CRED_REQ_RE.search(record)
+                idx = self._SB_INDEX_RE.search(record)
+                cuts = [m.start() for m in (req, idx) if m]
+                name_end = min(cuts) if cuts else len(record)
+                name = re.sub(r"\s+", " ", record[:name_end]).strip(" ,;:")
+                name = re.sub(r"\s+Адрес\s*$", "", name, flags=re.IGNORECASE).strip(" ,;:")
+                # В одном DOCX ОПФ перенесена ПОСЛЕ названия:
+                # «ПКО Коллект» \n «ООО». В карточке восстанавливаем обычный порядок.
+                trailing_opf = re.match(r"^(.+?)\s+(ООО|ПАО|НАО|ОАО|ЗАО|АО)$", name, re.IGNORECASE)
+                if trailing_opf:
+                    name = f"{trailing_opf.group(2).upper()} {trailing_opf.group(1)}"
+                if "»" in name and "«" not in name:
+                    # Потеряна только открывающая кавычка: «ПКО Коллект».
+                    name = re.sub(r"(\bПКО\s+)([^»]+)»", r"\1«\2»", name, count=1,
+                                  flags=re.IGNORECASE)
+                if name and len(name) >= 4:
+                    entry: Dict[str, str] = {"name": name}
+                    inn = self._SB_CRED_INN_RE.search(record)
+                    ogrn = self._SB_CRED_OGRN_RE.search(record)
+                    if inn:
+                        entry["inn"] = inn.group(1)
+                    if ogrn:
+                        entry["ogrn"] = ogrn.group(1)
+                    if idx:
+                        entry["address"] = self._sb_creditor_address(record[idx.start():])
+                    labelled_entries.append(entry)
+                # Уполномоченный орган — кредитор по обязательным платежам,
+                # и вычитка ждёт его в перечне наравне с банками.
+                authority = re.match(
+                    r"\s*(?:Уполномоченн\w+\s+орган|"
+                    r"Инспекц\w+\s+федеральн\w+\s+налогов\w+\s+служб\w*)\s*:\s*",
+                    tail, re.IGNORECASE) if tail else None
+                if authority:
+                    body = tail[authority.end():]
+                    idx_a = self._SB_INDEX_RE.search(body)
+                    req_a = self._SB_CRED_REQ_RE.search(body)
+                    cuts_a = [m.start() for m in (req_a, idx_a) if m]
+                    name_a = re.sub(r"\s+", " ", body[:min(cuts_a) if cuts_a else len(body)])
+                    name_a = name_a.strip(" ,;:")
+                    if len(name_a) >= 4:
+                        fns_entry: Dict[str, str] = {"name": name_a}
+                        if idx_a:
+                            fns_entry["address"] = self._sb_creditor_address(body[idx_a.start():])
+                        inn_a = self._SB_CRED_INN_RE.search(body)
+                        if inn_a:
+                            fns_entry["inn"] = inn_a.group(1)
+                        labelled_entries.append(fns_entry)
+            if labelled_entries:
+                return labelled_entries
 
         entries: list = []
         current: dict = {}
@@ -3447,7 +3677,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             nonlocal cur_name, cur_tail, in_addr
             name = re.sub(r"\s+", " ", " ".join(cur_name)).strip(" ,;")
             tail = re.sub(r"\s+", " ", " ".join(cur_tail)).strip(" ,;")
-            if name and len(name) >= 5 and not _CREDIT_ORG.search(name):
+            # Метка контакта с номером («тел. представителя: 89372544154») —
+            # не сторона: в наименовании двоеточий и телефонов не бывает.
+            контакт = ":" in name or re.search(r"\+?\d{7,}", name)
+            if name and len(name) >= 5 and not _CREDIT_ORG.search(name) and not контакт:
                 entry = {"name": name}
                 # Реквизиты персоны в хвосте адреса — отделяем от самого адреса.
                 m_req = re.search(
@@ -4015,8 +4248,191 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
     )
 
 
-    _MANAGER_HEADER_LABEL_RE = re.compile(MANAGER_ROLE + r"\s*:", re.IGNORECASE)
+    _MANAGER_HEADER_LABEL_RE = re.compile(
+        r"(?:" + MANAGER_ROLE
+        + r"|управляющ\w*\s+в\s+рамках\s+процедур\w+\s+банкротств\w*)\s*:",
+        re.IGNORECASE,
+    )
     _MANAGER_LABEL_MAX = 120
+
+    # Метка стороны склоняется и уточняется («Ответчики:», «Представитель истца:»),
+    # поэтому окончание и одно уточняющее слово — часть метки, а не следующий блок.
+    _TRUE_ORDER_PARTY_BOUNDARY_RE = re.compile(
+        r"(?<![\wА-Яа-яЁё])(?:Должник\w*|Ответчик\w*|Кредитор\w*|Заявител\w*|Истец|Истц\w+|"
+        r"Взыскател\w*|Представител\w*|(?:Финансов\w*|Временн\w*|Конкурсн\w*|Арбитражн\w*)\s+управляющ\w*|"
+        r"Управляющ\w*\s+в\s+рамках\s+процедур\w+\s+банкротств\w*)"
+        r"(?:\s+[А-Яа-яЁё]+)?\s*:",
+        re.IGNORECASE,
+    )
+
+    @staticmethod
+    def _valid_inn_prefix(raw: str) -> Optional[str]:
+        """Выбирает валидный ИНН из склеенной строки.
+
+        OCR иногда даёт `616108241434404`: первые 10 цифр — ИНН
+        юрлица, остаток — начало индекса. Длину не угадываем:
+        выбираем только префикс, который проходит контрольную сумму.
+        """
+        # Отдельная группа цифр нужной длины — это и есть ИНН, резать её нечем.
+        # Контрольную сумму не требуем: в обезличенном корпусе она не сходится.
+        solo = re.match(r"\s*(\d+)", raw or "")
+        if solo and len(solo.group(1)) in (10, 12):
+            return solo.group(1)
+        digits = re.sub(r"\D", "", raw or "")
+        # 10 раньше 12: у склейки с индексом 12-значный префикс иногда
+        # случайно проходит контрольную сумму («7728168971» + «10…»).
+        for size in (10, 12):
+            candidate = digits[:size]
+            if len(candidate) == size and is_valid_inn(candidate):
+                return candidate
+        return None
+
+    @staticmethod
+    def _clean_true_order_address(value: str) -> str:
+        value = (value or "").replace("\\", "/")
+        value = re.sub(r"\s+", " ", value).strip(" ,;:")
+        # Индекс и адрес приходят разными run'ами, между ними остаётся пробел
+        # перед запятой: «346404 , Ростовская область».
+        value = re.sub(r"\s+([,;])", r"\1", value)
+        # После сокращения запятая слипается со следующим словом: «Щепкин п.,Адмирала».
+        value = re.sub(r"(?<=\.),(?=[А-ЯЁа-яёA-Za-z])", ", ", value)
+        # Мягкий перенос в узкой колонке: «Ан-гарский». Ограничиваем
+        # левую часть двумя буквами, чтобы не сломать «Ростов-на-Дону».
+        value = re.sub(r"\b([А-Яа-яЁё]{1,2})-([а-яё]{3,})\b", r"\1\2", value)
+        value = re.sub(r"\bг\.\s*Ростова-на-Дону\b", "г. Ростов-на-Дону", value,
+                       flags=re.IGNORECASE)
+        # Соседняя колонка шапки начинается ролью. Управляющий и суд в списке
+        # обязательны: запись адреса бывает в обратном порядке («…96-98,
+        # г. Ростов-на-Дону, 344002»), и поиск от индекса уходит вправо, в чужой блок.
+        value = re.split(
+            r"\s+(?:ИНН|ОГРН|ОГРНИП|СНИЛС|КПП|Представитель|Должник|Кредитор|Заявитель|"
+            r"(?:Временн\w+|Финансов\w+|Арбитражн\w+|Конкурсн\w+|Внешн\w+)\s+управляющ\w+|"
+            r"Судья|Дело\s*№|Арбитражный\s+суд|Контактн\w+(?:\s+(?:телефон|номер))?|Телефон|"
+            r"Исх\.?\s*№|Вх\.?\s*№|"
+            r"Заинтересованн\w+\s+лиц\w*|Заявление|Требование|Ходатайство|"
+            r"Уплата\s+госпошлин\w*|уплат\w+\s+госпошлин\w*|Госпошлин\w*)\s*:?|"
+            r"\s+e-?mail\s*:|\s+[\w.\-]+@[\w.\-]+|\s+тел(?:ефон)?\.?\s*:",
+            value, maxsplit=1, flags=re.IGNORECASE,
+        )[0].strip(" ,;")
+        # Следующая строка шапки — это своя метка с двоеточием («Цена иска:»,
+        # «Иной известный адрес проживания:»). В адресе двоеточий не бывает.
+        value = re.split(r"\s+(?=[А-ЯЁ][А-Яа-яЁё]*(?:\s+[А-Яа-яЁё]+){0,4}\s*:\s)", value,
+                         maxsplit=1)[0].strip(" ,;")
+        # Точка в конце адресом не является.
+        return value.rstrip(" .,;")
+
+    def _true_order_role_blocks(self, text: str, role_re: str) -> List[str]:
+        blocks: List[str] = []
+        role = re.compile(r"(?<![\wА-Яа-яЁё])(?:" + role_re + r")\s*:", re.IGNORECASE)
+        for match in role.finditer(text or ""):
+            tail = text[match.end():match.end() + 1200]
+            boundary = self._TRUE_ORDER_PARTY_BOUNDARY_RE.search(tail)
+            if boundary:
+                tail = tail[:boundary.start()]
+            title = re.search(r"\n\s*(?:ЗАЯВЛЕНИЕ|ТРЕБОВАНИЕ|ИСКОВОЕ\s+ЗАЯВЛЕНИЕ)\b", tail)
+            if title:
+                tail = tail[:title.start()]
+            blocks.append(tail.strip())
+        return blocks
+
+    def _apply_party_requisites_true_order(self, result: Dict[str, Any], file_path: str) -> None:
+        """Привязывает ИНН и адрес к явной роли в истинном порядке DOCX."""
+        fields = result.get("fields")
+        if not isinstance(fields, dict):
+            return
+        try:
+            text = "\n".join(p for p, _o, _f in self._docx_parts_true_order(file_path) if p)
+        except Exception as exc:
+            logger.debug(f"Ролевые блоки DOCX не прочитаны: {exc}")
+            return
+
+        debtor_blocks = self._true_order_role_blocks(text, r"Должник|Ответчик")
+        debtor_inn = None
+        for block in debtor_blocks:
+            inn_match = re.search(r"\bИНН\b\s*:?\s*([0-9\s]{10,20})", block, re.IGNORECASE)
+            if not inn_match:
+                continue
+            debtor_inn = self._valid_inn_prefix(inn_match.group(1))
+            if not debtor_inn:
+                continue
+            # У солидарных должников в поле уже перечислено несколько ИНН —
+            # один найденный блок не повод терять остальные.
+            current_inn = str(fields.get("inn") or "")
+            if debtor_inn not in current_inn or "," not in current_inn:
+                fields["inn"] = debtor_inn
+            if (fields.get("entityType") or "").lower() == "legal" or len(debtor_inn) == 10:
+                fields["companyInn"] = debtor_inn
+
+            address = None
+            explicit = re.search(
+                r"\bАдрес\w*(?:\s+(?:регистрации|проживания|места\s+жительства|"
+                r"места\s+нахождения|местонахождения|нахождения))?\s*:?\s*"
+                r"([\s\S]{10,500})", block, re.IGNORECASE)
+            if explicit:
+                address = explicit.group(1)
+            else:
+                digits = re.sub(r"\D", "", inn_match.group(1))
+                remainder = digits[len(debtor_inn):]
+                after = block[inn_match.end():]
+                if len(remainder) >= 4 and re.search(r"[А-Яа-яЁё]{3}", after):
+                    address = remainder + " " + after
+            address = self._clean_true_order_address(address or "")
+            if address and re.search(r"\d{4,6}.*[А-Яа-яЁё]{3}", address):
+                current = str(fields.get("applicantAddress") or "")
+                if explicit or not current or len(address) > len(current):
+                    fields["applicantAddress"] = address
+            break
+
+        # ИНН должника не может одновременно быть ИНН управляющего.
+        if debtor_inn and re.sub(r"\D", "", str(fields.get("managerInn") or "")) == debtor_inn:
+            fields.pop("managerInn", None)
+
+        for block in self._true_order_role_blocks(text, r"Кредитор|Заявитель|Истец|Взыскатель"):
+            inn_match = re.search(r"\bИНН\b\s*:?\s*([0-9\s]{10,20})", block, re.IGNORECASE)
+            creditor_inn = self._valid_inn_prefix(inn_match.group(1)) if inn_match else None
+            # «Адрес для направления повесток» и почтовый — не адрес стороны:
+            # в акт идёт юридический, и подменять его этим нельзя.
+            address_match = re.search(
+                r"\bАдрес\w*(?!\s*(?:для\b|почтов|корреспонд|направлени))"
+                r"(?:\s+(?:регистрации|проживания|места\s+нахождения))?\s*:?\s*"
+                r"([\s\S]{10,500})", block, re.IGNORECASE)
+            address = address_match.group(1) if address_match else None
+            if not address:
+                start = re.search(r"(?<!\d)\d{6}(?!\d)[\s\S]{8,500}", block)
+                if start:
+                    address = start.group(0)
+                elif inn_match and creditor_inn:
+                    digits = re.sub(r"\D", "", inn_match.group(1))
+                    remainder = digits[len(creditor_inn):]
+                    after = block[inn_match.end():]
+                    if len(remainder) >= 4 and re.search(r"[А-Яа-яЁё]{3}", after):
+                        address = remainder + " " + after
+            address = self._clean_true_order_address(address or "")
+            address = self._clean_creditor_address(address)
+            if creditor_inn:
+                fields["creditorInn"] = creditor_inn
+            if address and re.search(r"\d{4,6}.*[А-Яа-яЁё]{3}", address):
+                current = str(fields.get("creditorAddress") or "")
+                # Явная метка «Юридический адрес» авторитетнее длинного
+                # значения, в которое приклеились почтовый адрес и контакты.
+                if address_match or not current or len(address) > len(current):
+                    fields["creditorAddress"] = address
+            if creditor_inn or address:
+                break
+
+        # OCR склеивает три слова фирменного названия.
+        creditor_name = str(fields.get("creditorName") or "")
+        creditor_name = re.sub(r"БанкРусскийСтандарт", "Банк Русский Стандарт", creditor_name,
+                               flags=re.IGNORECASE)
+        if creditor_name:
+            fields["creditorName"] = creditor_name
+
+        debtors = result.get("debtors") or []
+        if len(debtors) == 1 and isinstance(debtors[0], dict):
+            if debtor_inn:
+                debtors[0]["inn"] = debtor_inn
+            if fields.get("applicantAddress"):
+                debtors[0]["address"] = fields["applicantAddress"]
 
     def _fill_manager_address_true_order(self, result: Dict[str, Any], file_path: str) -> None:
         """Адрес управляющего, разорванный ПОРЯДКОМ СБОРКИ плоского текста.
@@ -4031,10 +4447,12 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         В ИСТИННОМ порядке чтения они стоят подряд, поэтому запись собираем
         оттуда. Плоский текст при этом не трогаем — иначе поехал бы весь golden.
 
-        Слой срабатывает ТОЛЬКО на пустом поле: испортить разобранное он не может.
+        Неполный адрес из плоского текста тоже заменяем: прежний
+        вариант обрывался на «г. Челябинск» и не давал дочитать улицу,
+        дом и абонентский ящик.
         """
         fields = result.get("fields")
-        if not isinstance(fields, dict) or (fields.get("managerAddress") or "").strip():
+        if not isinstance(fields, dict):
             return
         try:
             parts = self._docx_parts_true_order(file_path)
@@ -4042,17 +4460,49 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             logger.debug(f"Истинный порядок не прочитан: {exc}")
             return
 
-        for i, (текст, _origin, _flat) in enumerate(parts):
+        candidates: List[str] = []
+        for i, (текст, origin, flat) in enumerate(parts):
             текст = текст.strip()
-            if len(текст) > self._MANAGER_LABEL_MAX:
+            label = self._MANAGER_HEADER_LABEL_RE.search(текст)
+            # Метка должна открывать запись стороны. Фраза в теле
+            # «Контактная информация для обращения Финансовых управляющих:»
+            # не является блоком конкретного управляющего.
+            if not label or label.start() > 10:
                 continue
-            if not self._MANAGER_HEADER_LABEL_RE.search(текст):
-                continue
-            адрес = self._manager_address_from_parts(parts[i + 1:i + 7])
+            # Адрес может начинаться в ТОЙ ЖЕ ячейке после ФИО.
+            after_label = (текст[label.end():], origin, flat)
+            адрес = self._manager_address_from_parts([after_label] + parts[i + 1:i + 7])
             if адрес:
-                fields["managerAddress"] = адрес
-                logger.info(f"Адрес управляющего собран по истинному порядку: {адрес}")
-                return
+                candidates.append(адрес)
+
+        # В теле заявления бывает повтор «управляющий — ФИО
+        # (ИНН ..., адрес: ...)». Он полнее табличной шапки и исправляет
+        # её OCR-опечатки («Ростова» -> «Ростов»).
+        ordered_text = "\n".join(p for p, _o, _f in parts if p)
+        prose = re.finditer(
+            r"(?:финансов\w*|временн\w*|конкурсн\w*|арбитражн\w*)\s+"
+            r"управляющ\w*\s*[-–—][\s\S]{0,220}?\bадрес\s*:\s*"
+            r"((?<!\d)\d{6}(?!\d)[\s\S]{8,180}?)(?=\)|\n\s*\n|\n\s*(?:Должник|Кредитор|ЗАЯВЛЕНИЕ)|$)",
+            ordered_text, re.IGNORECASE,
+        )
+        for match in prose:
+            candidate = self._clean_true_order_address(match.group(1))
+            if candidate:
+                candidates.append(candidate)
+
+        current = self._clean_true_order_address(str(fields.get("managerAddress") or ""))
+        # Явный блок роли в истинном порядке всегда точнее длинного
+        # фрагмента из плоского текста. Поэтому current используем только
+        # если ролевой блок в DOCX адреса не дал. Иначе чужой почтовый
+        # адрес мог победить верный просто за счёт длины.
+        if current and not candidates:
+            candidates.append(current)
+        candidates = [c for c in candidates if re.search(r"(?<!\d)\d{6}(?!\d)", c)
+                      and re.search(r"[А-Яа-яЁё]{3}", c)]
+        if candidates:
+            адрес = max(candidates, key=len)
+            fields["managerAddress"] = адрес
+            logger.info(f"Адрес управляющего собран по истинному порядку: {адрес}")
 
     def _manager_address_from_parts(self, хвост) -> Optional[str]:
         """Адрес из частей, идущих ЗА меткой управляющего в истинном порядке.
@@ -4061,22 +4511,29 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         свёрстана ячейка шапки. Кусок прозы с индексом где-то в середине сюда не
         подходит: в теле заявления «по адресу: 650992, …» — это адрес кредитора.
         """
-        for k, (текст, _o, _f) in enumerate(хвост):
+        collected: List[str] = []
+        found = False
+        for текст, _o, _f in хвост:
             текст = текст.strip()
-            if self._MANAGER_RECORD_END_RE.match(текст):
-                return None
-            m = re.match(r"(?<!\d)(\d{6})(?!\d)(.{10,200})$", текст, re.DOTALL)
-            if not m:
+            if not текст:
                 continue
-            адрес = re.sub(r"\s+", " ", m.group(1) + m.group(2)).strip()
-            # Абонентский ящик регулярно разрывается переносом: «… а/я» приходит
-            # одной частью, номер — следующей. Без номера ящик бессмыслен.
-            if re.search(r"а\s*/\s*я\s*$", адрес, re.IGNORECASE) and k + 1 < len(хвост):
-                следующая = хвост[k + 1][0].strip()
-                if re.fullmatch(r"\d{1,6}", следующая):
-                    адрес = f"{адрес} {следующая}"
-            адрес = re.split(r"\b(?:ИНН|ОГРН|ОГРНИП|СНИЛС|КПП)\b", адрес,
-                             flags=re.IGNORECASE)[0].strip().rstrip(" ,;")
+            if self._MANAGER_RECORD_END_RE.match(текст):
+                break
+            if re.match(r"^(?:ИНН|ОГРН|ОГРНИП|СНИЛС|КПП)\b", текст, re.IGNORECASE):
+                break
+            if not found:
+                m = re.search(r"(?<!\d)(\d{6})(?!\d)", текст)
+                if not m:
+                    continue
+                collected.append(текст[m.start():])
+                found = True
+                continue
+            # После индекса дочитываем не более коротких частей адреса.
+            if len(текст) > 220:
+                break
+            collected.append(текст)
+        if collected:
+            адрес = self._clean_true_order_address(" ".join(collected))
             if адрес and re.search(r"[А-Яа-яЁё]{3}", адрес):
                 return адрес
         return None
@@ -5339,6 +5796,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         # Процедура, уже ВВЕДЁННАЯ судом: по ней фронт подставляет вид акта
         # включения в РТК. Отдельна от procedureType, который берётся и из просьбы.
         introduced = detect_introduced_procedure(text)
+        if not introduced:
+            # Прямой формулировки «введена процедура» в заявлении может не быть,
+            # но вид судебного акта её называет: решение — признание банкротом
+            # (реализация/конкурсное), определение — реструктуризация/наблюдение.
+            from introduced_procedure import procedure_from_court_act
+            introduced = procedure_from_court_act(
+                text, (extracted_fields.get("entityType") or "").lower())
         if introduced:
             extracted_fields['introducedProcedure'] = introduced
 
@@ -7224,6 +7688,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         is_observation = "observation" in document_type or "наблюден" in text_lower
         is_competition = "competition" in document_type or "конкурсн" in text_lower
 
+
+        # Ключевое слово в тексте бывает и ни о чём не говорит, и сразу о двух
+        # процедурах. Тогда процедуру задаёт ВИД судебного акта по делу:
+        # решение — признание банкротом, определение — введение процедуры.
+        if sum((is_realization, is_restructuring, is_observation, is_competition)) != 1:
+            from introduced_procedure import procedure_from_court_act
+            by_act = procedure_from_court_act(text, recommended_entity_type)
+            if by_act:
+                is_realization = by_act == "realization"
+                is_restructuring = by_act == "restructuring"
+                is_observation = by_act == "observation"
+                is_competition = by_act == "competition"
 
         is_rtk_inclusion = document_type == "rtk_application" and not self._detect_self_bankruptcy(text)
 

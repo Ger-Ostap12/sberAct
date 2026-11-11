@@ -1069,6 +1069,23 @@ class PartiesMixin:
             v = extracted_fields.get(k)
             if isinstance(v, str) and v:
                 nv = role_suffix.sub("", v).strip()
+                # В однострочных шапках OCR склеивает наименование с
+                # реквизитами/адресом: «ООО «РМК» ИНН 123... 34404...». Всё от
+                # первой явной подписи реквизита — уже не часть имени.
+                nv = re.split(
+                    r"\s+(?:ИНН|ОГРН(?:ИП)?|СНИЛС|КПП|Адрес)\b",
+                    nv, maxsplit=1, flags=re.IGNORECASE,
+                )[0].strip(" ,;:-")
+
+                # ФИО управляющего иногда прилипает к ФИО должника вторым
+                # значением через запятую. Удаляем только точное уже распознанное
+                # managerName — произвольное второе ФИО не трогаем.
+                manager = str(extracted_fields.get("managerName") or "").strip()
+                if manager:
+                    nv = re.sub(
+                        r"\s*[,;]\s*" + re.escape(manager) + r"\s*$",
+                        "", nv, flags=re.IGNORECASE,
+                    ).strip(" ,;:-")
                 if nv and nv != v:
                     extracted_fields[k] = nv
                     logger.info(f" Срезан роль-суффикс в {k}: '{v}' -> '{nv}'")
@@ -1111,6 +1128,24 @@ class PartiesMixin:
                                _d(extracted_fields.get("companyInn"))):
                 for _mk in ("managerInn", "managerAddress", "managerSnils"):
                     extracted_fields.pop(_mk, None)
+
+        # ИНН должника не должен содержать второй ИНН управляющего. Если OCR
+        # склеил 10-значный ИНН ЮЛ с началом почтового индекса, 12-значная
+        # строка не проходит контрольную сумму, а первые 10 цифр проходят —
+        # восстанавливаем только такой доказуемый префикс.
+        raw_inn = str(extracted_fields.get("inn") or "")
+        if raw_inn:
+            manager_inn = re.sub(r"\D", "", str(extracted_fields.get("managerInn") or ""))
+            candidates = re.findall(r"(?<!\d)\d{10,12}(?!\d)", raw_inn)
+            valid = [v for v in candidates if is_valid_inn(v) and v != manager_inn]
+            if valid:
+                # У солидарных должников ИНН перечислены через запятую —
+                # оставлять только первый значит потерять созаёмщика.
+                extracted_fields["inn"] = ", ".join(dict.fromkeys(valid))
+            else:
+                digits = re.sub(r"\D", "", raw_inn)
+                if len(digits) == 12 and not is_valid_inn(digits) and is_valid_inn(digits[:10]):
+                    extracted_fields["inn"] = digits[:10]
 
         # 4. Адрес должника: обрезать «прилипший» хвост после адреса (суммы/реквизиты/
         #    служебные блоки), напр. «…КОМ. 16 Размер требований 2 789 060,93 руб.».
