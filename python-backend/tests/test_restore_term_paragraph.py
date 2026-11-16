@@ -100,3 +100,48 @@ def test_creditor_name_substituted_in_real_template(gen):
     assert SENTENCE in text
     assert "ООО ПКО «Голиаф» в реестр требований кредиторов Должника" in re.sub(r"\s+", " ", text)
     assert "[989]" not in text
+
+
+NARRATIVE = ("15.05.2026 (согласно штампу канцелярии) [989] обратилось с заявлением "
+             "о включении в третью очередь реестра требований кредиторов должника "
+             "задолженности по кредитному договору.")
+
+
+@pytest.mark.parametrize("doc_type", sorted(DocumentGenerator._RESTORE_TERM_DOC_TYPES))
+def test_narrative_names_restore_term(gen, doc_type):
+    """Описательная часть называет предмет заявления с восстановлением срока."""
+    doc = Document()
+    doc.add_paragraph(NARRATIVE)
+    doc.add_paragraph("Заявление [989] о включении в реестр требований кредиторов "
+                      "должника направлено в Арбитражный суд.")
+    gen._apply_restore_term_narrative(doc, {"restoreTermRequest": True,
+                                            "_current_doc_type": doc_type})
+    тексты = [p.text for p in doc.paragraphs]
+    assert "с заявлением о восстановлении срока и включении в третью очередь" in тексты[0]
+    assert "Заявление [989] о восстановлении срока и включении в реестр" in тексты[1]
+
+
+def test_narrative_untouched_without_request(gen):
+    doc = Document()
+    doc.add_paragraph(NARRATIVE)
+    gen._apply_restore_term_narrative(doc, {"_current_doc_type": "acceptance"})
+    assert doc.paragraphs[0].text == NARRATIVE
+
+
+def test_narrative_not_doubled(gen):
+    doc = Document()
+    doc.add_paragraph(NARRATIVE)
+    data = {"restoreTermRequest": True, "_current_doc_type": "acceptance"}
+    gen._apply_restore_term_narrative(doc, data)
+    gen._apply_restore_term_narrative(doc, data)
+    assert doc.paragraphs[0].text.count("о восстановлении срока и включении") == 1
+
+
+def test_act_heading_untouched(gen):
+    """Заголовок акта «ОПРЕДЕЛЕНИЕ о включении в реестр» не меняется."""
+    doc = Document()
+    doc.add_paragraph("ОПРЕДЕЛЕНИЕ")
+    doc.add_paragraph("о включении в реестр требований кредиторов")
+    gen._apply_restore_term_narrative(doc, {"restoreTermRequest": True,
+                                            "_current_doc_type": "acceptance"})
+    assert doc.paragraphs[1].text == "о включении в реестр требований кредиторов"
