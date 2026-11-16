@@ -3,7 +3,7 @@ import pytest
 
 from document_analyzer import DocumentAnalyzer
 from document_generator import DocumentGenerator
-from introduced_procedure import court_act_kind, procedure_from_court_act
+from introduced_procedure import case_outcome, court_act_kind, procedure_from_court_act
 
 
 @pytest.fixture(scope="module")
@@ -92,3 +92,35 @@ def test_introduced_procedure_falls_back_to_court_act(analyzer):
         analyzer, "_extract_entity_and_procedure_fields") else None
     assert procedure_from_court_act(text, "individual") == "realization"
     assert procedure_from_court_act(text, "legal") == "competition"
+
+
+@pytest.mark.parametrize("text, outcome", [
+    ("Решением суда от 20.05.2026 гражданин Горина Ю.И. признан несостоятельным "
+     "(банкротом), в отношении него введена процедура", "bankrupt"),
+    ("28.04.2026 Арбитражным судом заявление признано обоснованным и в отношении "
+     "Должника введена процедура банкротства гражданина.", "justified"),
+    # Просьба самобанкрота — не исход дела.
+    ("Прошу признать меня, гр. Галета Ольгу Николаевну, несостоятельным (банкротом)", None),
+    ("На момент введения в отношении должника процедуры банкротства", None),
+])
+def test_case_outcome(text, outcome):
+    assert case_outcome(text) == outcome
+
+
+@pytest.mark.parametrize("entity, procedure", [
+    ("individual", "restructuring"), ("ip", "restructuring"),
+    ("legal", "observation"), ("kfh", "observation"),
+])
+def test_justified_application_gives_introduction_procedure(entity, procedure):
+    text = ("Арбитражным судом заявление признано обоснованным и в отношении "
+            "Должника введена процедура банкротства гражданина.")
+    assert procedure_from_court_act(text, entity) == procedure
+
+
+@pytest.mark.parametrize("entity, procedure", [
+    ("individual", "realization"), ("ip", "realization"),
+    ("legal", "competition"), ("kfh", "competition"),
+])
+def test_bankrupt_outcome_gives_final_procedure(entity, procedure):
+    text = "Должник признан несостоятельным (банкротом) по делу о банкротстве."
+    assert procedure_from_court_act(text, entity) == procedure
