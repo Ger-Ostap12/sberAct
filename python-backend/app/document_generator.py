@@ -555,6 +555,8 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 and self._is_zero_amount(cleaned_data.get("forfeit15"))):
             cleaned_data["forfeit15"] = cleaned_data["penalties"]
             cleaned_data["forfeit"] = cleaned_data["penalties"]
+            # Сумма пришла из штрафов — и в акте она называется штрафами.
+            cleaned_data["_penaltyIsFine"] = True
 
         if cleaned_data.get("stateDuty") and not cleaned_data.get("stateDuty16"):
             cleaned_data["stateDuty16"] = cleaned_data["stateDuty"]
@@ -1758,10 +1760,12 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             self._format_amount_value, self._normalize_date_format,
         )
         self._insert_restore_term_paragraph(doc, data)
+        self._apply_restore_term_narrative(doc, data)
         self._remove_zero_penalty_paragraph(doc, data)
         self._remove_self_bankruptcy_amounts_paragraph(doc, data)
         apply_family_blocks(doc, data, self)
         cleaned_data = self._prepare_replacement_data(doc, data)
+        self._apply_fine_wording(doc, cleaned_data)
         # is_ip нужен ниже по методу; пролог его не возвращает — пересчёт из cleaned_data
         is_ip = "ip_enforcement" in (cleaned_data.get("sourceDocumentType") or "").lower()
 
@@ -2059,6 +2063,44 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         "acceptance", "acceptance_after_no_motion", "short_text",
         "rtk_inclusion", "fns_inclusion", "resolution",
     })
+
+    # Описательная часть называет предмет заявления: «обратилось с заявлением
+    # о включении…», «Заявление [989] о включении…». При восстановлении срока
+    # предмет становится «о восстановлении срока и включении».
+    _RESTORE_TERM_NARRATIVE = (
+        (re.compile(r"(с\s+заявлением\s+)о\s+включении", re.IGNORECASE),
+         r"\1о восстановлении срока и включении"),
+        (re.compile(r"(Заявление\s+\[989\]\s+)о\s+включении", re.IGNORECASE),
+         r"\1о восстановлении срока и включении"),
+        (re.compile(r"(заявление\s+\[989\]\s+)о\s+включении", re.IGNORECASE),
+         r"\1о восстановлении срока и включении"),
+    )
+
+    # Слово при сумме [15] в шаблоне всегда «неустойка». Если сумма взята из
+    # штрафов, слово меняем: в заявлении это «штрафы», и юрист сверяет дословно.
+    _FINE_WORDING = (
+        (re.compile(r"(\[15\]\s*(?:руб\w*\.?\s*)?[–—-]\s*)неустойка", re.IGNORECASE), r"\1штрафы"),
+        (re.compile(r"(\[15\]\s*(?:руб\w*\.?\s*)?)неустойки", re.IGNORECASE), r"\1штрафов"),
+        (re.compile(r"(\[15\]\s*(?:руб\w*\.?\s*)?)неустойка", re.IGNORECASE), r"\1штрафы"),
+    )
+
+    def _apply_fine_wording(self, doc: DocxDocument, cleaned_data: Dict[str, Any]) -> None:
+        """«Штрафы» вместо «неустойки» у маркера [15], когда сумма — штрафная."""
+        if not cleaned_data.get("_penaltyIsFine"):
+            return
+        paragraphs = list(self._iter_all_paragraphs(doc))
+        for pattern, replacement in self._FINE_WORDING:
+            self._regex_sub_in_paragraphs(paragraphs, pattern, replacement)
+
+    def _apply_restore_term_narrative(self, doc: DocxDocument, data: Dict[str, Any]) -> None:
+        """Предмет заявления в описательной части — с восстановлением срока."""
+        if not data.get("restoreTermRequest"):
+            return
+        if data.get("_current_doc_type") not in self._RESTORE_TERM_DOC_TYPES:
+            return
+        paragraphs = list(self._iter_all_paragraphs(doc))
+        for pattern, replacement in self._RESTORE_TERM_NARRATIVE:
+            self._regex_sub_in_paragraphs(paragraphs, pattern, replacement)
 
     def _insert_restore_term_paragraph(self, doc: DocxDocument, data: Dict[str, Any]) -> None:
         """Просил восстановить срок — суд разрешает это первым пунктом акта.

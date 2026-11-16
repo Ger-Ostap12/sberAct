@@ -47,3 +47,17 @@ def test_real_forfeit_kept(gen):
     text = resolution(gen, {"forfeit": "2 440", "forfeit15": "2 440"})
     assert "2 440 руб. – неустойка" in text or "2 440 руб. неустойки" in text
     assert "пунктом 3 статьи 137" in text
+
+
+def test_fine_wording_when_amount_is_fine(gen):
+    """Сумма пришла из штрафов — в акте она и называется штрафами."""
+    text = resolution(gen, {"penalties": "2 440,00", "forfeit": "0,00", "forfeit15": "0,00"})
+    assert "2 440 руб. – штрафы" in text
+    assert "руб. – неустойка" not in text
+
+
+def test_forfeit_keeps_its_word(gen):
+    """Своя неустойка словом не подменяется."""
+    text = resolution(gen, {"forfeit": "2 440", "forfeit15": "2 440", "penalties": "0"})
+    assert "2 440 руб. – неустойка" in text
+    assert "– штрафы" not in text
