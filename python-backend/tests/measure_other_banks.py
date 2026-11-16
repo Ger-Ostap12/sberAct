@@ -7,6 +7,7 @@
 
 Запуск: cd python-backend && venv/Scripts/python.exe tests/measure_other_banks.py
 """
+import glob
 import json
 import logging
 import os
@@ -17,6 +18,7 @@ logging.disable(logging.CRITICAL)
 _THIS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(_THIS, "..", "app")))
 CORPUS = os.path.abspath(os.path.join(_THIS, "..", "..", "Заявления"))
+FRESH_ROOT = "НОвая конвертация"
 EXPECTED = os.path.join(_THIS, "expected_other_banks.json")
 
 from document_analyzer import DocumentAnalyzer  # noqa: E402
@@ -39,18 +41,37 @@ def amount_norm(v) -> str:
     return re.sub(r"[^\d]", "", str(v or "")).lstrip("0")
 
 
+def locate(rel: str):
+    """Путь документа: по записи эталона, иначе по имени файла в корпусе.
+
+    Папки корпуса переименовывались, и путь из эталона перестал существовать.
+    Свежая конвертация старше прочих копий того же файла.
+    """
+    direct = os.path.join(CORPUS, rel)
+    if os.path.exists(direct):
+        return direct
+    name = os.path.basename(rel)
+    found = sorted(
+        glob.glob(os.path.join(CORPUS, "**", glob.escape(name)), recursive=True),
+        key=lambda p: (FRESH_ROOT not in p, p),
+    )
+    return found[0] if found else None
+
+
 def main() -> int:
     expected = json.load(open(EXPECTED, encoding="utf-8"))
     az = DocumentAnalyzer()
-    total = ok = 0
+    total = ok = missing = 0
     for rel, exp in expected.items():
         if rel.startswith("_"):
             continue
-        p = os.path.join(CORPUS, rel)
+        p = locate(rel)
         print("=" * 70)
         print(rel.split("/")[-1], "|", exp.get("_bank", ""))
-        if not os.path.exists(p):
-            print("  НЕТ ФАЙЛА"); continue
+        if p is None:
+            missing += 1
+            print("  НЕТ ФАЙЛА")
+            continue
         fields = az.analyze(p).get("fields", {})
         for k, want in exp.items():
             if k.startswith("_"):
@@ -68,6 +89,10 @@ def main() -> int:
             print(f"  [{mark}] {k}: want={want!r} got={got!r}")
     print("=" * 70)
     print(f"ИТОГО правильных полей: {ok}/{total} ({100*ok//max(total,1)}%)")
+    if missing:
+        # Замер без документов ничего не меряет: ноль из нуля читался как тишина.
+        print(f"НЕ НАЙДЕНО ДОКУМЕНТОВ: {missing} — итог неполный")
+        return 1
     return 0
 
 
