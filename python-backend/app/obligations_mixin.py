@@ -1073,6 +1073,12 @@ class ObligationsMixin:
         seen_norm: Dict[str, Dict[str, str]] = {}
 
         for obligation in obligations:
+            # Голое «Договор» вида не называет, а в акте вид обязателен.
+            # Решение Андрея: такой договор считаем кредитным — в банкротных
+            # заявлениях иного вида за голым словом не встречалось.
+            if re.fullmatch(r"договор", str(obligation.get("obligationType") or "").strip(),
+                            re.IGNORECASE):
+                obligation["obligationType"] = "Кредитный договор"
             key = re.sub(r"[\s/\-.]", "", obligation.get("contractNumber", "")).lower()
             if not key:
                 # Договор без номера (перечень долгов самобанкрота) — иначе все
