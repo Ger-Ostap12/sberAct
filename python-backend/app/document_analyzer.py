@@ -1183,6 +1183,19 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             recommended_acts = self._get_recommended_acts(document_type, extracted_fields, text,
                                                          collaterals_final)
 
+            # Введённая процедура по исходу дела: считаем здесь, когда тип лица
+            # уже определён — от него зависит выбор (реализация или конкурсное).
+            # Только для включения в РТК: там процедура уже идёт. В заявлении
+            # о банкротстве её ещё просят ввести, и вводить нечего.
+            if (not extracted_fields.get("introducedProcedure")
+                    and document_type == "rtk_application"
+                    and application_kind != "self_bankruptcy"):
+                from introduced_procedure import procedure_from_court_act
+                _by_case = procedure_from_court_act(
+                    text, recommended_acts.get("entityType") or extracted_fields.get("entityType"))
+                if _by_case:
+                    extracted_fields["introducedProcedure"] = _by_case
+
 
             mortgage_kind = (
                 self._detect_mortgage_kind(text)
