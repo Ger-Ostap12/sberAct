@@ -9,6 +9,7 @@ from claim_basis import basis_alternation, basis_title
 from docx import Document
 from doc_structure import DocPart, docx_parts, flat_pairs, stacked_label_pairs
 import field_contract
+import field_grammar
 from requisites_validation import is_valid_inn
 from fio_detector import (
     extract_debtor_name,
@@ -301,6 +302,8 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 if isinstance(_final_fields, dict):
                     self._normalize_money_fields(_final_fields)
                 self._revalidate_late_requisites(result)
+                # Слои разметки DOCX пишут значения после разбора текста.
+                self._finalize_contract(result)
             return result
         except Exception as e:
             logger.error(f"Ошибка при анализе документа: {str(e)}")
@@ -453,6 +456,14 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         for entry in field_contract.check_entries(result.get("debtors") or [], "debtors"):
             if entry.field not in known:
                 issues.append(entry.as_dict())
+
+    def _finalize_contract(self, result: Dict[str, Any]) -> None:
+        """Итоговый проход грамматики полей; падежи должника пересчитываются,
+        если проход дописал или обрезал его имя."""
+        changed = field_grammar.finalize_result(result, result.get("rawText") or "")
+        fields = result.get("fields")
+        if changed and isinstance(fields, dict):
+            self._refresh_debtor_case_forms(fields)
 
     @staticmethod
     def _drop_stale_issue(result: Dict[str, Any], field: str) -> None:
@@ -1296,6 +1307,8 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             entity_type = extracted_fields.get("entityType")
             if entity_type:
                 result["entityType"] = entity_type
+
+            self._finalize_contract(result)
 
             logger.info(f"Анализ завершен. Тип: {document_type}, уверенность: {confidence:.2f}")
             logger.info(f"Рекомендуемые акты: {recommended_acts}")

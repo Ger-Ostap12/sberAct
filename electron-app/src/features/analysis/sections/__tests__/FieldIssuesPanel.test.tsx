@@ -95,6 +95,23 @@ describe('FieldIssuesPanel', () => {
     expect(screen.queryByText(/obligations\[0\]/)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['managerName', 'Управляющий'],
+    ['contractNumber', 'Номер договора'],
+    ['debtSnapshotDate88', 'Дата расчёта задолженности'],
+    ['priorCaseNumber', 'Номер дела о взыскании'],
+    ['childBirthDate_1', 'Дата рождения ребёнка'],
+    ['childBirthDate_2', 'Дата рождения ребёнка №2'],
+    ['obligations[0].contractDate', 'Дата договора'],
+    ['obligations[12].contractNumber', 'Номер договора №13'],
+    ['creditors[0].name', 'Кредитор'],
+    ['creditors[7].address', 'Адрес кредитора №8'],
+  ])('поле грамматики %s получает метку «%s», а не ключ', (field, label) => {
+    render(<FieldIssuesPanel issues={[{ field, reason: 'причина', value: 'значение', cleared: false }]} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText(field)).not.toBeInTheDocument();
+  });
+
   it('одно значение в трёх полях — ОДНА строка, а не три', () => {
     // A53-9758…docx: битый OCR ИНН разбор кладёт в inn, companyInn и в карточку
     // должника. Это одна проблема; три строки про один номер — шум ровно там,

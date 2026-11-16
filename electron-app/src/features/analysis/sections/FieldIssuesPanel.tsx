@@ -48,6 +48,51 @@ const FIELD_LABELS: Record<string, string> = {
   creditorName: 'Кредитор',
   sroName: 'СРО управляющего',
   courtName: 'Суд',
+  debtorName: 'Должник',
+  applicantName: 'Должник',
+  thirdPartyName: 'Третье лицо',
+  managerName: 'Управляющий',
+  representativeName: 'Представитель',
+  spouseName: 'Супруг(а)',
+  mortgageDebtorName: 'Ответчик',
+  mortgageRepresentative22: 'Представитель истца',
+  birthPlace: 'Место рождения',
+  mortgageCourtName002: 'Суд',
+  priorCourtName: 'Суд, взыскавший долг',
+  contractNumber: 'Номер договора',
+  contractDate: 'Дата договора',
+  caseNumber: 'Номер дела',
+  priorCaseNumber: 'Номер дела о взыскании',
+  passportSeries: 'Серия паспорта',
+  passportNumber: 'Номер паспорта',
+  creditInterestRate: 'Процентная ставка',
+  creditPenaltyRate: 'Ставка неустойки',
+  mortgageInterestRate113: 'Процентная ставка',
+  mortgagePenaltyRate114: 'Ставка неустойки',
+  birthDate: 'Дата рождения',
+  courtDecisionDate: 'Дата судебного акта',
+  messageDate: 'Дата сообщения ЕФРСБ',
+  applicationDate: 'Дата заявления',
+  registrationDate: 'Дата регистрации',
+  debtSnapshotDate: 'Дата расчёта задолженности',
+  debtSnapshotDate88: 'Дата расчёта задолженности',
+  efirsbPublicationDate: 'Дата публикации в ЕФРСБ',
+  kommersantDate: 'Дата публикации в «Коммерсантъ»',
+  priorDecisionDate: 'Дата решения о взыскании',
+  marriageDate: 'Дата заключения брака',
+  deathDate: 'Дата смерти',
+  spouseBirthDate: 'Дата рождения супруга(и)',
+  mortgagePeriodStart120: 'Начало периода задолженности',
+  mortgagePeriodEnd121: 'Конец периода задолженности',
+  ppDepositDate80: 'Дата внесения депозита',
+};
+
+/** Поля детей нумеруются: «childBirthDate_2». Метка одна на вид поля. */
+const CHILD_FIELD_RE = /^(childName|childBirthDate|childCertificateDate)_(\d+)$/;
+const CHILD_LABELS: Record<string, string> = {
+  childName: 'Ребёнок',
+  childBirthDate: 'Дата рождения ребёнка',
+  childCertificateDate: 'Дата свидетельства о рождении',
 };
 
 /** Поля записей списков приходят как «debtors[0].address» — у них свои метки:
@@ -69,6 +114,10 @@ const ENTRY_LABELS: Record<string, string> = {
   'heirs.ogrn': 'ОГРН наследника (карточка)',
   'heirs.ogrnip': 'ОГРНИП наследника (карточка)',
   'obligations.obligationType': 'Вид обязательства',
+  'obligations.contractNumber': 'Номер договора',
+  'obligations.contractDate': 'Дата договора',
+  'creditors.name': 'Кредитор',
+  'creditors.address': 'Адрес кредитора',
 };
 
 const ENTRY_FIELD_RE = /^(\w+)\[(\d+)\]\.(\w+)$/;
@@ -81,6 +130,11 @@ const fieldLabel = (field: string): string => {
     if (!label) return field;
     // Номер показываем только со второй записи: «Должник» понятнее, чем «Должник №1».
     return Number(index) > 0 ? `${label} №${Number(index) + 1}` : label;
+  }
+  const child = CHILD_FIELD_RE.exec(field);
+  if (child) {
+    const [, kind, number] = child;
+    return Number(number) > 1 ? `${CHILD_LABELS[kind]} №${number}` : CHILD_LABELS[kind];
   }
   return FIELD_LABELS[field] || field;
 };
