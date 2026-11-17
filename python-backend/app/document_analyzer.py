@@ -11,6 +11,7 @@ from doc_structure import DocPart, docx_parts, flat_pairs, stacked_label_pairs
 import field_contract
 import field_grammar
 import finance_checks
+import text_normalizer
 from requisites_validation import is_valid_inn
 from fio_detector import (
     extract_debtor_name,
@@ -65,6 +66,8 @@ from patterns import (
     MANAGER_ROLE,
     SNILS_VALUE,
     build_patterns,
+    value_classes,
+    with_money_class,
 )
 # Исполнение паттернов идёт через модуль: он компилирует их один раз и отсеивает
 # заведомо непопадающие по обязательным литералам (см. patterns.required_literals).
@@ -685,6 +688,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             raw_text = text
             text = self._mask_attachment_list_amounts(text)
             text = self._normalize_whitespace_for_matching(text)
+            text = text_normalizer.canonical_form(text)
             from money_utils import canonical_money_text
 
             text = canonical_money_text(text)
@@ -5496,12 +5500,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     logger.info(f"Используем сумму требований как общую сумму долга: {extracted_fields['requirementsSum']}")
         try:
             breakdown_pattern = re.compile(
-                r"на\s+сумму\s+([0-9\s,]+)\s*руб[\s\S]{0,200}?из\s+которой[:\s]*"
-                r"сумма\s+основного\s+долга\s+([0-9\s,]+)\s*руб"
-                r"[\s\S]{0,120}?сумма\s+долга\s+по\s+процентам\s+([0-9\s,]+)\s*руб"
-                r"[\s\S]{0,120}?сумма\s+задолженности\s+по\s+просроченным\s+процентам\s+([0-9\s,]+)\s*руб"
-                r"[\s\S]{0,160}?расход[аов]*\s+по\s+оплате\s+госпошл[ины]{3}\s*[–—-]?\s*([0-9\s,]+)\s*руб"
-                r"[\s\S]{0,80}?(?:ИТОГО\s*[–—-]?\s*([0-9\s,]+)\s*руб)?",
+                with_money_class(
+                    r"на\s+сумму\s+([0-9\s,]+)\s*руб[\s\S]{0,200}?из\s+которой[:\s]*"
+                    r"сумма\s+основного\s+долга\s+([0-9\s,]+)\s*руб"
+                    r"[\s\S]{0,120}?сумма\s+долга\s+по\s+процентам\s+([0-9\s,]+)\s*руб"
+                    r"[\s\S]{0,120}?сумма\s+задолженности\s+по\s+просроченным\s+процентам\s+([0-9\s,]+)\s*руб"
+                    r"[\s\S]{0,160}?расход[аов]*\s+по\s+оплате\s+госпошл[ины]{3}\s*[–—-]?\s*([0-9\s,]+)\s*руб"
+                    r"[\s\S]{0,80}?(?:ИТОГО\s*[–—-]?\s*([0-9\s,]+)\s*руб)?"),
                 re.IGNORECASE,
             )
             breakdown_match = breakdown_pattern.search(text)
@@ -5531,12 +5536,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
         try:
             breakdown_pattern = re.compile(
-                r"на\s+сумму\s+([0-9\s,]+)\s*руб[^.]*?из\s+которой[:\s]*"
-                r"сумма\s+основного\s+долга\s+([0-9\s,]+)\s*руб[^,]*,"
-                r"\s*сумма\s+долга\s+по\s+процентам\s+([0-9\s,]+)\s*руб[^,]*,"
-                r"\s*сумма\s+задолженности\s+по\s+просроченным\s+процентам\s+([0-9\s,]+)\s*руб[^,]*,"
-                r"\s*расходы\s+по\s+оплате\s+госпошлин[ыа]\s*[–—-]?\s*([0-9\s,]+)\s*руб[^.]*?"
-                r"(?:ИТОГО\s*[–—-]?\s*([0-9\s,]+)\s*руб)?",
+                with_money_class(
+                    r"на\s+сумму\s+([0-9\s,]+)\s*руб[^.]*?из\s+которой[:\s]*"
+                    r"сумма\s+основного\s+долга\s+([0-9\s,]+)\s*руб[^,]*,"
+                    r"\s*сумма\s+долга\s+по\s+процентам\s+([0-9\s,]+)\s*руб[^,]*,"
+                    r"\s*сумма\s+задолженности\s+по\s+просроченным\s+процентам\s+([0-9\s,]+)\s*руб[^,]*,"
+                    r"\s*расходы\s+по\s+оплате\s+госпошлин[ыа]\s*[–—-]?\s*([0-9\s,]+)\s*руб[^.]*?"
+                    r"(?:ИТОГО\s*[–—-]?\s*([0-9\s,]+)\s*руб)?"),
                 re.IGNORECASE | re.DOTALL,
             )
             breakdown_match = breakdown_pattern.search(text)
@@ -6446,7 +6452,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             ]
 
             for pattern in interest_patterns:
-                match = re.search(pattern, text, re.IGNORECASE)
+                match = re.search(with_money_class(pattern), text, re.IGNORECASE)
                 if match:
                     interest_value = match.group(1).strip()
                     interest_value = re.sub(r'\s+', ' ', interest_value)
@@ -7429,7 +7435,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
         def set_field(key: str, patterns, postprocess=None, flags=re.IGNORECASE | re.MULTILINE):
             for pattern in patterns:
-                match = re.search(pattern, normalized_text, flags)
+                match = re.search(value_classes(pattern), normalized_text, flags)
                 if match:
                     value = match.group(1) if match.groups() else match.group(0)
                     value = value.strip()

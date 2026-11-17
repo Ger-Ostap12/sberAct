@@ -70,7 +70,7 @@ def main() -> int:
                 fields_hit[name]["#ПАДЕНИЕ"] += 1
                 broken_files[name].append(rel)
                 continue
-            changed = diff_fields(base, mutated)
+            changed = diff_fields(base, mutated, name)
             if changed:
                 broken[name] += 1
                 broken_files[name].append(rel)

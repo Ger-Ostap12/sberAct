@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 import field_contract
 import patterns as patterns_mod
-from patterns import FNS_CAT_LABELS, FNS_QUEUE_ORDINAL_WORDS, MONEY_NUM
+from patterns import FNS_CAT_LABELS, FNS_QUEUE_ORDINAL_WORDS, MONEY_NUM, with_money_class
 
 logger = logging.getLogger(__name__)
 
@@ -2183,7 +2183,8 @@ class AmountsMixin:
                     composite = principal + interest + forfeit_val
                     if composite > 0:
                         itogo_match = re.search(
-                            r"ИТОГО\s*[–—-]?\s*([0-9\s,]+)\s*(?:руб|рублей|₽|р\.?)",
+                            with_money_class(
+                                r"ИТОГО\s*[–—-]?\s*([0-9\s,]+)\s*(?:руб|рублей|₽|р\.?)"),
                             text,
                             re.IGNORECASE,
                         )
@@ -2267,13 +2268,17 @@ class AmountsMixin:
         if not extracted_fields.get("stateDuty"):
             try:
                 m = re.search(
-                    r"расход[аов]*\s+по\s+оплате\s+госпошл[иы][нны]*[^\d]{0,40}([0-9\s,]+)\s*(?:руб|рублей|₽|р\.?)",
+                    with_money_class(
+                        r"расход[аов]*\s+по\s+оплате\s+госпошл[иы][нны]*[^\d]{0,40}"
+                        r"([0-9\s,]+)\s*(?:руб|рублей|₽|р\.?)"),
                     text,
                     re.IGNORECASE | re.DOTALL,
                 )
                 if not m:
                     m = re.search(
-                        r"([0-9\s,]+)\s*(?:руб|рублей|₽|р\.?)[^\n]{0,80}расход[аов]*\s+по\s+оплате\s+госпошл[иы][нны]*",
+                        with_money_class(
+                            r"([0-9\s,]+)\s*(?:руб|рублей|₽|р\.?)[^\n]{0,80}"
+                            r"расход[аов]*\s+по\s+оплате\s+госпошл[иы][нны]*"),
                         text,
                         re.IGNORECASE | re.DOTALL,
                     )

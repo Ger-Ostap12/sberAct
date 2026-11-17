@@ -111,6 +111,19 @@ def _parts(value: str) -> List[str]:
     return [p.strip() for p in value.split(",") if p.strip()]
 
 
+# Дата с любым разделителем и без ведущих нулей: «12/07/2014», «1.7.2014».
+# Запятая разделителем не берётся: по ней делится список дат.
+_DATE_ANY_RE = re.compile(r"(?<![\d.])(\d{1,2})[ \t]*[./‐-][ \t]*(\d{1,2})"
+                          r"[ \t]*[./‐-][ \t]*(\d{4})(?![\d.])")
+
+
+def canonical_date(value: str) -> str:
+    """Дата приводится к ДД.ММ.ГГГГ. Остальной текст значения не меняется."""
+    return _DATE_ANY_RE.sub(
+        lambda m: f"{int(m.group(1)):02d}.{int(m.group(2)):02d}.{m.group(3)}",
+        str(value or ""))
+
+
 def _is_person(value: str) -> bool:
     words = _PARENTHESES_RE.sub(" ", value).split()
     if len(words) == 1:
@@ -219,6 +232,13 @@ _ORG_SHORT_TAIL_RE = re.compile(
     r"\s*\((?:(?:сокращ\w*|далее)\b[^()]*|(?:ООО|ОАО|ПАО|НАО|ЗАО|АО)\s*[\"«][^()]*)\)\s*$",
     re.IGNORECASE,
 )
+# Роль стороны в скобках — пометка документа, а не часть имени: «АО «Концерн»
+# (заемщик)». Закрывающая кавычка после неё остаётся, её добавил баланс кавычек.
+_PARTY_ROLE_TAIL_RE = re.compile(
+    r"\s*\((?:заёмщик|заемщик|должник|кредитор|поручитель|залогодател|"
+    r"ответчик|истец|взыскател|заявител)\w*\)(?=[\s»\"]*$)",
+    re.IGNORECASE,
+)
 
 
 def _cut_unbalanced_bracket(value: str) -> str:
@@ -270,7 +290,8 @@ def clean_address_edges(value: str) -> str:
 
 def clean_org_short_tail(value: str) -> str:
     """«АО «Банк» (АО "Банк")» и «… (сокращено ООО «Х»)» — без дубля в скобках."""
-    return _ORG_SHORT_TAIL_RE.sub("", str(value or "")).strip()
+    text = _ORG_SHORT_TAIL_RE.sub("", str(value or "")).strip()
+    return _PARTY_ROLE_TAIL_RE.sub("", text).strip()
 
 
 _PATRONYMIC_RE = re.compile(r"^[А-ЯЁ][А-Яа-яЁё]+(?:вич|вна|ична|ьич|инична)$", re.IGNORECASE)
@@ -330,9 +351,11 @@ def _finalize_value(field: str, ftype: Optional[str], value: str, text: str,
                     result: Dict[str, Any]) -> str:
     """Чистит одно значение по его типу и записывает претензии. Возвращает итог."""
     original = value
+    if ftype == DATE:
+        value = canonical_date(value)
     if ftype == ADDRESS:
         value = clean_address_edges(value)
-    if ftype == ORG:
+    if ftype in (ORG, PARTY):
         value = clean_org_short_tail(value)
     if ftype in _LABEL_FREE_TYPES:
         cut, label = cut_foreign_label(value)
@@ -347,6 +370,25 @@ def _finalize_value(field: str, ftype: Optional[str], value: str, text: str,
             add_issue(result, Issue(
                 field, f"возможно, имя обрезано: в документе далее «{hint}»", value, cleared=False))
     return value
+
+
+_CASE_FORM_FIELDS = (
+    "applicantNameGenitive", "applicantNameDative",
+    "applicantNameInstrumental", "applicantNameAccusative",
+    "legalShortName", "mortgageDebtorNameDative",
+)
+
+
+def _finalize_case_forms(fields: Dict[str, Any]) -> None:
+    """Падежные формы названия чистятся так же, как само название.
+
+    Для организации падежи считает org_case_form, а не пересчёт по ФИО, поэтому
+    роль стороны в скобках оставалась только в них: «АО «Концерн» (заемщик)».
+    """
+    for field in _CASE_FORM_FIELDS:
+        value = fields.get(field)
+        if isinstance(value, str) and value.strip():
+            fields[field] = clean_org_short_tail(value)
 
 
 def _finalize_contract_numbers(fields: Dict[str, Any], result: Dict[str, Any]) -> None:
@@ -445,6 +487,7 @@ def finalize_result(result: Dict[str, Any], text: str = "") -> List[str]:
             if reason:
                 add_issue(result, Issue(field, reason, new, cleared=False))
 
+    _finalize_case_forms(fields)
     _finalize_contract_numbers(fields, result)
     _finalize_obligations(result)
     _align_contract_lists(fields, result)

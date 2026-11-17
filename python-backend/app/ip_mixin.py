@@ -2,7 +2,7 @@ import logging
 import re
 from typing import TYPE_CHECKING, Dict, List
 
-from patterns import DEBTOR_BLOCK
+from patterns import DEBTOR_BLOCK, value_classes, with_money_class
 
 logger = logging.getLogger(__name__)
 
@@ -296,6 +296,8 @@ class IpExtractionMixin:
 
         search_forfeit_text = claim_block if claim_block else text
 
+        # \u041a\u043e\u043f\u0435\u0439\u043a\u0438 \u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u044b: \u0441\u0443\u043c\u043c\u044b \u0437\u0434\u0435\u0441\u044c \u0441\u043e\u0431\u0438\u0440\u0430\u044e\u0442\u0441\u044f \u0441\u043e \u0432\u0441\u0435\u0439 \u0441\u0442\u0440\u043e\u043a\u0438, \u0438 \u043e\u0431\u0449\u0438\u0439
+        # \u0434\u0435\u043d\u0435\u0436\u043d\u044b\u0439 \u043a\u043b\u0430\u0441\u0441 \u0437\u0430\u0431\u0440\u0430\u043b \u0431\u044b \u0438\u0437 \u043d\u0435\u0451 \u0433\u043e\u0434 \u0434\u043e\u0433\u043e\u0432\u043e\u0440\u0430 \u0438 \u043d\u043e\u043c\u0435\u0440 \u043f\u0443\u043d\u043a\u0442\u0430.
         money_pattern = r"\d[\d\u00a0\u202f\s]*[.,]\d{2}"
 
         # Основной способ: идём по строкам и берём все денежные суммы в строках с "неустойк"
@@ -352,7 +354,8 @@ class IpExtractionMixin:
                 r"неустойк[ауы]\s*[–-]\s*([0-9\s.,]+)",
             ]
             for pattern in forfeit15_patterns:
-                matches = re.finditer(pattern, search_forfeit_text, re.IGNORECASE | re.MULTILINE)
+                matches = re.finditer(with_money_class(pattern), search_forfeit_text,
+                                      re.IGNORECASE | re.MULTILINE)
                 for match in matches:
                     if not match.groups():
                         continue
@@ -643,7 +646,9 @@ class IpExtractionMixin:
 
     def _set_field(self, fields, normalized_text, key: str, patterns, postprocess=None, flags=re.IGNORECASE | re.MULTILINE):
         for pattern in patterns:
-            match = re.search(pattern, normalized_text, flags)
+            # Денежный класс приводим здесь, а не в каждом списке: списки живут
+            # в десятке методов, и старое написание возвращалось с новой правкой.
+            match = re.search(value_classes(pattern), normalized_text, flags)
             if match:
                 value = match.group(1) if match.groups() else match.group(0)
                 value = value.strip()

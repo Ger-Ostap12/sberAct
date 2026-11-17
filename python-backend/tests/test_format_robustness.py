@@ -88,9 +88,10 @@ SAMPLE = [
 # снят Андреем 09.10.2026 (неверен по финансам), пара убрана вместе с ним —
 # другого примера этой хрупкости в корпусе нет, поэтому ось «quotes» осталась
 # без известных исключений.
-KNOWN_BRITTLE = {
-    ("НОвая конвертация/Остальные/main_Заявление о включении в РТК - 2 л.docx", "yo"),  # creditorAddress
-}
+# Пусто с 17.11.2026: единственная пара (main_Заявление × yo, creditorAddress)
+# оказалась не хрупкостью, а написанием самого значения — сравнение по оси ё/е
+# идёт без ё (`_mutations.MUTATION_EQUIV`).
+KNOWN_BRITTLE: set = set()
 
 _analyzer = DocumentAnalyzer()
 _base_cache = {}
@@ -134,7 +135,7 @@ def test_result_survives_cosmetic_mutation(rel: str, mutation: str):
         # Настоящая хрупкость переживает приведение: там паттерн использует
         # кавычку как ГРАНИЦУ значения, и меняется длина, а не только символ.
         base, mutated = _canon_quotes(base), _canon_quotes(mutated)
-    changed = diff_fields(base, mutated)
+    changed = diff_fields(base, mutated, mutation)
 
     if known:
         assert changed, (

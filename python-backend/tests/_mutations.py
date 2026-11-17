@@ -94,9 +94,20 @@ def significant_result(result: dict) -> dict:
     return flat
 
 
-def diff_fields(base: dict, mutated: dict) -> List[str]:
+#   Мутация ё/е меняет и САМО значение: «Фёдоров» становится «Федоровым» в
+# документе, а значит и в результате. Это не поломка разбора, поэтому значения
+# для неё сравниваются без ё. Замер без этой поправки показывал 7 документов из
+# 36, и все семь оказались написанием имени, а не зависимостью разбора.
+MUTATION_EQUIV = {"yo": m_yo}
+
+
+def diff_fields(base: dict, mutated: dict, mutation: str = "") -> List[str]:
     """Имена полей, значение которых мутация изменила (в т.ч. появление/пропажу)."""
-    return sorted(k for k in set(base) | set(mutated) if base.get(k) != mutated.get(k))
+    same = MUTATION_EQUIV.get(mutation)
+    if same is None:
+        return sorted(k for k in set(base) | set(mutated) if base.get(k) != mutated.get(k))
+    return sorted(k for k in set(base) | set(mutated)
+                  if same(str(base.get(k) or "")) != same(str(mutated.get(k) or "")))
 
 
 # --- Мутации САМОЙ МЕТКИ (ось §S.2.D «нечёткое сопоставление меток») ----------

@@ -54,6 +54,51 @@ def test_legitimate_org_name_is_not_cut(value):
     assert result["fieldIssues"] == []
 
 
+@pytest.mark.parametrize("value,expected", [
+    ("АО «КОНЦЕРН «САРМАТ» (заемщик)»", "АО «КОНЦЕРН «САРМАТ»»"),
+    ("ООО «Колор» (должник)", "ООО «Колор»"),
+    ("Иванов Иван Иванович (поручитель)", "Иванов Иван Иванович"),
+])
+def test_party_role_note_cut_from_name(value, expected):
+    """Роль стороны в скобках — пометка документа, в акт идёт только имя."""
+    result = _result({"debtorName": value})
+    FG.finalize_result(result)
+    assert result["fields"]["debtorName"] == expected
+
+
+@pytest.mark.parametrize("value", [
+    "ООО «Заемщик»",
+    "АО «Кредитор и партнёры»",
+    "ООО «Колор» (сокращённое наименование в середине) и ещё текст",
+])
+def test_role_word_inside_name_kept(value):
+    result = _result({"debtorName": value})
+    FG.finalize_result(result)
+    assert result["fields"]["debtorName"] == value
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("12/07/2014", "12.07.2014"),
+    ("12-07-2014", "12.07.2014"),
+    ("1.7.2014", "01.07.2014"),
+    ("12.07.2014, 1/8/2015", "12.07.2014, 01.08.2015"),
+    ("12.07.2014", "12.07.2014"),
+])
+def test_date_separators_canonical(value, expected):
+    """Косую черту и дефис ставят конвертеры: это та же дата, что с точками."""
+    result = _result({"contractDate": value})
+    FG.finalize_result(result)
+    assert result["fields"]["contractDate"] == expected
+    assert result["fieldIssues"] == []
+
+
+@pytest.mark.parametrize("value", ["32.07.2014", "12.13.2014"])
+def test_impossible_date_still_flagged(value):
+    result = _result({"contractDate": value})
+    FG.finalize_result(result)
+    assert _issue_fields(result) == ["contractDate"]
+
+
 def test_value_that_is_only_a_label_is_cleared():
     result = _result({"managerName": "Иванов Иван Иванович", "birthPlace": "г. Батайск паспорт: серия 60 13"})
     FG.finalize_result(result)

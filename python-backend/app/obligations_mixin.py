@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from claim_basis import CONTRACT_NUMBER, basis_alternation, general_obligation_pattern
 from org_normalizer import date_in_law_context
+from patterns import with_money_class
 
 logger = logging.getLogger(__name__)
 
@@ -247,7 +248,7 @@ class ObligationsMixin:
             obligation_amount = normalized_amount_str or '0'
 
             # Извлекаем сумму выдачи кредита из фразы "в сумме X рублей"
-            issued_amount_match = re.search(r'в\s+сумме\s+([0-9\s,]+(?:[.,][0-9]+)?)\s*руб', block_text, re.IGNORECASE)
+            issued_amount_match = re.search(with_money_class(r'в\s+сумме\s+([0-9\s,]+(?:[.,][0-9]+)?)\s*руб'), block_text, re.IGNORECASE)
             issued_amount_value = 0.0
             issued_amount = None
             if issued_amount_match:
@@ -294,7 +295,7 @@ class ObligationsMixin:
                 found_matches = set()  # Для избежания дубликатов
 
                 for pattern in penalty_patterns:
-                    matches = re.finditer(pattern, block_text, re.IGNORECASE)
+                    matches = re.finditer(with_money_class(pattern), block_text, re.IGNORECASE)
                     for match in matches:
                         if match.groups():
                             penalty_str = match.group(1).strip()
