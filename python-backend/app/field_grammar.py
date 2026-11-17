@@ -1,9 +1,8 @@
-"""Грамматика текстовых полей и итоговый проход контракта по результату разбора.
+"""Грамматика текстовых полей и итоговый проход контракта.
 
-`field_contract` проверяет суммы, реквизиты и адреса по ходу извлечения. Здесь то,
-чего ему не хватало: ФИО, даты, номера, проценты, чужая подпись внутри значения,
-мусор по краям адреса и сверка имени с исходным текстом. Проход идёт последним,
-после всех слоёв, поэтому видит итоговые значения.
+`field_contract` проверяет суммы, реквизиты и адреса. Здесь остальное: ФИО, даты,
+номера, проценты, чужая подпись внутри значения, края адреса, сверка имени
+с исходным текстом. Проход последний, поэтому видит итоговые значения.
 """
 
 from __future__ import annotations
@@ -94,8 +93,6 @@ def field_type(field: str) -> Optional[str]:
     return FIELD_TYPES.get(field)
 
 
-# --- грамматика значений ------------------------------------------------------
-
 _NAME_PARTICLES = ("оглы", "оглу", "кызы", "гызы", "улы", "уулу", "кизи", "угли", "заде")
 _PARTICLE_ALT = "|".join(_NAME_PARTICLES)
 _NAME_WORD_RE = re.compile(r"^[А-ЯЁA-Z][А-Яа-яЁёA-Za-z'’-]*$")
@@ -169,8 +166,6 @@ def check_text_value(field: str, value: Any) -> Optional[str]:
     return None
 
 
-# --- чужая подпись внутри значения -------------------------------------------
-
 _EXTRA_FIELD_LABELS = (
     "Адрес для корреспонденции", "Почтовый адрес", "Электронная почта", "Эл. почта",
     "E-mail", "Email", "Телефон", "Тел.", "Тел", "ИНН/КПП", "Паспорт серия",
@@ -208,8 +203,6 @@ def cut_foreign_label(value: str) -> Tuple[str, Optional[str]]:
     first = min(hits, key=lambda m: m.start())
     return value[: first.start()].rstrip(_CUT_TRAILING), first.group(0).strip(" :")
 
-
-# --- края адреса и названия ---------------------------------------------------
 
 _ADDR_PREFIX_RE = re.compile(r"^([А-Яа-яЁё][А-Яа-яЁё\s]{2,45}?)\s*:\s*(?=\S)")
 _ADDR_PREFIX_STEMS = re.compile(
@@ -280,8 +273,6 @@ def clean_org_short_tail(value: str) -> str:
     return _ORG_SHORT_TAIL_RE.sub("", str(value or "")).strip()
 
 
-# --- сверка имени с исходным текстом -----------------------------------------
-
 _PATRONYMIC_RE = re.compile(r"^[А-ЯЁ][А-Яа-яЁё]+(?:вич|вна|ична|ьич|инична)$", re.IGNORECASE)
 
 
@@ -315,14 +306,12 @@ def truncation_hint(value: str, text: str) -> Optional[str]:
     return None
 
 
-# --- итоговый проход ----------------------------------------------------------
-
 _CARD_ARRAYS = ("debtors", "thirdParties", "heirs", "creditors")
 _SYNTHETIC_NUMBER_RE = re.compile(r"^Договор_\d+$", re.IGNORECASE)
 _NAME_REFRESH_FIELDS = ("debtorName", "applicantName")
 
 
-def _add_issue(result: Dict[str, Any], issue: Issue) -> None:
+def add_issue(result: Dict[str, Any], issue: Issue) -> None:
     """Претензия попадает в `fieldIssues` и в `fieldQuality` один раз."""
     issues = result.setdefault("fieldIssues", [])
     if any(i.get("field") == issue.field and i.get("reason") == issue.reason
@@ -348,14 +337,14 @@ def _finalize_value(field: str, ftype: Optional[str], value: str, text: str,
     if ftype in _LABEL_FREE_TYPES:
         cut, label = cut_foreign_label(value)
         if label:
-            _add_issue(result, Issue(field, f"{FOREIGN_LABEL_CUT_REASON} («{label}»)",
+            add_issue(result, Issue(field, f"{FOREIGN_LABEL_CUT_REASON} («{label}»)",
                                      original, cleared=not cut))
             value = cut
     if ftype in _NAME_TYPES and value:
         value = extend_name_by_source(value, text)
         hint = truncation_hint(value, text)
         if hint:
-            _add_issue(result, Issue(
+            add_issue(result, Issue(
                 field, f"возможно, имя обрезано: в документе далее «{hint}»", value, cleared=False))
     return value
 
@@ -370,12 +359,37 @@ def _finalize_contract_numbers(fields: Dict[str, Any], result: Dict[str, Any]) -
     if len(kept) == len(parts):
         return
     words = ", ".join(p for p in parts if p not in kept)
-    _add_issue(result, Issue("contractNumber", f"из номера договора убраны слова: {words}",
+    add_issue(result, Issue("contractNumber", f"из номера договора убраны слова: {words}",
                              raw, cleared=not kept))
     if kept:
         fields["contractNumber"] = ", ".join(kept)
     else:
         fields.pop("contractNumber", None)
+
+
+def _align_contract_lists(fields: Dict[str, Any], result: Dict[str, Any]) -> None:
+    """Плоские списки номеров и дат договоров — парами, в порядке карточек.
+
+    Списки собирались независимо и с дедупликацией по значению, поэтому у двух
+    договоров с одной датой номер нельзя было сопоставить с датой.
+    """
+    cards = [c for c in (result.get("obligations") or []) if isinstance(c, dict)]
+    if len(cards) < 2:
+        return
+    pairs: List[Tuple[str, str]] = []
+    for card in cards:
+        number = str(card.get("contractNumber") or "").strip()
+        when = str(card.get("contractDate") or "").strip()
+        if not number or not re.search(r"\d", number) or not _DATE_RE.match(when):
+            return
+        if (number, when) not in pairs:
+            pairs.append((number, when))
+    numbers, dates = [p[0] for p in pairs], [p[1] for p in pairs]
+    if (_parts(str(fields.get("contractNumber") or "")) == numbers
+            and _parts(str(fields.get("contractDate") or "")) == dates):
+        return
+    fields["contractNumber"] = ", ".join(numbers)
+    fields["contractDate"] = ", ".join(dates)
 
 
 def _finalize_obligations(result: Dict[str, Any]) -> None:
@@ -385,18 +399,18 @@ def _finalize_obligations(result: Dict[str, Any]) -> None:
             continue
         when = card.get("contractDate")
         if isinstance(when, str) and is_placeholder(when):
-            _add_issue(result, Issue(f"obligations[{i}].contractDate", PLACEHOLDER_REASON, when))
+            add_issue(result, Issue(f"obligations[{i}].contractDate", PLACEHOLDER_REASON, when))
             card["contractDate"] = ""
         number = card.get("contractNumber")
         if not isinstance(number, str) or not number.strip():
             continue
         if _SYNTHETIC_NUMBER_RE.match(number.strip()):
-            _add_issue(result, Issue(
+            add_issue(result, Issue(
                 f"obligations[{i}].contractNumber",
                 "номер договора в документе не найден", number))
             card["contractNumber"] = ""
         elif not re.search(r"\d", number):
-            _add_issue(result, Issue(
+            add_issue(result, Issue(
                 f"obligations[{i}].contractNumber",
                 "в номере договора нет ни одной цифры", number))
             card["contractNumber"] = ""
@@ -429,10 +443,11 @@ def finalize_result(result: Dict[str, Any], text: str = "") -> List[str]:
         if new:
             reason = check_text_value(field, new)
             if reason:
-                _add_issue(result, Issue(field, reason, new, cleared=False))
+                add_issue(result, Issue(field, reason, new, cleared=False))
 
     _finalize_contract_numbers(fields, result)
     _finalize_obligations(result)
+    _align_contract_lists(fields, result)
 
     for array in _CARD_ARRAYS:
         for i, card in enumerate(result.get(array) or []):

@@ -980,13 +980,16 @@ class AmountsMixin:
                 hits += 1
             return pr, it, fo, pen, ld, hits, add, comp
 
+
+        # Якорь берём самый ранний, а не первый по списку: «прошу суд
+        # рассмотреть в отсутствие заявителя» стоит последним пунктом просьбы,
+        # и область просьбы схлопывалась до него, теряя само требование.
         p_anchor = -1
         for a in ("просим суд", "прошу суд", "просит суд",
                   "включить в третью очередь", "включить в реестр требований"):
             k = low.find(a)
-            if k != -1:
+            if k != -1 and (p_anchor == -1 or k < p_anchor):
                 p_anchor = k
-                break
         region = text[p_anchor:] if p_anchor != -1 else text
         cutp = re.search(r"\n\s*Приложени", region, re.IGNORECASE)
         prayer_full = region[:cutp.start()] if cutp else region
@@ -2326,9 +2329,8 @@ class AmountsMixin:
                     elif state_duty_val > 0 and abs(total_val - state_duty_val) < 0.01:
                         # totalDebt совпал с госпошлиной — это почти наверняка ошибка извлечения
                         should_override_total = True
-                    elif total_val < req_sum_val * 0.5:
-                        # totalDebt значительно меньше суммы требований — тоже подозрительно
-                        should_override_total = True
+                    # Правила «итог меньше половины суммы требований» здесь нет:
+                    # requirementsSum сам бывает мусором и затирал верный итог.
 
                     if should_override_total:
                         formatted_req = f"{req_sum_val:,.2f}".replace(",", " ").replace(".", ",")
@@ -2344,13 +2346,7 @@ class AmountsMixin:
         # опирается на прямой оборот в тексте и потому точнее слоёв выше.
         self._apply_claim_state_duty(extracted_fields, text)
 
-    # Госпошлина, названная СЛАГАЕМЫМ заявленного требования. Два оборота, оба
-    # реальные: «…в сумме 47999.98 руб., в том числе расходы по оплате госпошлины
-    # в размере 2000.00 руб.» и «…в размере 53476.48, из которых: … 2000.00 руб. -
-    # госпошлина». Такая пошлина — ССУДНАЯ ([17]): она входит в требования.
-    # Банкротная ([16]) платится отдельно за подачу заявления и в состав
-    # требований не входит — по заявлению о включении в РТК её вовсе нет
-    # («уплата госпошлины не предусмотрена НК РФ» прямо в шапке).
+
     _CLAIM_DUTY_RES = (
         re.compile(
             r"(?:расход\w*\s+по\s+оплате\s+)?(?:гос)?пошлин\w*[^\d\n]{0,30}"

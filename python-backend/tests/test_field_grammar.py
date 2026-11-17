@@ -28,8 +28,6 @@ def _issue_fields(result):
     return [i["field"] for i in result["fieldIssues"]]
 
 
-# --- чужая подпись внутри значения -------------------------------------------
-
 @pytest.mark.parametrize("field", LABEL_FREE_FIELDS)
 @pytest.mark.parametrize("tail", [
     " адрес:", " Адрес: 344000, г. Ростов-на-Дону", " ИНН 616506982877", " Дата рождения 31.12.1982",
@@ -62,8 +60,6 @@ def test_value_that_is_only_a_label_is_cleared():
     assert result["fields"]["birthPlace"] == "г. Батайск"
 
 
-# --- грамматика ФИО -----------------------------------------------------------
-
 @pytest.mark.parametrize("value", [
     "Иванов Иван Иванович", "ИВАНОВ ИВАН ИВАНОВИЧ", "Баркова К.С.", "Карпенко Е.А", "П.Ф.Рець",
     "Сираев Э.Р.", "Джаиев Фируддин Икрам оглы", "Тарасенко (Матвеенко) Ольга Анатольевна",
@@ -80,8 +76,6 @@ def test_person_grammar_accepts_real_names(value):
 def test_person_grammar_rejects_non_names(value):
     assert FG.check_text_value("managerName", value)
 
-
-# --- даты, номера, проценты ---------------------------------------------------
 
 @pytest.mark.parametrize("field", ["contractDate", "birthDate", "courtDecisionDate", "childBirthDate_2"])
 @pytest.mark.parametrize("value,bad", [
@@ -111,8 +105,6 @@ def test_case_number_grammar(value, bad):
 def test_passport_and_percent_grammar(field, value, bad):
     assert bool(FG.check_text_value(field, value)) is bad
 
-
-# --- номер договора -----------------------------------------------------------
 
 @pytest.mark.parametrize("raw,kept", [
     ("1054603, 2913650, заключен, 99ТКПР23050800169728", "1054603, 2913650, 99ТКПР23050800169728"),
@@ -156,8 +148,6 @@ def test_contract_number_patterns_skip_word_after_dogovor(text, expected):
         assert found is not None and found.group(1) == expected
 
 
-# --- карточки договоров -------------------------------------------------------
-
 def test_placeholders_do_not_survive_in_obligation_cards():
     cards = [
         {"contractNumber": "6168086464-23-5П02", "contractDate": "Не указана"},
@@ -172,8 +162,6 @@ def test_placeholders_do_not_survive_in_obligation_cards():
     assert _issue_fields(result) == [
         "obligations[0].contractDate", "obligations[1].contractNumber", "obligations[2].contractNumber"]
 
-
-# --- края адреса --------------------------------------------------------------
 
 @pytest.mark.parametrize("raw,clean", [
     ("400137, г. Волгоград, а/я 29 9621 AUEJ0C", "400137, г. Волгоград, а/я 29"),
@@ -223,8 +211,6 @@ def test_address_cleanup_applies_to_every_address_field_and_card(field):
     assert result["creditors"][0]["address"] == "400137, г. Волгоград, а/я 29"
 
 
-# --- название организации -----------------------------------------------------
-
 @pytest.mark.parametrize("raw,clean", [
     ("АКЦИОНЕРНОЕ ОБЩЕСТВО «АЛЬФА-БАНК» (АО \"АЛЬФА-БАНК\")", "АКЦИОНЕРНОЕ ОБЩЕСТВО «АЛЬФА-БАНК»"),
     ("Общество с ограниченной ответственностью «Агентство» (сокращено ООО «ПКО «АСВ»)",
@@ -236,8 +222,6 @@ def test_address_cleanup_applies_to_every_address_field_and_card(field):
 def test_org_short_name_tail(raw, clean):
     assert FG.clean_org_short_tail(raw) == clean
 
-
-# --- сверка имени с исходным текстом -----------------------------------------
 
 SOURCE = (
     "Должник: ДЖАИЕВ ФИРУДДИН ИКРАМ ОГЛЫ Место рождения: С. Талалар\n"
@@ -276,8 +260,6 @@ def test_two_word_name_without_patronymic_in_source_is_silent():
     FG.finalize_result(result, SOURCE)
     assert result["fieldIssues"] == []
 
-
-# --- свойства прохода ---------------------------------------------------------
 
 def test_finalize_is_idempotent():
     cards = [{"contractNumber": "Договор_3", "contractDate": "Не указана"}]

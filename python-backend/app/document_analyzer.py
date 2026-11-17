@@ -10,6 +10,7 @@ from docx import Document
 from doc_structure import DocPart, docx_parts, flat_pairs, stacked_label_pairs
 import field_contract
 import field_grammar
+import finance_checks
 from requisites_validation import is_valid_inn
 from fio_detector import (
     extract_debtor_name,
@@ -271,21 +272,11 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # Шапка «метки стопкой» различима только по разметке: в плоском
                 # тексте метка и ЧУЖОЕ значение оказываются на одной строке.
                 self._apply_stacked_header(result, file_path, doc=doc)
-                # В смешанной вёрстке абзацы и таблицы в плоском
-                # тексте меняются местами: ИНН должника становился ИНН
-                # управляющего, а адрес кредитора терялся. Восстанавливаем
-                # реквизиты по реальному порядку DOCX. Самобанкротство имеет
-                # свой отдельный layout-парсер и сюда не попадает.
                 if not _self_bankruptcy_docx:
                     self._apply_party_requisites_true_order(result, file_path)
                 # Запись управляющего, разорванную порядком сборки плоского
                 # текста, восстанавливаем по истинному порядку чтения.
                 self._fill_manager_address_true_order(result, file_path)
-                # DOCX-таблицы разбираются после основного анализа и могут снова
-                # затереть выверенные реквизиты самобанкрота (например, принять
-                # вознаграждение управляющего 25 000 за общий долг либо адрес
-                # ФНС за адрес должника). Для этой разновидности документа
-                # последним источником истины остаётся реальный порядок DOCX.
                 if _self_bankruptcy_docx:
                     _fields = result.get("fields")
                     if isinstance(_fields, dict):
@@ -416,11 +407,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     debtors[0]["address"] = clean
                     self._drop_stale_issue(result, "debtors[0].address")
 
-    # Просьба восстановить срок на включение в реестр: «Восстановить срок для
-    # подачи заявления о включении … в реестр требований кредиторов».
-    # Формулировок у просьбы много: «восстановить срок», «о восстановлении
-    # пропущенного процессуального срока», «признать срок непропущенным»,
-    # «считать срок не пропущенным» — и дальше любое из слов предмета.
     _RESTORE_TERM_RE = re.compile(
         r"(?:восстанов\w+|признать|считать)\s+"
         r"(?:пропущенн\w+\s+|процессуальн\w+\s+|уважительн\w+\s+){0,2}срок\w*"
@@ -458,12 +444,24 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 issues.append(entry.as_dict())
 
     def _finalize_contract(self, result: Dict[str, Any]) -> None:
-        """Итоговый проход грамматики полей; падежи должника пересчитываются,
-        если проход дописал или обрезал его имя."""
-        changed = field_grammar.finalize_result(result, result.get("rawText") or "")
+        """Итоговый проход: грамматика полей, объявленный итог, перекрёстные
+        проверки. Падежи должника пересчитываются, если проход дописал или
+        обрезал его имя."""
+        text = result.get("rawText") or ""
+        changed = field_grammar.finalize_result(result, text)
         fields = result.get("fields")
         if changed and isinstance(fields, dict):
             self._refresh_debtor_case_forms(fields)
+        if isinstance(fields, dict):
+            split = finance_checks.prefer_itemised_breakdown(result, text)
+            if split:
+                logger.info(f"Основной долг взят из раздельной разбивки: {split}")
+            declared = finance_checks.apply_declared_total(fields, text)
+            if declared:
+                logger.info(f"Итог взят из объявленного размера требования: {declared}")
+                self._drop_stale_issue(result, "totalDebt")
+        for issue in finance_checks.check(result, text):
+            field_grammar.add_issue(result, issue)
 
     @staticmethod
     def _drop_stale_issue(result: Dict[str, Any], field: str) -> None:
@@ -493,18 +491,11 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
     _DEBT_TABLE_LABELS = (
         ("итого задолженность", "totalDebt"),
         ("ссудная задолженность", "loanDebt"),
-        # Банк Русский Стандарт называет ту же составляющую
-        # «Основной долг». Без этой метки principalDebt получал общий
-        # итог вместе с госпошлиной.
         ("основной долг", "loanDebt"),
         ("проценты за кредит", "interest"),
         ("проценты", "interest"),
         ("задолженность по неустойке", "forfeit"),
         ("неустойка", "forfeit"),
-        # Госпошлина ВНУТРИ таблицы расчёта — ссудная ([17]), а не банкротная
-        # ([16]): она входит в ИТОГО требований (что и проверяет сверка сумм
-        # ниже). Банкротная платится отдельно за подачу заявления и в состав
-        # требований не входит, её берёт разбор просительной части.
         ("госпошлина", "loanStateDuty17"),
         ("государственная пошлина", "loanStateDuty17"),
     )
@@ -512,10 +503,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
     # Денежная ячейка целиком: «2 438 262,70» (в т.ч. с неразрывным пробелом,
     # которым конвертер разделяет разряды).
     _DEBT_AMOUNT_RE = re.compile(r"[\d\s ]+[,.]\d{2}")
-    # Та же сумма в конце строки — таблица, схлопнутая в «метка значение».
-    # Формат жёстче, чем у отдельной ячейки: слева стоит текст метки, и без
-    # границы «не цифра и не разделитель» в сумму затекала дата — из
-    # «…на 01.01.2026 126 000,00» получалось «2026 126 000,00».
     _DEBT_TRAILING_AMOUNT_RE = re.compile(
         r"(?<![\d.,])(\d{1,3}(?:[\s\u00a0]\d{3})+[,.]\d{2}|\d+[,.]\d{2})\s*$"
     )
@@ -586,11 +573,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if value:
                 fields[key] = value
 
-        # Ту же строку «Госпошлина …» общий слой регулярок уже записал в
-        # stateDuty ([16], банкротная). Раз таблица опознала её как ссудную,
-        # это один и тот же рубль в двух маркерах — снимаем дубль. Иное
-        # значение в stateDuty не трогаем: там настоящая банкротная пошлина
-        # из просительной части.
         loan_duty = found.get("loanStateDuty17")
         if loan_duty:
             for key in ("stateDuty", "stateDuty16"):
@@ -821,14 +803,9 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             creditors_result: list = []
             if is_self_bk:
                 sb_third_parties = self._apply_self_bankruptcy_layout(extracted_fields, text)
-                # Кредиторов перечисляет САМ должник, отдельным блоком шапки.
-                # Только у самобанкрота: в обычном заявлении кредитор один и
-                # живёт в полях creditor*, а слово «Кредитор:» встречается
-                # в прозе два десятка раз.
+
                 creditors_result = self._extract_sb_creditors(text)
-                # Блок «Кредитор» на форме и маркеры акта заполняет ПЕРВЫЙ из
-                # перечисленных: суд называет одного заявленного кредитора,
-                # а сам должник кредитора-заявителя не указывает.
+
                 self._fill_creditor_from_list(extracted_fields, creditors_result)
                 # Семья должника: от неё зависят абзацы о браке, детях и органе опеки.
                 fill_family_fields(extracted_fields, text)
@@ -959,11 +936,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # обрезаем хвост, а полностью мусорные адреса (без букв) убираем.
             self._sanitize_address_fields(extracted_fields)
 
-            # Обрывок «у: ...» возникает, когда общий адресный regex цепляется
-            # за окончание фразы «имущество расположено по адресу: ...». Это
-            # адрес объекта/договора, а не должника. Повреждённую шапку нельзя
-            # восстанавливать догадкой — безопаснее оставить поле пустым для
-            # ручной проверки, чем подставить заведомо чужой адрес.
             _debtor_addr = str(
                 extracted_fields.get("applicantAddress")
                 or extracted_fields.get("debtorAddress")
@@ -1001,10 +973,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # это мусор (в документе отдельной банкротной госпошлины нет). Чистим.
             self._clear_garbage_bankruptcy_duty(extracted_fields)
 
-            # Графа госпошлины по СМЫСЛУ — строго ПОСЛЕ чистки мусора и всего
-            # финансового каскада: решение иначе затирают слои выше (замер
-            #  — 58% полей переписываются несколько раз), а до чистки
-            # графа выглядит занятой итогом долга и метод её не трогает.
             self._resolve_duty_graphs(extracted_fields, text)
 
             # Ипотека: госпошлина из шапки, если финансовый каскад её не заполнил.
@@ -1017,14 +985,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 for k, v in prior_decision.items():
                     if v:
                         extracted_fields[k] = v
-                # Если основной номер дела совпал с «ранее вынесенным» — это его
-                # контекст («…по делу №… взыскана…»), а не дело текущего заявления.
-                #
-                # НО только когда «ранее вынесенное» и правда решение: с судом,
-                # суммой или датой. На трёх свежих заявлениях разбор возвращал
-                # ОДИН голый номер — тот самый «Дело №А53-43425/2025» из шапки,
-                # встреченный ещё раз в реквизитах для платежа. Пустое «решение»
-                # стирало номер текущего дела, и поле уходило на форму пустым.
+
                 pc = prior_decision.get("priorCaseNumber")
                 _prior_substantiated = any(
                     prior_decision.get(k) for k in
@@ -1076,10 +1037,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             ),
                         }
 
-            # Сверка имени должника вторым способом (NER-харвест + ролевой якорь) —
-            # shadow-баннер по образцу document_type_warning: только предупреждение,
-            # `debtorName` не трогаем (источник истины — regex). Golden-безопасно
-            # (поле не в `_TOP_FIELDS`). Не зависит от эмбеддинг-модели.
+
             debtor_name_warning = None
             _regex_debtor = extracted_fields.get("debtorName", "") or ""
             _sem_debtor, _sem_meta = classify_debtor_name(raw_text)
@@ -1194,10 +1152,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             recommended_acts = self._get_recommended_acts(document_type, extracted_fields, text,
                                                          collaterals_final)
 
-            # Введённая процедура по исходу дела: считаем здесь, когда тип лица
-            # уже определён — от него зависит выбор (реализация или конкурсное).
-            # Только для включения в РТК: там процедура уже идёт. В заявлении
-            # о банкротстве её ещё просят ввести, и вводить нечего.
             if (not extracted_fields.get("introducedProcedure")
                     and document_type == "rtk_application"
                     and application_kind != "self_bankruptcy"):
@@ -2072,11 +2026,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 if addr:
                     return addr
 
-        # Просительная часть — ВЫШЕ плоской метки «Адрес:» и сканирования по
-        # индексу. Оба нижних слоя собирают значение из строк блока, а в
-        # перемешанных колонках соседство строк не означает порядок частей
-        # адреса: у «Вернём» так получался обрезок «…, ул. 50 лет» без дома.
-        # Одна строка просительной части даёт адрес целиком.
         prayer = self._CREDITOR_ADDR_IN_PRAYER_RE.search(text)
         if prayer:
             addr = принять(prayer.group(1))
@@ -2118,10 +2067,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             return without_index
         return self._creditor_address_glued_to_requisites(block)
 
-    # Запасные виды адреса, в порядке предпочтения. Юридический сюда не входит:
-    # его ищут слои выше, и он всегда главнее. Вид сохраняется рядом с меткой —
-    # он попадает в предупреждение юристу («взят фактический адрес»), а без
-    # названия вида предупреждение не сказало бы, ЧТО именно проверять.
     _CREDITOR_FALLBACK_ADDRESS_LABELS = (
         ("фактический адрес", r"фактическ\w*\s+адрес"),
         ("почтовый адрес", r"почтов\w*\s+адрес(?:\s+для\s+корреспонденц\w+)?"),
@@ -2171,11 +2116,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 if not m:
                     continue
                 parts, cur = [line[m.end():]], line[m.end():]
-                # Метка стоит ОДНА на строке, значение начинается со следующей
-                # («Адрес для корреспонденции:⏎ул. Мясникова, 52/32,⏎…»).
-                # Проверка обрыва ниже смотрит на хвост метки — у пустого хвоста
-                # признака обрыва нет, и адрес терялся целиком, а поле
-                # заполнялось из справочника с пометкой «в документе адреса нет».
                 start = i
                 if not cur.strip() and i + 1 < len(lines) and lines[i + 1].strip():
                     start = i + 1
@@ -2591,11 +2531,6 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if stop_collateral:
             segment = segment[:stop_collateral.start()]
 
-        # ИНЛАЙНОВЫЕ стопы (без требования \n{2,}): OCR/pdf2docx часто склеивает всё
-        # заявление в один абзац, и стопы по "\n{2,}" не срабатывают — захват уходил в
-        # нарратив обязательств и просительную часть (баг «огромного текста в предмете
-        # залога» на любом залоговом заявлении). Обрезаем на первой служебной фразе,
-        # маркирующей конец описания предмета и начало текста об исполнении/долге/просьбе.
         inline_stop = re.search(
             r"(?:Банк\s+свои\s+обязательства|Должник\w*\s+в\s+настоящее\s+время|"
             r"По\s+состояни\w+|Обязательство\s*№|Наличие\s+заложенного\s+имущества|"

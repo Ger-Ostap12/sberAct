@@ -102,7 +102,14 @@
   "documentTypeWarning": null,
   "entityType": "legal",
   "entityTypeWarning": null,
-  "fieldIssues": [],
+  "fieldIssues": [
+   {
+    "cleared": false,
+    "field": "procedureType",
+    "reason": "процедура расходится с введённой по делу: competition",
+    "value": "observation"
+   }
+  ],
   "fields": {
    "applicantAddress": "344018, Ростовская область, Г.О. ГОРОД РОСТОВ-НА-ДОНУ, Г РОСТОВ-НА-ДОНУ, ПЕР ДОЛОМАНОВСКИЙ, Д. 132А, КОМ. 8-9-13",
    "applicantName": "ООО «СПОРТ»",
@@ -323,7 +330,7 @@
     }
    ],
    "companyInn": "644986285759, 644122681613",
-   "contractDate": "08.11.2023",
+   "contractDate": "08.11.2023, 08.11.2023",
    "contractNumber": "69303105, 69303243",
    "courtName": "Приморский районный суд г. Новороссийска",
    "creditInterestRate": "5,7",
@@ -2224,7 +2231,7 @@
    "procedureTypeRaw": "реализации имущества гражданина",
    "registrationDate": "16.07.2001",
    "representativeName": "Ялалетдинова А.Р.",
-   "requirementsSum": "218 897,30",
+   "requirementsSum": "545 418,01",
    "sourceDocumentType": "rtk_application",
    "stateDuty": "16 136,00",
    "stateDuty16": "16 136,00",
@@ -2851,7 +2858,7 @@
    "applicantNameInstrumental": "ООО «Форте Пром Стил ГмбХ»",
    "caseNumber": "А53-12200/2026",
    "companyInn": "3461063590",
-   "contractDate": "17.12.2020, 06.07.2021, 09.07.2021, 15.12.2023, 30.06.2021, 08.07.2021, 28.06.2021, 31.03.2022, 29.11.2024, 23.12.2024",
+   "contractDate": "17.12.2020, 06.07.2021, 09.07.2021, 15.12.2023, 30.06.2021, 08.07.2021, 06.07.2021, 28.06.2021, 31.03.2022, 29.11.2024, 23.12.2024",
    "contractNumber": "03820P006, 03XX7P006, 03ZE1P006, 0BOP1P007, 03XS5P006, 03XX6P007, 03XX5P006, 03XX4P006, 05LK7P006, 0HF94P006, 0HHW2P006",
    "courtName": "Арбитражный суд Ростовской области",
    "creditPenaltyRate": "0,2",
@@ -3779,7 +3786,7 @@
    "applicantNameGenitive": "ПИСКОВОЙ ТАТЬЯНЫ НИКОЛАЕВНЫ",
    "applicantNameInstrumental": "ПИСКОВОЙ ТАТЬЯНОЙ НИКОЛАЕВНОЙ",
    "caseNumber": "А53-11864/2026",
-   "contractDate": "08.05.2023",
+   "contractDate": "22.04.2024, 18.11.2024, 08.05.2023",
    "contractNumber": "1054603, 2913650, 99ТКПР23050800169728",
    "courtDecisionDate": "28.04.2026",
    "courtName": "Арбитражный суд Ростовской области",
@@ -4309,7 +4316,7 @@
    "birthDate": "14.04.1974",
    "birthPlace": "гор. Ростов-на-Дону",
    "caseNumber": "А53-11230/2026",
-   "contractDate": "13.02.2023",
+   "contractDate": "27.05.2021, 13.02.2023",
    "contractNumber": "625/0055-0764407, V625/0055-0073261",
    "courtDecisionDate": "20.05.2026",
    "courtName": "Арбитражный суд Ростовской области",
@@ -4323,12 +4330,12 @@
    "forfeit": "1 310,75",
    "forfeit15": "1 310,75",
    "inn": "616709751152",
-   "interest": "0,00",
-   "interest14": "0,00",
+   "interest": "8 287,37",
+   "interest14": "8 287,37",
    "introducedProcedure": "realization",
    "kommersantDate": "30.05.2026",
    "kommersantNumber": "95",
-   "loanDebt": "304 202,60",
+   "loanDebt": "295 915,23",
    "managerAddress": "344019, Ростовская обл., г. Ростов-на-Дону, пр-кт Шолохова, д. 34А, оф.З.2",
    "managerInn": "615519848330",
    "managerName": "Удодов Сергей Александрович",
@@ -4349,8 +4356,8 @@
     }
    ],
    "penalties": "0,00",
-   "principalDebt": "304 202,60",
-   "principalDebt13": "304 202,60",
+   "principalDebt": "295 915,23",
+   "principalDebt13": "295 915,23",
    "procedureType": "realization",
    "procedureTypeRaw": "реализации имущества гражданина",
    "representativeName": "Агеев Е.Е.",
@@ -4365,8 +4372,11 @@
    "forfeit": [
     "1 310,75"
    ],
+   "interest": [
+    "8 287,37"
+   ],
    "principalDebt": [
-    "304 202,60"
+    "295 915,23"
    ]
   },
   "heirs": [],
@@ -4930,10 +4940,10 @@
    "forfeit": "21 333,41",
    "forfeit15": "21 333,41",
    "inn": "615523169349",
-   "interest": "0,00",
-   "interest14": "0,00",
+   "interest": "75 630,84",
+   "interest14": "75 630,84",
    "introducedProcedure": "realization",
-   "loanDebt": "1 180 576,92",
+   "loanDebt": "1 104 946,08",
    "managerAddress": "344029, обл Ростовская, г. Ростов-на-Дону, ул. 1-й Конной Армии, д. 23/10, офис 31",
    "managerInn": "616602539072",
    "managerName": "Тимченко Павел Иванович",
@@ -4955,8 +4965,8 @@
     }
    ],
    "penalties": "0,00",
-   "principalDebt": "1 180 576,92",
-   "principalDebt13": "1 180 576,92",
+   "principalDebt": "1 104 946,08",
+   "principalDebt13": "1 104 946,08",
    "procedureType": "realization",
    "procedureTypeRaw": "реализации имущества гражданина",
    "representativeName": "Тихомирова В.П.",
@@ -4971,8 +4981,11 @@
    "forfeit": [
     "21 333,41"
    ],
+   "interest": [
+    "75 630,84"
+   ],
    "principalDebt": [
-    "1 180 576,92"
+    "1 104 946,08"
    ]
   },
   "heirs": [],
@@ -5597,8 +5610,8 @@
    "birthDate": "28.01.1980",
    "birthPlace": "гор. Астрахань",
    "companyInn": "616506698400",
-   "contractDate": "23.05.2025",
-   "contractNumber": "616506698400-25-2",
+   "contractDate": "23.05.2025, 14.03.2025",
+   "contractNumber": "616506698400-25-2, 616506698400-25-1",
    "courtName": "Арбитражный суд Ростовской области",
    "creditAmount": "15 000 000",
    "creditInterestRate": "25,74",
@@ -6388,7 +6401,7 @@
    "applicantNameInstrumental": "Обществом с ограниченной ответственностью «Перспектива»",
    "caseNumber": "А53-12189/2026",
    "companyInn": "7701887506",
-   "contractDate": "17.01.2024, 21.06.2024, 19.05.2023, 16.01.2024, 06.12.2022, 10.04.2025, 21.09.2022",
+   "contractDate": "17.01.2024, 21.06.2024, 19.05.2023, 16.01.2024, 06.12.2022, 17.01.2024, 10.04.2025, 21.09.2022",
    "contractNumber": "UZH/RRK/00117/24, UZH/PR/03261/24, UZH/PR/02581/23, UZH/PR/00023/24, UZH/PR/03675/22, UZH/PR/00012/24, UZH/PR/00588/25, UZH/PR/02217/22",
    "courtName": "Арбитражный суд Ростовской области",
    "creditPenaltyRate": "0,05",
@@ -6670,7 +6683,7 @@
    "applicantNameInstrumental": "Обществом с ограниченной ответственностью «Форте Пром ГмбХ»",
    "caseNumber": "А53-12198/2026",
    "companyInn": "3448049188",
-   "contractDate": "07.03.2023, 19.05.2023, 17.01.2024, 16.01.2024, 06.12.2022, 21.06.2024, 10.04.2025, 21.09.2022",
+   "contractDate": "07.03.2023, 19.05.2023, 17.01.2024, 16.01.2024, 06.12.2022, 21.06.2024, 17.01.2024, 10.04.2025, 21.09.2022",
    "contractNumber": "UZH/IMP/01098/23, UZH/RK/02580/23, UZH/PR/00120/24, UZH/PR/00025/24, UZH/PR/03677/22, UZH/PR/03260/24, UZH/PR/00014/24, UZH/PR/00590/25, UZH/PR/02219/22",
    "courtName": "Арбитражный суд Ростовской области",
    "creditPenaltyRate": "0,05",
@@ -6929,7 +6942,7 @@
    "applicantNameInstrumental": "Обществом с ограниченной ответственностью ООО «Форте Пром Стил ГмбХ»",
    "caseNumber": "А53-12200/2026",
    "companyInn": "3461063590",
-   "contractDate": "21.06.2024, 23.10.2025",
+   "contractDate": "21.06.2024, 23.10.2025, 23.10.2025, 23.10.2025, 23.10.2025, 23.10.2025, 23.10.2025, 23.10.2025, 23.10.2025",
    "contractNumber": "UZH/RK/03255/24, UZH/PR/02510/25, UZH/PR/02442/25, UZH/PR/02477/25, UZH/PR/02479/25, UZH/PR/02486/25, UZH/PR/02498/25, UZH/PR/02491/25, UZH/PR/02508/25",
    "courtName": "Арбитражный суд Ростовской области",
    "creditPenaltyRate": "0,05",
@@ -7143,7 +7156,7 @@
    "applicantNameInstrumental": "Форте Хоум ГмбХ",
    "caseNumber": "А53-10405/2026",
    "companyInn": "6163076960",
-   "contractDate": "17.01.2024, 21.09.2022, 10.04.2025, 21.06.2024, 07.03.2023, 19.05.2023, 16.01.2024, 06.12.2022",
+   "contractDate": "17.01.2024, 21.09.2022, 10.04.2025, 21.06.2024, 07.03.2023, 19.05.2023, 17.01.2024, 16.01.2024, 06.12.2022",
    "contractNumber": "UZH/RRK/00011/24, UZH/RRK/02214/22, UZH/RRK/00585/25, UZH/PR/03262/24, UZH/PR/01102/23, UZH/PR/02584/23, UZH/PR/00118/24, UZH/PR/00022/24, UZH/PR/03674/22",
    "courtName": "Арбитражный суд Ростовской области",
    "creditPenaltyRate": "0,05",
@@ -7859,7 +7872,7 @@
    "applicantNameGenitive": "ООО «ТМД»",
    "applicantNameInstrumental": "ООО «ТМД»",
    "companyInn": "6164117249",
-   "contractDate": "14.04.2022, 30.06.2022, 06.09.2022",
+   "contractDate": "14.04.2022, 06.09.2023, 30.06.2022, 30.06.2022, 19.07.2024, 27.09.2024, 06.09.2022",
    "contractNumber": "5221L85XS2TR2Q0QG2UW3F, 6164117249-23-5, 52211TQDZ32W3Q0QG2UW2W, 5221U6X7DNBW7Q0QG2UW2W, 6164117249-24-1, 6164117249-24-2, 5221DUO3HTTW9Q0QG2UW3F",
    "courtName": "Арбитражный суд Ростовской области",
    "creditInterestRate": "15",
@@ -9456,7 +9469,7 @@
    "applicantNameGenitive": "Кима Клима",
    "applicantNameInstrumental": "Кимом Климом",
    "companyInn": "614104690687",
-   "contractDate": "21.11.2013",
+   "contractDate": "21.11.2013, 21.11.2013",
    "contractNumber": "1221/5221/0890/033/13/И01, 1221/5221/0890/034/13/М01",
    "courtName": "Арбитражный суд Ростовской области",
    "creditorAddress": "117312, г. Москва, ул. Вавилова, д. 19",
