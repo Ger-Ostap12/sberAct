@@ -380,11 +380,7 @@ _CASE_FORM_FIELDS = (
 
 
 def _finalize_case_forms(fields: Dict[str, Any]) -> None:
-    """Падежные формы названия чистятся так же, как само название.
-
-    Для организации падежи считает org_case_form, а не пересчёт по ФИО, поэтому
-    роль стороны в скобках оставалась только в них: «АО «Концерн» (заемщик)».
-    """
+    """Падежные формы названия чистятся так же, как само название."""
     for field in _CASE_FORM_FIELDS:
         value = fields.get(field)
         if isinstance(value, str) and value.strip():

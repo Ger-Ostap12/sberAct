@@ -1512,13 +1512,17 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
     _VALUE_AHEAD = r"(?=[А-ЯЁA-Z0-9«\"]|[ \t]*\r?\n[ \t]*[А-ЯЁA-Z0-9«\"])"
     _HEADER_DASH_RE = re.compile(
         r"(?<![А-Яа-яЁё])(" + labels_alternation(header_labels())
-        + r")[ \t]*[—–][ \t]*" + _VALUE_AHEAD
+        + r")[ \t]*[—–][ \t]*" + _VALUE_AHEAD,
+        re.IGNORECASE,
     )
-    # Подпись ПОЛЯ: гард на заглавную неприменим — «Адрес — г. Ростов-на-Дону»
-    # начинается со строчной. Прозой такие строки не бывают, хватает непробельного.
+   
+    _DASH_FIELD_LABELS = sorted(
+        set(field_labels()) | {lbl for lbl in canonical_label_map()},
+        key=len, reverse=True)
     _FIELD_DASH_RE = re.compile(
-        r"(?<![А-Яа-яЁё])(" + labels_alternation(field_labels())
-        + r")[ \t]*[—–][ \t]*(?=\S|[ \t]*\r?\n[ \t]*\S)"
+        r"(?<![А-Яа-яЁё])(" + labels_alternation(_DASH_FIELD_LABELS)
+        + r")[ \t]*[—–][ \t]*(?=\S|[ \t]*\r?\n[ \t]*\S)",
+        re.IGNORECASE,
     )
 
     def _normalize_labels_for_matching(self, text: str) -> str:

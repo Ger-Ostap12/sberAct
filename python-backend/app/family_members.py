@@ -229,6 +229,9 @@ _VEHICLE_NOT_OWNED = re.compile(
     r"не\s+совершал|не\s+участвовал|прода\w+|купли-продаж|сделк\w*|отчужд\w*|не\s+имее\w+",
     re.IGNORECASE,
 )
+# В записи об авто есть марка, год или VIN. Без них это проза вокруг слова
+# «транспортное средство», и она уезжала в акт как имущество должника.
+_VEHICLE_BODY_OK = re.compile(r"\d|[A-Za-z]|[А-ЯЁ]{3}")
 
 
 def extract_vehicles(text: str) -> List[str]:
@@ -244,6 +247,8 @@ def extract_vehicles(text: str) -> List[str]:
         if not match:
             continue
         value = _clean(match.group("body"))
+        if value and not _VEHICLE_BODY_OK.search(value):
+            continue
         if value and value not in vehicles:
             vehicles.append(value)
     return vehicles

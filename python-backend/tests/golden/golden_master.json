@@ -8800,6 +8800,7 @@
    "creditorName": "ООО МКК «РУСИНТЕРФИНАНС»",
    "creditorOgrn": "1125476023298",
    "debtAmount": "826 313,77",
+   "debtSnapshotDate88": "29.01.2026",
    "debtorAddress": "347022, Ростовская область, Белокалитвинский р-н, рп. Шолоховский, улица М. Горького, дом 46, квартира 1",
    "debtorName": "Медведев Максим Юрьевич",
    "entityType": "individual",
@@ -8941,12 +8942,6 @@
    },
    {
     "cleared": false,
-    "field": "childBirthDate_1",
-    "reason": "дата записана не в виде ДД.ММ.ГГГГ",
-    "value": "18 апреля 2014"
-   },
-   {
-    "cleared": false,
     "field": "creditors[8].name",
     "reason": "значение обрезано по подписи другого поля («Адрес»)",
     "value": "ИФНС России по Октябрьскому району г. Ростова-на-Дону Адрес: 344000, г. Ростов-на-Дону, пр. Ворошиловский, 54/112 Опека и попечительство отдела образования Октябрьского района города Ростова-на-Дону А"
@@ -8973,7 +8968,7 @@
    "applicantNameInstrumental": "Мирским Алексеем Степановичем",
    "birthDate": "14.06.1990",
    "birthPlace": "г. Ростов-на-Дону",
-   "childBirthDate_1": "18 апреля 2014",
+   "childBirthDate_1": "18.04.2014",
    "childName_1": "София Алексеевна",
    "courtName": "Арбитражный суд Ростовской области",
    "creditorAddress": "117312, г. Москва, ул. Вавилова, д.19",
@@ -9242,14 +9237,7 @@
   "documentTypeWarning": null,
   "entityType": "individual",
   "entityTypeWarning": null,
-  "fieldIssues": [
-   {
-    "cleared": false,
-    "field": "childCertificateDate_1",
-    "reason": "дата записана не в виде ДД.ММ.ГГГГ",
-    "value": "«23» января 2025"
-   }
-  ],
+  "fieldIssues": [],
   "fields": {
    "applicantAddress": "347631, обл. Ростовская, р-н Сальский, гор. Сальск, ул. Севастопольская, д. 93-в, кв. 61",
    "applicantName": "Корсунов Вячеслав Валерьевич",
@@ -9260,7 +9248,7 @@
    "birthDate": "19.01.1995",
    "birthPlace": "гор. Сальск Ростовской обл",
    "childBirthDate_1": "18.01.2025",
-   "childCertificateDate_1": "«23» января 2025",
+   "childCertificateDate_1": "23.01.2025",
    "childCertificate_1": "V-АН №672699",
    "childName_1": "Корсунов Марк Вячеславович",
    "companyInn": "615301047741",
