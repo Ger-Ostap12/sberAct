@@ -610,6 +610,8 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     cleaned_data[field] = formatted
                     logger.info(f"Форматирована сумма {field}: {formatted}")
 
+        self._fill_fns_arrears(cleaned_data)
+
         placeholders_in_doc = self._collect_placeholders(doc)
 
         # Дополнительная подготовка данных для заявлений к ИП
@@ -1120,8 +1122,12 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         return " ".join(result)
 
     def _court_name_to_genitive(self, name: str) -> str:
-        """Родительный падеж названия суда («…районного суда…»)."""
-        return self._court_name_to_case(name, "gent")
+        """Родительный падеж названия суда («…районного суда…»).
+
+        Род навязываем: без него pymorphy брал женский разбор и оставлял
+        «Шалинского городской суда».
+        """
+        return self._court_name_to_case(name, "gent", agree_gender="masc")
 
     # Город в названии суда стоит в родительном («…суд г. Ростова-на-Дону»), а в
     # шапке акта нужен именительный («г. Ростов-на-Дону»).
@@ -1741,6 +1747,9 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             doc: Документ для замены
             data: Данные для замены
         """
+        # Набор подставленных значений свой у каждого акта: иначе значение из
+        # предыдущего акта подсветило бы совпавший текст шаблона.
+        self._inserted_values = set()
         from judge_substitution import apply_judge_substitution
         apply_judge_substitution(doc, data, self)
         if (data.get("sourceDocumentType") == "mortgage_claim"
@@ -1934,9 +1943,9 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         if not is_mortgage_document:
             self._tidy_after_empty_markers(doc)
 
-        # ФНС: если компонент очереди (штрафы/пени/недоимка) пуст — после удаления
-        # маркера остаётся осиротевшее ", руб. – штрафы". Подчищаем такие хвосты.
-        if cleaned_data.get("_fnsCreditor"):
+        # Пустой компонент требования оставляет осиротевшее «, руб. – штрафы»:
+        # встречается и у ФНС по очередям, и у обычного кредитора по процентам.
+        if not is_mortgage_document:
             self._cleanup_empty_fns_components(doc)
 
         
@@ -1954,8 +1963,10 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         self._postprocess_document_formatting(doc, cleaned_data)
 
         # Последним: замены через paragraph.text после этого шага стёрли бы выделение.
-        if not is_mortgage_document:
-            self._highlight_empty_markers(doc)
+        self._highlight_empty_markers(doc)
+        inserted = self._highlight_inserted_values(doc, self.INSERTED_MARK_COLOR)
+        if inserted:
+            logger.info(f"Подсвечено вставленных значений: {inserted}")
 
         from judge_substitution import finalize_judge_substitution
         finalize_judge_substitution(doc, data)
@@ -2017,6 +2028,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             cleaned_data["sroName"] = sro[:1].upper() + sro[1:]
             if "«" in sro or "\"" in sro:
                 markers.append("987")
+        self._drop_duplicate_org_prefix(doc, cleaned_data)
         if not markers:
             return
         paragraphs = list(self._iter_all_paragraphs(doc))
@@ -2025,6 +2037,21 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             opf = self._TEMPLATE_OPF if number != "987" else r"(?!)"
             pattern = re.compile(rf"(?:\b{opf}\s*)?«\s*{escaped}\s*»", re.IGNORECASE)
             self._regex_sub_in_paragraphs(paragraphs, pattern, lambda m, n=number: f"[{n}]")
+
+    # Поля-организации и их маркеры: первое слово значения бывает уже написано
+    # в шаблоне перед маркером, и получалось «Ассоциация Ассоциация «СРО …»».
+    _ORG_PREFIX_MARKERS = (("sroName", "987"), ("creditorName", "989"), ("applicantName", "2"))
+
+    def _drop_duplicate_org_prefix(self, doc: DocxDocument, cleaned_data: Dict[str, Any]) -> None:
+        """Слово шаблона перед маркером снимается, если значение начинается им же."""
+        paragraphs = list(self._iter_all_paragraphs(doc))
+        for field, number in self._ORG_PREFIX_MARKERS:
+            first = str(cleaned_data.get(field) or "").strip().split(" ")[0].strip("«\"")
+            if len(first) < 5:
+                continue
+            pattern = re.compile(
+                rf"\b{re.escape(first)}\s+(?=[«\"]?\s*\[{re.escape(number)}\])", re.IGNORECASE)
+            self._regex_sub_in_paragraphs(paragraphs, pattern, lambda m: "")
 
     def _normalize_case_number_markers(self, doc: DocxDocument) -> None:
         """«Дело № А53-[1]/[22]» и «[1]-[22]»: в [1] приходит полный номер дела вместе
@@ -2614,6 +2641,18 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         self._replace_regex_in_doc(doc, r"\s+([,.)])", r"\1")
         self._replace_regex_in_doc(doc, r"\s{2,}", " ")
 
+    _FNS_COMPONENT = (r"(?:недоимк\w*|пени|штраф\w*|основн\w+\s+долг\w*|процент\w*"
+                      r"|комисси\w*|неустойк\w*)")
+    # Требование без суммы: «в размере руб. – недоимка.» Предложение целиком лишнее.
+    _CLAIM_WITHOUT_AMOUNT_RE = re.compile(
+        r"[^.;]*?в\s+размере\s+руб\.\s*[–—-]\s*" + _FNS_COMPONENT + r"[^.;]*[.;]",
+        re.IGNORECASE)
+
+    def _drop_sentences_without_amount(self, doc: DocxDocument) -> None:
+        """Предложение требования, в котором сумма пуста, в акт не идёт."""
+        paragraphs = list(self._iter_all_paragraphs(doc))
+        self._regex_sub_in_paragraphs(paragraphs, self._CLAIM_WITHOUT_AMOUNT_RE, lambda m: "")
+
     def _cleanup_empty_fns_components(self, doc: DocxDocument) -> None:
         """Убирает осиротевшие «, руб. – <компонент>» без суммы, оставшиеся когда
         компонент очереди ФНС (штрафы/пени/недоимка/осн.долг) пуст и его маркер
@@ -2622,12 +2661,53 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         # «…, руб. – штрафы» / «…, руб. – пени» / «…, руб. – недоимка» / «…, руб. – основной долг»
         self._replace_regex_in_doc(
             doc,
-            r",\s*руб\.\s*[–—-]\s*(?:недоимк\w*|пени|штраф\w*|основн\w+\s+долг\w*)",
+            r",\s*руб\.\s*[–—-]\s*" + self._FNS_COMPONENT
+            + r"(?:\s*\([^)]{0,30}очеред\w*\))?",
             "",
         )
+        # Тот же компонент ПЕРВЫМ в перечислении: запятой перед ним нет, и
+        # оставалось «из них: руб. – недоимка (вторая очередь), 831 руб. …».
+        self._replace_regex_in_doc(
+            doc,
+            r"(из\s+(?:них|котор\w+)\s*:\s*)руб\.\s*[–—-]\s*" + self._FNS_COMPONENT
+            + r"(?:\s*\([^)]{0,30}очеред\w*\))?\s*,?\s*",
+            lambda m: m.group(1),
+        )
+        # Перечисление без единой суммы: «в размере 859 764,45 руб., из них:».
+        self._replace_regex_in_doc(doc, r",\s*из\s+(?:них|котор\w+)\s*:\s*(?=[.;]|$)", "")
+        # Компонент был единственным содержанием требования: убираем предложение,
+        # иначе остаётся «включить в третью очередь … в размере руб. – недоимка».
+        self._drop_sentences_without_amount(doc)
         # Подчистка пунктуации на стыке.
         self._replace_regex_in_doc(doc, r",\s*\.", ".")
+        self._replace_regex_in_doc(doc, r"руб\.\.(?!\.)", "руб.")
         self._replace_regex_in_doc(doc, r"\s{2,}", " ")
+
+    def _fill_fns_arrears(self, cleaned_data: Dict[str, Any]) -> None:
+        """Недоимка очереди [34.x]: основной долг очереди, иначе подытог без пеней.
+
+        Разбор недоимку отдельным полем не даёт, и в акте оставалось «в размере
+        руб. – недоимка». Значение берётся только при сходящейся арифметике.
+        """
+        from value_readers import read_money
+
+        for queue in (1, 2, 3):
+            target = f"fnsQ{queue}Arrears"
+            if str(cleaned_data.get(target) or "").strip():
+                continue
+            principal = str(cleaned_data.get(f"fnsQ{queue}LoanDebt") or "").strip()
+            if principal:
+                cleaned_data[target] = principal
+                continue
+            total = read_money(cleaned_data.get(f"fnsQ{queue}Total"))
+            if total is None:
+                continue
+            for part in ("Forfeit", "Penalties", "LoanDuty"):
+                value = read_money(cleaned_data.get(f"fnsQ{queue}{part}"))
+                if value is not None:
+                    total -= value
+            if total > 0:
+                cleaned_data[target] = self._format_amount_value(float(total))
 
     def _apply_fns_third_queue_total(self, doc: DocxDocument, cleaned_data: Dict[str, Any]) -> None:
         """У ФНС маркер [12] неоднозначен между шаблонами: в резолютивке ВКЛ он
@@ -2761,11 +2841,13 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             self._replace_regex_in_doc(doc, r"\bсекретар[её]м\b", _make_sub("помощником"))
 
     # Пустой маркер в акте банкротства: временная метка, в конце обработки она
-    # становится «******» на ярко-зелёном фоне (см. _highlight_empty_markers).
+    # становится «******» на красном фоне (см. _highlight_empty_markers).
     EMPTY_MARK_SENTINEL = ""
     EMPTY_MARK_TEXT = "******"
-    # Ярко-зелёный Word в OOXML называется «green»; иное значение Word считает повреждением.
-    EMPTY_MARK_COLOR = "green"
+    # Пустое место — красным, вставленный текст — зелёным. Ярко-зелёный
+    # в OOXML называется «green»; иное значение Word считает повреждением.
+    EMPTY_MARK_COLOR = "red"
+    INSERTED_MARK_COLOR = "green"
 
     # Необязательные по смыслу маркеры: пустой уходит вместе с подписью.
     # Дата рождения [3] — только в своих подписях («[3] года рождения», «дата
@@ -2810,6 +2892,18 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             # «[29].,» в шаблоне: после звёздочек точка лишняя.
             (rf"({mark})\.(?=\s*,)", r"\1"),
             (r",\s*,", ","),
+            # Пустой слот договора: «№ 1 от 01.01.2025, № от (далее …)».
+            (r",?\s*№\s*от(?=\s*[(,.;]|$)", ""),
+            # Номер есть, даты нет: «ЕФРСБ № 77216893856 от .».
+            (r"(№\s*\S+)\s+от\s*(?=[.,;)])", r"\1"),
+            # Дата есть, номера нет: «ЕФРСБ № от 02.12.2025».
+            (rf"№\s*(?=от\s+\d)", rf"№ {mark} "),
+            # Номер в конце фразы без значения: «… 20.11.2024 № .».
+            (rf"№\s*(?=[.;]|$)", rf"№ {mark}"),
+            # Перечень договоров пуст целиком: юрист должен это увидеть.
+            (r"(заключил\w*\s*:)\s*(?=[.;])", rf"\1 {mark}"),
+            # «ИНН 6165231794,адрес:» — запятая без пробела приходит из заявления.
+            (r"(\d),(?=[А-Яа-яЁё])", r"\1, "),
             (r"руб\.\.(?!\.)", "руб."),
             (r"\(\s*,\s*", "("),
             (r"\s*,\s*\)", ")"),
@@ -2847,7 +2941,10 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         # нельзя: пропадает шапка суда и половина текста. Для него — мягкое
         # удаление только самого маркера, вёрстка и текст сохраняются как в шаблоне.
         if is_mortgage and doc_type == "mortgage_notice":
-            drop_placeholder = self._remove_placeholder_token
+            # Извещение — сплошной обязательный текст, и молча удалённый маркер
+            # оставлял дыру («на решение суда от . по делу №»).
+            def drop_placeholder(document, ph):
+                self._replace_placeholder_in_doc(document, ph, self.EMPTY_MARK_SENTINEL)
         elif is_mortgage:
             drop_placeholder = self._remove_placeholder_phrase
         else:

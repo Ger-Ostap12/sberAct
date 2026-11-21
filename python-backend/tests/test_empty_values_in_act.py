@@ -43,12 +43,23 @@ def текст(doc):
     return "\n".join(p.text for p in doc.paragraphs)
 
 
-def выделенные(doc):
-    return [
-        "".join(t.text for t in r.iter(qn("w:t")))
-        for r in doc.element.body.iter(qn("w:r"))
-        if r.find(qn("w:rPr") + "/" + qn("w:highlight")) is not None
-    ]
+def выделенные(doc, цвет=None):
+    """Тексты выделенных run'ов; с цветом — только нужного («red»/«green»)."""
+    out = []
+    for r in doc.element.body.iter(qn("w:r")):
+        hl = r.find(qn("w:rPr") + "/" + qn("w:highlight"))
+        if hl is None or (цвет and hl.get(qn("w:val")) != цвет):
+            continue
+        out.append("".join(t.text for t in r.iter(qn("w:t"))))
+    return out
+
+
+def пустые(doc):
+    return выделенные(doc, "red")
+
+
+def вставленные(doc):
+    return выделенные(doc, "green")
 
 
 class TestНазваниеОрганизации:
@@ -115,7 +126,7 @@ class TestРеквизитыДолжника:
                   debtorName="ООО «Ромашка»", applicantName="ООО «Ромашка»", inn="6161")
         assert "ОГРН" not in текст(doc)
         assert "ИНН 6161" in текст(doc)
-        assert "******" not in выделенные(doc)
+        assert пустые(doc) == []
 
 
 class TestСуммы:
@@ -160,25 +171,23 @@ class TestЗвёздочки:
     def test_пустой_обязательный_маркер_выделен(self, gen):
         doc = акт(gen, ["Установить срок для рассмотрения заявления до [19] включительно."])
         assert "до ****** включительно" in текст(doc)
-        assert выделенные(doc) == ["******"]
-        hl = next(doc.element.body.iter(qn("w:highlight")))
-        # «brightGreen» вне ST_HighlightColor: Word просит восстановление и снимает выделение.
-        assert hl.get(qn("w:val")) == "green"
+        assert пустые(doc) == ["******"]
 
     def test_публикация_пустая_целиком_помечается(self, gen):
         doc = акт(gen, ["опубликованы [на сайте ЕФРСБ №[9] от [11]] в газете «Коммерсантъ» № [67] от [68]."])
-        assert len(выделенные(doc)) == 2
+        assert len(пустые(doc)) == 2
 
     def test_публикация_есть_в_коммерсанте(self, gen):
         doc = акт(gen, ["опубликованы [на сайте ЕФРСБ №[9] от [11]] в газете «Коммерсантъ» № [67] от [68]."],
                   kommersantNumber="77", kommersantDate="01.02.2026")
-        assert выделенные(doc) == []
+        assert пустые(doc) == []
         assert "«Коммерсантъ» № 77 от 01.02.2026" in текст(doc)
 
     def test_номер_дела_без_повторной_приставки(self, gen):
         doc = акт(gen, ["Дело № А53-[1]/[22]"])
         assert "Дело № А53-1234/2026" in текст(doc)
-        assert выделенные(doc) == []
+        assert пустые(doc) == []
+        assert "А53-1234/2026" in вставленные(doc)
 
     def test_точка_после_инициалов_судьи(self, gen):
         doc = акт(gen, ["в составе судьи [415]., ознакомившись"])

@@ -120,6 +120,10 @@ def render_military_decision(doc, data, generator):
     def date(*keys):
         return generator._normalize_date_format(pick(*keys))
     def money(value):
+        # Ноль здесь означает, что суммы в заявлении нет: «0,00 руб.» юрист
+        # принял бы за присуждённый ноль, поэтому ставим метку для заполнения.
+        if not value:
+            return "****** руб."
         return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " руб."
     def rate(key):
         value = pick(key)
@@ -192,8 +196,10 @@ def render_military_decision(doc, data, generator):
                        (amounts["czz_interest"], f"проценты за период с {date('milInterestPeriodFrom')} по {date('milInterestPeriodTo')} по ставке {rate('milInterestRate')} годовых"),
                        (amounts["czz_penalty"], f"пени по ставке {rate('milPenaltyRate')} за каждый день просрочки")]
             total = sum(value for value, _ in clauses)
-            lines.append(f"Взыскать {solidarity}с {debtor_from} в пользу {czz} денежные средства в размере {money(total)}, в том числе: "
-                         + "; ".join(f"{money(value)} — {label}" for value, label in clauses if value) + ".")
+            breakdown = "; ".join(f"{money(value)} — {label}" for value, label in clauses if value)
+            lines.append(f"Взыскать {solidarity}с {debtor_from} в пользу {czz} денежные средства "
+                         f"в размере {money(total)}"
+                         + (f", в том числе: {breakdown}." if breakdown else "."))
         if flags["czz_future"]:
             lines.append(f"Взыскать {solidarity}с {debtor_from} в пользу {czz} проценты за пользование целевым жилищным займом по ставке {rate('milInterestRate')} годовых, начисляемые на сумму задолженности {money(amounts['czz_principal'] if flags['czz_debt'] else _money(pick('milPrincipalCzz').replace('******','0')))}, начиная с {date('milFutureInterestFrom')} по день вступления решения суда в законную силу включительно.")
         if flags["bank_termination"]:

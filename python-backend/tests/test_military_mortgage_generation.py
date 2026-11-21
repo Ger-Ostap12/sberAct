@@ -126,6 +126,18 @@ def test_missing_requisites_remain_visible_without_truncated_sentences(generator
     assert "1 270,00 руб." in text
 
 
+def test_missing_czz_amounts_show_mark_instead_of_zero(generator):
+    """Ноль юрист принял бы за присуждённый ноль, поэтому ставим метку."""
+    data = packet_data("military")
+    for key in ("milPrincipalCzz", "milLoanInterest", "milPenaltySum"):
+        data.pop(key, None)
+        data["fields"].pop(key, None)
+    _, text = render(generator, data)
+    assert "в размере 0,00 руб." not in text
+    assert "денежные средства в размере ****** руб." in text
+    assert "в том числе: ." not in text
+
+
 @pytest.mark.parametrize("key", ["mortgageAwardPrincipal", "militaryAwardCzzPrincipal", "militaryAwardBudgetDuty"])
 @pytest.mark.parametrize("value", ["-1", "NaN", "1.001"])
 def test_invalid_partial_amounts_are_rejected(key, value):

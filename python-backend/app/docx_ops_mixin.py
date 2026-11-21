@@ -256,14 +256,7 @@ class DocxOpsMixin:
         """Каждое вхождение `sentinel` превращается в отдельный run с текстом `display`
         и выделением цветом `color`. Вызывать последним шагом: замены через
         `paragraph.text = …` после него сотрут выделение."""
-        roots = [doc.element.body]
-        for section in doc.sections:
-            for part in (section.header, section.footer, section.first_page_header,
-                         section.first_page_footer, section.even_page_header, section.even_page_footer):
-                try:
-                    roots.append(part._element)
-                except Exception:  # у секции может не быть отдельного колонтитула
-                    continue
+        roots = self._highlight_roots(doc)
         count = 0
         seen = set()
         for root in roots:
@@ -1020,7 +1013,89 @@ class DocxOpsMixin:
             xml_elements.append(section.footer.part.element)
         replace_in_xml_text_nodes(xml_elements)
 
+        if replaced:
+            self._remember_inserted(value)
         return replaced
+
+    @staticmethod
+    def _highlight_roots(doc: Document) -> list:
+        """Тело документа и все колонтитулы — там, где возможна подсветка."""
+        roots = [doc.element.body]
+        for section in doc.sections:
+            for part in (section.header, section.footer, section.first_page_header,
+                         section.first_page_footer, section.even_page_header,
+                         section.even_page_footer):
+                try:
+                    roots.append(part._element)
+                except Exception:  # у секции может не быть отдельного колонтитула
+                    continue
+        return roots
+
+    def _remember_inserted(self, value: str) -> None:
+        """Запоминает подставленное значение для подсветки вставленного текста."""
+        text = str(value or "").strip()
+        if len(text) < 2 or not re.search(r"[0-9A-Za-zА-Яа-яЁё]", text):
+            return
+        if not hasattr(self, "_inserted_values"):
+            self._inserted_values = set()
+        self._inserted_values.add(text)
+
+    def _highlight_inserted_values(self, doc: Document, color: str) -> int:
+        """Подсвечивает подставленные значения: юрист видит, что изменилось в шаблоне."""
+        values = sorted(getattr(self, "_inserted_values", ()) or (), key=len, reverse=True)
+        if not values:
+            return 0
+        lowered = [v.lower() for v in values]
+        count = 0
+        for root in self._highlight_roots(doc):
+            for node in list(root.iter(qn("w:t"))):
+                text = node.text
+                if not text:
+                    continue
+                run = node.getparent()
+                if run is None or run.tag != qn("w:r"):
+                    continue
+                spans = self._value_spans(text.lower(), lowered)
+                if spans:
+                    count += self._split_node_by_spans(node, run, text, spans, color)
+        return count
+
+    @staticmethod
+    def _value_spans(lowered_text: str, values) -> list:
+        """Границы вхождений значений, без пересечений, длинные раньше коротких."""
+        spans = []
+        for value in values:
+            start = lowered_text.find(value)
+            while start != -1:
+                end = start + len(value)
+                if not any(s < end and start < e for s, e in spans):
+                    spans.append((start, end))
+                start = lowered_text.find(value, start + 1)
+        return sorted(spans)
+
+    def _split_node_by_spans(self, node, run, text: str, spans: list, color: str) -> int:
+        """Разрезает w:t на подсвеченные и обычные run'ы по границам значений."""
+        following = list(run)[list(run).index(node) + 1:]
+        if following:
+            from copy import deepcopy
+            tail = deepcopy(run)
+            for child in list(tail):
+                if child.tag != qn("w:rPr"):
+                    tail.remove(child)
+            for child in following:
+                tail.append(child)
+            run.addnext(tail)
+        node.text = text[:spans[0][0]]
+        node.set(qn("xml:space"), "preserve")
+        anchor = run
+        count = 0
+        for i, (start, end) in enumerate(spans):
+            anchor = self._insert_run_after(anchor, run, text[start:end], color)
+            count += 1
+            gap_end = spans[i + 1][0] if i + 1 < len(spans) else len(text)
+            if text[end:gap_end]:
+                anchor = self._insert_run_after(anchor, run, text[end:gap_end], None)
+        return count
 
     def _replace_regex_in_doc(
         self, doc: Document, pattern: str, replacement: Union[str, Callable[[re.Match], str]]
