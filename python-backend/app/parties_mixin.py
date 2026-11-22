@@ -1737,6 +1737,45 @@ class PartiesMixin:
         r"(\d{6}\s*,[^\r\n]+)$",
         re.IGNORECASE | re.MULTILINE)
 
+    _INDEX_ADDRESS_RE = re.compile(r"(?<!\d)\d{6}\s*,[^\n]{10,250}")
+    _ADDRESS_TOKEN_RE = re.compile(r"[0-9A-Za-zА-Яа-яЁё]+")
+
+    def _prefer_unbroken_address(self, fields: Dict[str, Any], text: str, names) -> None:
+        """Берёт то же значение адреса, стоящее в тексте одной строкой.
+
+        Склейка строк ячейки теряет знак на стыке и может перепутать их порядок:
+        «Октября, д. 11, 650992, …, ул. 50 лет кабинет №818». Если тот же набор
+        слов стоит в тексте одной строкой и с индекса, это значение и верно.
+        """
+        for name in names:
+            current = (fields.get(name) or "").strip()
+            tokens = self._address_tokens(current)
+            if len(tokens) < 6 or self._stands_on_one_line(current, text):
+                continue
+            for match in self._INDEX_ADDRESS_RE.finditer(text):
+                spans = list(self._ADDRESS_TOKEN_RE.finditer(match.group(0)))
+                if len(spans) < len(tokens):
+                    continue
+                piece = match.group(0)[:spans[len(tokens) - 1].end()]
+                if sorted(self._address_tokens(piece)) != sorted(tokens):
+                    continue
+                from text_normalizer import canonical_dashes
+
+                piece = canonical_dashes(re.sub(r"[ \t]+", " ", piece).strip())
+                if piece != current:
+                    logger.info(f"Адрес {name} взят одной строкой: {piece!r}")
+                    fields[name] = piece
+                break
+
+    @classmethod
+    def _address_tokens(cls, value: str) -> List[str]:
+        return [t.lower().replace("ё", "е") for t in cls._ADDRESS_TOKEN_RE.findall(value or "")]
+
+    @staticmethod
+    def _stands_on_one_line(value: str, text: str) -> bool:
+        flat = re.sub(r"[ \t ]+", " ", value).strip()
+        return any(flat in re.sub(r"[ \t ]+", " ", line) for line in (text or "").split("\n"))
+
     def _fix_creditor_address_leak(self, fields: Dict[str, Any], text: str) -> None:
         """Чинит адрес кредитора, совпавший с адресом должника.
 

@@ -280,6 +280,12 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # Запись управляющего, разорванную порядком сборки плоского
                 # текста, восстанавливаем по истинному порядку чтения.
                 self._fill_manager_address_true_order(result, file_path)
+                # Слой разметки склеивает адрес по строкам ячейки и может
+                # перепутать их порядок: берём то же значение одной строкой.
+                _addr_fields = result.get("fields")
+                if isinstance(_addr_fields, dict):
+                    self._prefer_unbroken_address(
+                        _addr_fields, analysis_text, ("creditorAddress",))
                 if _self_bankruptcy_docx:
                     _fields = result.get("fields")
                     if isinstance(_fields, dict):
@@ -1114,6 +1120,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # должника. Чиним протечку ДО сверки со справочником: сверять надо
             # уже собственный адрес кредитора, а не чужой.
             self._fix_creditor_address_leak(extracted_fields, text)
+
+            # Склеенный по строкам ячейки адрес теряет знак на стыке и путает
+            # порядок строк: предпочитаем то же значение одной строкой.
+            self._prefer_unbroken_address(extracted_fields, text, ("creditorAddress",))
 
             # Последним шагом: адрес кредитора мог прийти любым слоем, а сверять
             # его со справочником надо один раз и на итоговом значении.
