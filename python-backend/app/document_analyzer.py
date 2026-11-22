@@ -470,6 +470,9 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if declared:
                 logger.info(f"Итог взят из объявленного размера требования: {declared}")
                 self._drop_stale_issue(result, "totalDebt")
+            # Сумма карточки, названная документом только в итоге. Здесь, а не
+            # при сборе карточек: там итог ещё промежуточный.
+            self.fill_card_amounts_by_total(result.get("obligations") or [], fields, text)
         for issue in finance_checks.check(result, text):
             field_grammar.add_issue(result, issue)
 

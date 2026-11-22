@@ -148,24 +148,32 @@
    "obligationType": "договор займа",
    "obligations": [
     {
+     "amount": "1 486 740,70",
+     "amountValue": 1486740.7,
      "contractDate": "26.01.2024",
      "contractNumber": "89099-317981",
      "id": "obligation_p_0",
      "obligationType": "Договор займа"
     },
     {
+     "amount": "1 855 838,53",
+     "amountValue": 1855838.53,
      "contractDate": "02.04.2024",
      "contractNumber": "89099-373093",
      "id": "obligation_p_1",
      "obligationType": "Договор займа"
     },
     {
+     "amount": "456 740,00",
+     "amountValue": 456740.0,
      "contractDate": "06.05.2024",
      "contractNumber": "89099-403845",
      "id": "obligation_p_2",
      "obligationType": "Договор займа"
     },
     {
+     "amount": "1 730 333,80",
+     "amountValue": 1730333.8,
      "contractDate": "19.06.2024",
      "contractNumber": "89099-444343",
      "id": "obligation_p_3",
@@ -214,24 +222,32 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "1 486 740,70",
+    "amountValue": 1486740.7,
     "contractDate": "26.01.2024",
     "contractNumber": "89099-317981",
     "id": "obligation_p_0",
     "obligationType": "Договор займа"
    },
    {
+    "amount": "1 855 838,53",
+    "amountValue": 1855838.53,
     "contractDate": "02.04.2024",
     "contractNumber": "89099-373093",
     "id": "obligation_p_1",
     "obligationType": "Договор займа"
    },
    {
+    "amount": "456 740,00",
+    "amountValue": 456740.0,
     "contractDate": "06.05.2024",
     "contractNumber": "89099-403845",
     "id": "obligation_p_2",
     "obligationType": "Договор займа"
    },
    {
+    "amount": "1 730 333,80",
+    "amountValue": 1730333.8,
     "contractDate": "19.06.2024",
     "contractNumber": "89099-444343",
     "id": "obligation_p_3",
@@ -795,6 +811,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "3 670 388,48",
+     "amountValue": 3670388.48,
      "contractDate": "14.03.2023",
      "contractNumber": "535244",
      "id": "obligation_p_0",
@@ -849,6 +867,8 @@
   ],
   "obligations": [
    {
+    "amount": "3 670 388,48",
+    "amountValue": 3670388.48,
     "contractDate": "14.03.2023",
     "contractNumber": "535244",
     "id": "obligation_p_0",
@@ -976,6 +996,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "1 652 404,86",
+     "amountValue": 1652404.86,
      "contractDate": "11.09.2021",
      "contractNumber": "1106777",
      "id": "obligation_p_0",
@@ -1030,6 +1052,8 @@
   ],
   "obligations": [
    {
+    "amount": "1 652 404,86",
+    "amountValue": 1652404.86,
     "contractDate": "11.09.2021",
     "contractNumber": "1106777",
     "id": "obligation_p_0",
@@ -1161,6 +1185,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "1 734 694,06",
+     "amountValue": 1734694.06,
      "contractDate": "13.05.2022",
      "contractNumber": "461063",
      "id": "obligation_1_0",
@@ -1230,6 +1256,8 @@
   ],
   "obligations": [
    {
+    "amount": "1 734 694,06",
+    "amountValue": 1734694.06,
     "contractDate": "13.05.2022",
     "contractNumber": "461063",
     "id": "obligation_1_0",
@@ -1375,6 +1403,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "1 177 237,23",
+     "amountValue": 1177237.23,
      "contractDate": "14.01.2023",
      "contractNumber": "67177",
      "id": "obligation_11_2",
@@ -1445,6 +1475,8 @@
   ],
   "obligations": [
    {
+    "amount": "1 177 237,23",
+    "amountValue": 1177237.23,
     "contractDate": "14.01.2023",
     "contractNumber": "67177",
     "id": "obligation_11_2",
@@ -1574,6 +1606,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "1 844 383,84",
+     "amountValue": 1844383.84,
      "contractDate": "20.09.2024",
      "contractNumber": "91711111",
      "id": "obligation_p_0",
@@ -1647,6 +1681,8 @@
   ],
   "obligations": [
    {
+    "amount": "1 844 383,84",
+    "amountValue": 1844383.84,
     "contractDate": "20.09.2024",
     "contractNumber": "91711111",
     "id": "obligation_p_0",
@@ -1823,6 +1859,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "5 199 989,94",
+     "amountValue": 5199989.94,
      "contractDate": "23.09.2022",
      "contractNumber": "467654",
      "id": "obligation_p_0",
@@ -1880,6 +1918,8 @@
   ],
   "obligations": [
    {
+    "amount": "5 199 989,94",
+    "amountValue": 5199989.94,
     "contractDate": "23.09.2022",
     "contractNumber": "467654",
     "id": "obligation_p_0",
@@ -2046,6 +2086,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "499 999,53",
+     "amountValue": 499999.53,
      "contractDate": "22.03.2021",
      "contractNumber": "115555",
      "id": "obligation_p_0",
@@ -2116,6 +2158,8 @@
   ],
   "obligations": [
    {
+    "amount": "499 999,53",
+    "amountValue": 499999.53,
     "contractDate": "22.03.2021",
     "contractNumber": "115555",
     "id": "obligation_p_0",
@@ -2206,18 +2250,24 @@
    "messageNumber": "22642774",
    "obligations": [
     {
+     "amount": "218 897,30",
+     "amountValue": 218897.3,
      "contractDate": "21.09.2023",
      "contractNumber": "2448593955",
      "id": "obligation_p_0",
      "obligationType": "Кредитный договор"
     },
     {
+     "amount": "293 864,39",
+     "amountValue": 293864.39,
      "contractDate": "30.03.2023",
      "contractNumber": "2189627513",
      "id": "obligation_p_1",
      "obligationType": "Кредитный договор"
     },
     {
+     "amount": "32 656,32",
+     "amountValue": 32656.32,
      "contractDate": "17.02.2023",
      "contractNumber": "43600-P-414780",
      "id": "obligation_p_2",
@@ -2259,18 +2309,24 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "218 897,30",
+    "amountValue": 218897.3,
     "contractDate": "21.09.2023",
     "contractNumber": "2448593955",
     "id": "obligation_p_0",
     "obligationType": "Кредитный договор"
    },
    {
+    "amount": "293 864,39",
+    "amountValue": 293864.39,
     "contractDate": "30.03.2023",
     "contractNumber": "2189627513",
     "id": "obligation_p_1",
     "obligationType": "Кредитный договор"
    },
    {
+    "amount": "32 656,32",
+    "amountValue": 32656.32,
     "contractDate": "17.02.2023",
     "contractNumber": "43600-P-414780",
     "id": "obligation_p_2",
@@ -4841,6 +4897,8 @@
    "managerName": "Данилова Аделя Ринатовна",
    "obligations": [
     {
+     "amount": "100 000,00",
+     "amountValue": 100000.0,
      "contractDate": "17.12.2025",
      "contractNumber": "ПНН438237/810/25",
      "id": "obligation_t_0",
@@ -4872,6 +4930,8 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "100 000,00",
+    "amountValue": 100000.0,
     "contractDate": "17.12.2025",
     "contractNumber": "ПНН438237/810/25",
     "id": "obligation_t_0",
@@ -5079,6 +5139,8 @@
    "obligationType": "Кредитный договор",
    "obligations": [
     {
+     "amount": "2 789 060,93",
+     "amountValue": 2789060.93,
      "contractDate": "25.12.2024",
      "contractNumber": "052/5221/20199-199102/2",
      "id": "obligation_p_0",
@@ -5121,6 +5183,8 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "2 789 060,93",
+    "amountValue": 2789060.93,
     "contractDate": "25.12.2024",
     "contractNumber": "052/5221/20199-199102/2",
     "id": "obligation_p_0",
@@ -7385,6 +7449,8 @@
    "obligationType": "кредитный договор",
    "obligations": [
     {
+     "amount": "1 000 000 000,00",
+     "amountValue": 1000000000.0,
      "contractDate": "14.05.2025",
      "contractNumber": "П-25/1472/1482",
      "id": "obligation_p_0",
@@ -7415,6 +7481,8 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "1 000 000 000,00",
+    "amountValue": 1000000000.0,
     "contractDate": "14.05.2025",
     "contractNumber": "П-25/1472/1482",
     "id": "obligation_p_0",
@@ -10562,6 +10630,8 @@
    "managerName": "Эфендиева Амина Агаевна",
    "obligations": [
     {
+     "amount": "47 999,98",
+     "amountValue": 47999.98,
      "contractDate": "19.12.2025",
      "contractNumber": "2-3-2444/2025",
      "id": "obligation_26_0",
@@ -10597,6 +10667,8 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "47 999,98",
+    "amountValue": 47999.98,
     "contractDate": "19.12.2025",
     "contractNumber": "2-3-2444/2025",
     "id": "obligation_26_0",
@@ -10679,6 +10751,8 @@
    "managerName": "Шиленко Юлия Борисовна",
    "obligations": [
     {
+     "amount": "36 658,28",
+     "amountValue": 36658.28,
      "contractDate": "18.03.2025",
      "contractNumber": "2-4-436/2025",
      "id": "obligation_26_0",
@@ -10720,6 +10794,8 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "36 658,28",
+    "amountValue": 36658.28,
     "contractDate": "18.03.2025",
     "contractNumber": "2-4-436/2025",
     "id": "obligation_26_0",
@@ -10834,6 +10910,8 @@
    "obligationType": "кредитный договор",
    "obligations": [
     {
+     "amount": "2 867 955,21",
+     "amountValue": 2867955.21,
      "contractDate": "21.03.2008",
      "contractNumber": "716994",
      "id": "obligation_p_0",
@@ -10870,6 +10948,8 @@
   "mortgageProperties": [],
   "obligations": [
    {
+    "amount": "2 867 955,21",
+    "amountValue": 2867955.21,
     "contractDate": "21.03.2008",
     "contractNumber": "716994",
     "id": "obligation_p_0",

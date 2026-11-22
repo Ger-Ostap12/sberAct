@@ -1,5 +1,7 @@
+import itertools
 import logging
 import re
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from claim_basis import CONTRACT_NUMBER, basis_alternation, general_obligation_pattern
@@ -129,6 +131,33 @@ _CONTRACT_DEFINED_RE = re.compile(
     r"кредитн\w+\s+соглашени)\w*\s*\)", re.IGNORECASE)
 
 
+# Окно обрывается структурно: на номере другого договора или на конце абзаца.
+# Потолок в знаках оставлен страховкой, но кандидат выбирается не близостью, а
+# формулировкой: расстояние зависит от типографики, формулировка — нет.
+_CANDIDATE_LIMIT = 900
+
+# Сумму вводит слово о долге. «Выдало кредит в сумме» и «в пределах суммы» —
+# это выданный кредит и предел поручительства, а не долг по договору.
+_DEBT_BEFORE_RE = re.compile(
+    r"(?:итого|задолженност\w*|долг\w*|требовани\w*)[^;\n]{0,60}$", re.IGNORECASE)
+_NOT_DEBT_BEFORE_RE = re.compile(
+    r"(?:в\s+пределах\s+суммы|выда\w+|предостав\w+|перечисл\w+)[^;\n]{0,40}$", re.IGNORECASE)
+_SPACES_RE = re.compile(r"[ 	  ]+")
+_PARAGRAPH_END_RE = re.compile(r"\n[ \t]*\n")
+_CANDIDATES_PER_CARD = 4
+_KOPECK = Decimal("0.02")
+
+# Предел поручительства — не долг: «обязался отвечать … в пределах суммы
+# 1 400 000 000,00 руб.» стоит одинаковой цифрой у всех девяти поручительств.
+_LIMIT_BEFORE_RE = re.compile(r"в\s+пределах\s+суммы", re.IGNORECASE)
+
+
+def _decimal(value: Any) -> Optional[Decimal]:
+    from money_utils import decimal_amount
+
+    return decimal_amount(str(value or "")) if value not in (None, "") else None
+
+
 class ObligationsMixin:
     if TYPE_CHECKING:
         # Реализованы в document_analyzer.DocumentAnalyzer / amounts_mixin.AmountsMixin;
@@ -138,6 +167,80 @@ class ObligationsMixin:
         def normalize_amount_value(self, value: str) -> str: ...
         def find_date_near_contract(self, text: str, contract_number: str) -> str: ...
         def detect_obligation_type(self, text: str, contract_number: str) -> str: ...
+
+    def fill_card_amounts_by_total(self, obligations: List[Dict[str, Any]],
+                                   fields: Dict[str, Any], text: str) -> None:
+        """Сумма карточки, когда документ назвал долг только в итоге.
+
+        Принимается лишь то, что СОХРАНЯЕТ объявленный итог: единственная
+        карточка равна ему, набор из нескольких сходится с ним до копейки и
+        притом единственный. Иначе карточка остаётся пустой: предел
+        поручительства и выданный кредит — не долг по договору.
+        """
+        if not obligations or any(o.get("amount") for o in obligations):
+            return
+        total = _decimal(fields.get("totalDebt")) or _decimal(fields.get("debtAmount"))
+        if total is None or total <= 0:
+            return
+
+        if len(obligations) == 1:
+            self._set_card_amount(obligations[0], total)
+            logger.info(f"Сумма единственной карточки взята из итога: {total}")
+            return
+
+        duty = _decimal(fields.get("loanStateDuty17")) or _decimal(fields.get("stateDuty"))
+        targets = [total] + ([total - duty] if duty else [])
+        numbers = [str(o.get("contractNumber") or "").strip() for o in obligations]
+        # Пробелы к одному: «1  486  740,70» из кривой вёрстки денежный разбор
+        # не читает, и набор кандидатов зависел бы от вёрстки.
+        flat = _SPACES_RE.sub(" ", text or "")
+        pools = [self._amount_candidates(flat, number, numbers) for number in numbers]
+        if any(not pool for pool in pools):
+            return
+        choices = [combo for combo in itertools.product(*pools)
+                   if any(abs(sum(combo) - target) <= _KOPECK for target in targets)]
+        if len(choices) != 1:
+            if choices:
+                logger.info(f"Суммы карточек неоднозначны: сочетаний {len(choices)}")
+            return
+        for card, value in zip(obligations, choices[0], strict=True):
+            self._set_card_amount(card, value)
+        logger.info(f"Суммы карточек приняты по сходимости с итогом: {choices[0]}")
+
+    def _set_card_amount(self, card: Dict[str, Any], value: "Decimal") -> None:
+        card["amount"] = self.normalize_amount_value(str(value))
+        card["amountValue"] = float(value)
+
+    def _amount_candidates(self, text: str, contract_number: Optional[str],
+                           all_numbers: Optional[List[str]] = None) -> List["Decimal"]:
+        """Суммы в окне после номера договора. Предел поручительства исключён.
+
+        Окно обрывается на номере ЛЮБОГО другого договора: иначе в кандидаты
+        одной карточки попадают составные части общего долга («1 180 576,92 —
+        основной долг, 21 333,41 — неустойка» на два договора сразу), и набор
+        «сходится» с итогом, разложив разбивку по карточкам.
+        """
+        number = str(contract_number or "").strip()
+        if len(number) < 3:
+            return []
+        others = [n for n in (all_numbers or []) if n and n != number and len(n) >= 3]
+        out = []
+        for hit in re.finditer(re.escape(number), text):
+            window = text[hit.end():hit.end() + _CANDIDATE_LIMIT]
+            cuts = [window.find(n) for n in others if window.find(n) != -1]
+            end = _PARAGRAPH_END_RE.search(window)
+            if end:
+                cuts.append(end.start())
+            if cuts:
+                window = window[:min(cuts)]
+            for m in re.finditer(_MONEY + r"\s*(?:руб|рублей|₽)", window, re.IGNORECASE):
+                before = window[:m.start()]
+                if not _DEBT_BEFORE_RE.search(before) or _NOT_DEBT_BEFORE_RE.search(before):
+                    continue
+                value = _decimal(m.group(1))
+                if value and value > 0:
+                    out.append(value)
+        return sorted(set(out), reverse=True)[:_CANDIDATES_PER_CARD]
 
     def _amount_for_contract(self, text: str, contract_number: str) -> Optional[str]:
         """Сумма долга по договору с ЭТИМ номером, или None.
