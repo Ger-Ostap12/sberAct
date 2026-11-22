@@ -35,7 +35,13 @@ sys.path.insert(0, os.path.join(_BACKEND, "tests", "golden"))
 
 from _snapshot import CORPUS_DIR, corpus_files  # noqa: E402
 from document_analyzer import DocumentAnalyzer  # noqa: E402
-from role_assignment import ROLE_ANCHORS, assign_all, best_by_role, role_field_name  # noqa: E402
+from role_assignment import (  # noqa: E402
+    ROLE_ANCHORS,
+    assign_all,
+    assign_all_in_blocks,
+    best_by_role,
+    role_field_name,
+)
 from value_scanners import scan_all, valid_only  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -70,14 +76,15 @@ def _prod_matches(prod: str, shadow: str) -> bool:
 
 
 def compare_one(analyzer: DocumentAnalyzer, rel: str,
-                kinds: List[str]) -> List[Dict[str, Any]]:
+                kinds: List[str], blocks: bool = False) -> List[Dict[str, Any]]:
     abs_path = os.path.join(CORPUS_DIR, rel)
     result = analyzer.analyze(abs_path)
     text = result.get("rawText") or ""
     fields = result.get("fields") or {}
 
     found = valid_only(scan_all(text, kinds=kinds))
-    best = best_by_role(assign_all(text, found))
+    assigned = assign_all_in_blocks(text, found) if blocks else assign_all(text, found)
+    best = best_by_role(assigned)
 
     rows: List[Dict[str, Any]] = []
     seen_fields = set()
@@ -117,7 +124,7 @@ def compare_one(analyzer: DocumentAnalyzer, rel: str,
 
 
 def analyze_corpus(kinds: List[str], limit: Optional[int] = None,
-                   quiet: bool = False) -> Dict[str, Any]:
+                   quiet: bool = False, blocks: bool = False) -> Dict[str, Any]:
     analyzer = DocumentAnalyzer()
     files = corpus_files()
     if limit:
@@ -131,7 +138,7 @@ def analyze_corpus(kinds: List[str], limit: Optional[int] = None,
         if not quiet:
             print(f"[{i}/{len(files)}] {rel}", file=sys.stderr)
         try:
-            got = compare_one(analyzer, rel, kinds)
+            got = compare_one(analyzer, rel, kinds, blocks=blocks)
         except Exception as exc:
             failed.append(f"{rel}: {type(exc).__name__}: {exc}")
             continue
@@ -203,11 +210,13 @@ def main() -> int:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--out")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--blocks", action="store_true",
+                    help="роль по записи стороны, а не по ближайшему якорю")
     args = ap.parse_args()
 
     logging.disable(logging.CRITICAL)
     kinds = args.kind or list(DEFAULT_KINDS)
-    report = analyze_corpus(kinds, limit=args.limit, quiet=args.quiet)
+    report = analyze_corpus(kinds, limit=args.limit, quiet=args.quiet, blocks=args.blocks)
     text = render(report)
     if args.out:
         io.open(args.out, "w", encoding="utf-8").write(text)

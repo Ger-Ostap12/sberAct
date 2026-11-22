@@ -84,6 +84,30 @@ EXCLUSION_ANCHORS: str = (
 MAX_ANCHOR_DISTANCE = 400
 
 
+# Подпись роли для ЗАПИСИ стороны. Граница `(?-i:(?![а-яё]))` у голого
+# существительного обязательна: под IGNORECASE якорь иначе ловит косвенный
+# падеж в прозе («ИНН должника»), и записью стороны становится мотивировка.
+ROLE_BLOCK_ANCHORS: Dict[str, str] = {
+    # «Заявитель (должник)» — самобанкротство: заявитель и есть должник.
+    "debtor": r"(?:(?:Должник|Ответчик)(?-i:(?![а-яё]))|Заявител\w+\s*\(\s*должник\w*\s*\))",
+    "creditor": (r"(?:Кредитор|Взыскател\w+|Истец|Заявител\w+)(?-i:(?![а-яё]))"
+                 r"(?!\s*\(\s*должник)"),
+    "manager": r"(?:Временн|Финансов|Конкурсн|Арбитражн)\w*\s+управляющ\w*",
+    "thirdParty": r"(?:Треть[еи]\s+лиц\w*|Заинтересованн\w+\s+лиц\w*)",
+    "representative": r"Представител\w*",
+}
+
+# Конец записи стороны, общий с patterns._PARTY_BLOCK_END, плюс подписи
+# остальных ролей: без них запись кредитора дотягивается до должника.
+_BLOCK_END_COMMON = r"\n\s*\n|Сумма\s+требований|ЗАЯВЛЕНИЕ|Дело\s*№|$"
+
+# Подпись роли внутри скобок — «(далее – Заемщик/Должник)» — не запись стороны,
+# а проза: она открывала ложную запись, и ИНН должника становился номер договора
+# из того же предложения. Признак — скобка или перечисление вокруг подписи.
+_PROSE_BEFORE = r"(?<![(/,])"
+_PROSE_AFTER = r"(?!\s*\))"
+
+
 @dataclass(frozen=True)
 class Assigned:
     """Находка с назначенной ролью.
@@ -176,6 +200,56 @@ def assign_all(text: str, founds: Iterable[Found],
     out: List[Assigned] = []
     for f in founds:
         a = assign_role(text, f, roles=roles)
+        if a is not None:
+            out.append(a)
+    return out
+
+
+@lru_cache(maxsize=None)
+def _block_re(role: str) -> Pattern[str]:
+    others = [_PROSE_BEFORE + a + _PROSE_AFTER
+              for name, a in ROLE_BLOCK_ANCHORS.items() if name != role]
+    end = r"(?=" + _BLOCK_END_COMMON + r"|" + r"|".join(others) + r")"
+    return re.compile(_PROSE_BEFORE + ROLE_BLOCK_ANCHORS[role] + _PROSE_AFTER
+                      + r"[:\s]*(.*?)" + end,
+                      re.IGNORECASE | re.DOTALL)
+
+
+def role_blocks(text: str) -> List[Tuple[str, int, int]]:
+    """Записи сторон: (роль, начало, конец) для каждой найденной подписи."""
+    spans: List[Tuple[str, int, int]] = []
+    for role in ROLE_BLOCK_ANCHORS:
+        for m in _block_re(role).finditer(text or ""):
+            if m.end(1) > m.start(1):
+                spans.append((role, m.start(1), m.end(1)))
+    return spans
+
+
+def assign_in_block(found: Found,
+                    spans: List[Tuple[str, int, int]]) -> Optional[Assigned]:
+    """Роль по записи стороны, в которой стоит находка.
+
+    Воздержание при двух исходах: находка вне любой записи (мотивировка,
+    просительная часть) и находка в пересечении записей двух ролей.
+    """
+    inside = [(role, start) for role, start, end in spans if start <= found.start < end]
+    if len({role for role, _start in inside}) != 1:
+        return None
+    role, start = inside[0]
+    if not _length_fits(role, found):
+        return None
+    # Расстояние от начала записи: в шапке реквизиты идут подряд, и лучшим
+    # кандидатом должен быть ближайший к подписи, а не первый по документу.
+    return Assigned(found=found, role=role, anchor="запись стороны",
+                    distance=found.start - start)
+
+
+def assign_all_in_blocks(text: str, founds: Iterable[Found]) -> List[Assigned]:
+    """Роли по записям сторон; находки вне записей отбрасываются."""
+    spans = role_blocks(text)
+    out: List[Assigned] = []
+    for f in founds:
+        a = assign_in_block(f, spans)
         if a is not None:
             out.append(a)
     return out

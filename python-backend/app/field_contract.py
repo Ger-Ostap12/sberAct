@@ -352,6 +352,7 @@ HIGH = "high"  # значение подтверждено независимо 
 MEDIUM = "medium"  # извлечено паттерном, подтвердить нечем — обычный случай
 SOURCE_REGISTRY = "registry"  # из справочника (creditor_registry / fns_registry)
 SOURCE_DOCUMENT = "document"  # из текста самого заявления
+SOURCE_PARTY_BLOCK = "party-block"  # реквизит стоит в записи своей стороны
 
 
 def assess_quality(
@@ -386,6 +387,11 @@ def assess_quality(
         if source == SOURCE_REGISTRY:
             entry["level"] = HIGH
             entry["reasons"].append("значение из справочника, а не из разбора текста")
+        elif source == SOURCE_PARTY_BLOCK:
+            # Контрольная сумма подтверждает форму числа, запись стороны — то,
+            # что число принадлежит именно этой стороне.
+            entry["level"] = HIGH
+            entry["reasons"].append("реквизит стоит в записи своей стороны")
         elif FIELD_TYPES.get(field) in (INN, OGRN, OGRNIP, SNILS):
             # Контрольная сумма — независимое подтверждение: совпасть случайно
             # десять цифр не могут. Претензии к реквизиту уже обработаны выше.

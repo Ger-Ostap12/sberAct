@@ -10,6 +10,7 @@ from docx import Document
 from doc_structure import DocPart, docx_parts, flat_pairs, stacked_label_pairs
 import field_contract
 import field_grammar
+import party_requisite_check
 import finance_checks
 import text_normalizer
 from requisites_validation import is_valid_inn
@@ -1132,6 +1133,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             provenance = extracted_fields.pop(self._PROVENANCE_KEY, {}) or {}
             advisories = extracted_fields.pop(self._ADVISORY_KEY, {}) or {}
             contract_issues = field_contract.apply_contract(extracted_fields)
+            # Контрольная сумма говорит о форме числа, запись стороны — о том,
+            # чьё оно: расхождение помечается, значение разбора не подменяется.
+            contract_issues += party_requisite_check.check_party_requisites(
+                extracted_fields, text, provenance)
             # Претензии РАЗБОРА идут тем же каналом, что и претензии контракта, —
             # иначе фронту понадобился бы второй способ подсветить поле. Значение
             # не вычищается (cleared=False): его нужно показать юристу для сверки.
