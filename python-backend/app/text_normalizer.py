@@ -36,6 +36,13 @@ _DATE_BEFORE_WORD_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Дата без датного слова рядом: так она стоит отдельным значением в ячейке.
+# Только косая черта и только календарное значение, иначе это номер.
+_DATE_ALONE_RE = re.compile(r"(?<![\w№/-])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/-]|\.\d)")
+_NUMBER_WORD_BEFORE_RE = re.compile(
+    r"(?:№|\bN|\bп\.|\bпп\.|\bст\.|\bсч\.|\bпункт\w*|\bподпункт\w*|\bстать\w*"
+    r"|\bсч[её]т\w*|\bномер\w*|\bдел[оуая]\w*|\bприказ\w*)[ \t]*$", re.IGNORECASE)
+
 _MONTH_FORMS = {}
 for _i, _stem in enumerate(("январ", "феврал", "март", "апрел", "ма", "июн",
                             "июл", "август", "сентябр", "октябр", "ноябр", "декабр"),
@@ -117,7 +124,19 @@ def canonical_dates(text: str) -> str:
 
     text = _DATE_IN_CONTEXT_RE.sub(after_word, text)
     text = _DATE_BEFORE_WORD_RE.sub(before_word, text)
+    text = _dates_standing_alone(text)
     return _WORD_DATE_RE.sub(word_month, text)
+
+
+def _dates_standing_alone(text: str) -> str:
+    """Одиночная дата через косую черту. После «№» и слова-номера не трогаем."""
+    def replace(match: "re.Match[str]") -> str:
+        if _NUMBER_WORD_BEFORE_RE.search(text[max(0, match.start() - 24):match.start()]):
+            return match.group(0)
+        date = _dotted(match.group(1), match.group(2), match.group(3))
+        return match.group(0) if date is None else date
+
+    return _DATE_ALONE_RE.sub(replace, text)
 
 
 def _dotted(day, month, year) -> Optional[str]:
