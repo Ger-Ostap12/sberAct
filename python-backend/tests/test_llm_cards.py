@@ -58,8 +58,10 @@ def test_повтор_суммы_в_другой_записи_не_удваив�
     текст = ("Задолженность по кредитному договору составляет 1 000,00 руб., "
              "а именно основной долг 1000.00 руб. по состоянию на дату заявления, "
              "что подтверждается расчётом задолженности и выпиской по счёту.")
-    task = задача("principalDebt", {"principalDebt": "1 000,00"}, текст)
-    assert len(task["candidates"]) == 1
+    фрагмент = cards.fragment_at(текст, 50, 60, "money", 2)
+    assert len(checks._candidates(фрагмент, "money")) == 1
+    # Одно значение на весь абзац — выбора нет, и вопрос не задаётся.
+    assert задача("principalDebt", {"principalDebt": "1 000,00"}, текст) is None
 
 
 def test_предел_кандидатов_соблюдается():
@@ -110,7 +112,8 @@ def test_неустойка_и_штраф_не_путаются():
 
 
 def test_фрагмент_обрезается_по_потолку():
-    длинный = ("Задолженность по кредитному договору составляет 75 445,80 руб. "
+    длинный = ("Задолженность по кредитному договору составляет 75 445,80 руб., "
+               "в том числе основной долг 49 962,03 руб. "
                + "прочий текст заявления " * 200)
     task = задача("totalDebt", {"totalDebt": "75 445,80"}, длинный)
     assert len(task["fragment"]) <= cards.FRAGMENT_CAP
@@ -158,7 +161,30 @@ def test_разворот_не_меняет_набор_кандидатов():
 
 def test_карточка_есть_на_каждое_объявленное_поле():
     assert set(cards.CARDS_BY_FIELD) == {
-        "principalDebt", "interest", "forfeit", "penalties", "totalDebt", "stateDuty"}
+        "principalDebt", "interest", "forfeit", "penalties", "totalDebt",
+        "stateDuty", "representativeName", "courtAddress"}
+    assert set(cards.CARDS_BY_ITEM) == {
+        "debtors.inn", "debtors.snils", "debtors.birthDate", "debtors.name",
+        "debtors.address", "thirdParties.name", "thirdParties.inn",
+        "thirdParties.address", "mortgageProperties.cadastralNumber",
+        "mortgageProperties.address", "mortgageProperties.value",
+        "mortgageProperties.startingPrice", "obligations.contractDate"}
+
+
+def test_не_прошедшие_замер_поля_выключены():
+    """Пункт 7.11: что замер не подтвердил, модели не отдаётся.
+
+    ИНН и СНИЛС должника — 11 ложных расхождений из 25 (модель показывает на
+    ИНН банка); суммы предмета ипотеки — ложные расхождения и крошечная
+    выборка; остальное замерить нечем, подписи в ожиданиях нет.
+    """
+    выключены = {k for k, c in cards.CARDS_BY_ITEM.items() if not c.enabled}
+    assert выключены == {
+        "debtors.inn", "debtors.snils", "thirdParties.name", "thirdParties.inn",
+        "thirdParties.address", "mortgageProperties.cadastralNumber",
+        "mortgageProperties.address", "mortgageProperties.value",
+        "mortgageProperties.startingPrice"}
+    assert cards.CARDS_BY_FIELD["courtAddress"].enabled is False
 
 
 def test_выключенное_поле_модели_не_отдаётся():
@@ -172,13 +198,20 @@ def test_выключенное_поле_модели_не_отдаётся():
 
 def test_выключенное_поле_всё_равно_можно_замерить():
     """Инструмент замера работает мимо гейта — иначе поле не включить никогда."""
-    текст = "Задолженность включает штраф в размере 500,00 руб. по договору займа."
+    текст = ("Задолженность включает штраф в размере 500,00 руб. и пени "
+             "2 743,00 руб. по договору займа, заключённому с заёмщиком.")
     task = checks.task_for(cards.CARDS_BY_FIELD["penalties"], "500,00", текст)
     assert task is not None and task["field"] == "penalties"
 
 
 def test_включены_ровно_замеренные_поля():
-    """Замер 7.9 на 79 документах с правдой из ожиданий: ноль неверных
-    подтверждений по этим пяти полям."""
-    включены = {c.field for c in cards.CARDS if c.enabled}
-    assert включены == {"principalDebt", "interest", "forfeit", "totalDebt", "stateDuty"}
+    """Замеры 7.9 и 7.11 с правдой из ожиданий: ноль неверных подтверждений и
+    ноль ложных расхождений по этим полям."""
+    включены = {(c.array, c.field) for c in cards.CARDS if c.enabled}
+    assert включены == {
+        ("", "principalDebt"), ("", "interest"), ("", "forfeit"),
+        ("", "totalDebt"), ("", "stateDuty"), ("", "representativeName"),
+        ("debtors", "name"), ("debtors", "address"), ("debtors", "birthDate"),
+        ("obligations", "contractDate")}
+    # Карточка массива проверяется только первой записью: замер шёл по ней.
+    assert all(c.items == 1 for c in cards.CARDS if c.array)

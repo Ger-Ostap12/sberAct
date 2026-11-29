@@ -7,6 +7,9 @@
 import re
 from dataclasses import dataclass
 
+import label_synonyms
+import value_scanners
+
 # Окно — абзац с меткой. Короткий абзац (ячейка таблицы) дополняется соседями:
 # в ячейке нет ни суммы рядом, ни формулировки, по которой выбирать.
 _SHORT_PARAGRAPH = 120
@@ -21,6 +24,7 @@ class Card:
 
     `enabled` ставится только после замера поля с нулём неверных подтверждений
     (tools/llm_field_measure.py): карточка без замера остаётся выключенной.
+    `array` — имя массива карточек формы, если поле живёт в них.
     """
 
     field: str
@@ -29,10 +33,25 @@ class Card:
     ask: str
     limit: int = 6
     enabled: bool = False
+    array: str = ""
+    # Сколько кандидатов должно быть в окне, чтобы вопрос вообще задавался.
+    # Один кандидат — ответ предопределён (ноль модель не называет никогда),
+    # и подтверждение им не несёт никаких сведений: решение Андрея 29.11.2026
+    # — спрашивать только при выборе.
+    need: int = 2
+    # Сколько карточек массива проверять. Замер идёт по ПЕРВОЙ (ожидания
+    # описывают её), а на второй вопрос другой: «а это чьё значение» — и
+    # замера под него нет. Больше одной — только после отдельного замера.
+    items: int = 1
 
 
 def _anchor(*words: str) -> re.Pattern:
     return re.compile("|".join(words), re.IGNORECASE)
+
+
+def _labels(labels) -> str:
+    """Альтернатива из реестра меток: формулировки сторон держит он, не мы."""
+    return label_synonyms.labels_alternation(labels)
 
 
 # Формулировки меток взяты из паттернов разбора (patterns.py) и из подписей
@@ -57,13 +76,70 @@ CARDS = (
     Card("totalDebt", "money",
          _anchor(r"задолженност\w+", r"требован\w+", r"\bитого\b", r"\bвсего\b",
                  r"цена\s+иска", r"остат\w+\s+долг\w*", r"сумм\w+\s+долга"),
-         "Какое значение фрагмент называет общей суммой задолженности?", enabled=True),
+         "Какое значение фрагмент называет общей суммой задолженности?",
+         enabled=True),
     Card("stateDuty", "money",
          _anchor(r"госпошлин\w+", r"государственн\w+\s+пошлин\w+", r"\bпошлин\w+"),
-         "Какое значение фрагмент называет государственной пошлиной?", enabled=True),
+         # Пошлин в заявлении бывает две: ссудная в разбивке долга и банкротная,
+         # уплаченная заявителем. Уточнение вопроса до «уплаченной заявителем»
+         # замер отверг: ложных расхождений стало 3 вместо 2.
+         "Какое значение фрагмент называет государственной пошлиной?",
+         enabled=True),
+
+    # Поля, которые раньше вёл слой блочных подсказок (пункт 7.11). Там модель
+    # отдавала ТЕКСТ и на плохом окне сочиняла; здесь она выбирает номер
+    # кандидата, найденного по форме значения. Все выключены до замера.
+    Card("inn", "inn", _anchor(r"\bИНН\b"),
+         "Какое значение фрагмент называет ИНН должника?", array="debtors"),
+    Card("snils", "snils", _anchor(r"\bСНИЛС\b"),
+         "Какое значение фрагмент называет СНИЛС должника?", array="debtors"),
+    Card("birthDate", "date", _anchor(r"дата\s+рождения", r"\bг\.?\s?р\.", r"родил\w+"),
+         "Какая дата является датой рождения должника?", array="debtors",
+         enabled=True),
+    Card("name", "fio", _anchor(_labels(label_synonyms.DEBTOR_HEADER_LABELS)),
+         "Какое из имён принадлежит должнику?", array="debtors", enabled=True),
+    Card("address", "address", _anchor(_labels(label_synonyms.DEBTOR_HEADER_LABELS)),
+         "Какой адрес принадлежит должнику?", array="debtors", enabled=True),
+
+    Card("name", "fio", _anchor(_labels(label_synonyms.THIRD_PARTY_HEADER_LABELS)),
+         "Какое из имён принадлежит третьему лицу?", array="thirdParties"),
+    Card("inn", "inn", _anchor(r"\bИНН\b"),
+         "Какое значение фрагмент называет ИНН третьего лица?", array="thirdParties"),
+    Card("address", "address", _anchor(_labels(label_synonyms.THIRD_PARTY_HEADER_LABELS)),
+         "Какой адрес принадлежит третьему лицу?", array="thirdParties"),
+
+    Card("representativeName", "fio",
+         _anchor(r"представител\w+", r"по\s+доверенности"),
+         "Какое из имён принадлежит представителю истца?", enabled=True),
+    Card("courtAddress", "address", _anchor(r"\bсуд\w*"),
+         "Какой адрес принадлежит суду?"),
+
+    Card("cadastralNumber", "cadastral", _anchor(r"кадастров\w+"),
+         "Какое значение фрагмент называет кадастровым номером объекта?",
+         array="mortgageProperties"),
+    Card("address", "address",
+         _anchor(r"кадастров\w+", r"квартир\w+", r"жил\w+\s+дом", r"объект\w*",
+                 r"помещен\w+"),
+         "Какой адрес принадлежит предмету ипотеки?", array="mortgageProperties"),
+    Card("value", "money",
+         _anchor(r"рыночн\w+\s+стоимост\w+", r"стоимост\w+", r"оцен\w+"),
+         "Какое значение фрагмент называет стоимостью предмета ипотеки?",
+         array="mortgageProperties"),
+    Card("startingPrice", "money",
+         _anchor(r"начальн\w+\s+продажн\w+", r"начальн\w+\s+цен\w+"),
+         "Какое значение фрагмент называет начальной продажной ценой?",
+         array="mortgageProperties"),
+
+    Card("contractDate", "date", _anchor(r"договор\w*"),
+         "Какая дата является датой заключения договора?", array="obligations",
+         enabled=True),
 )
 
-CARDS_BY_FIELD = {card.field: card for card in CARDS}
+CARDS_BY_FIELD = {card.field: card for card in CARDS if not card.array}
+# Карточки массивов — по «массив.поле»: имена полей в массивах повторяются
+# (`name` есть и у должника, и у третьего лица).
+CARDS_BY_ITEM = {"%s.%s" % (card.array, card.field): card
+                 for card in CARDS if card.array}
 
 # Автозаполнение пустого поля запрещено там, где значение нечем проверить
 # независимо: ФИО, адрес, название организации. Ошибка в них уезжает в акт
@@ -136,11 +212,48 @@ def label_first(fragment: str) -> str:
     return " ".join("".join(pieces).split())
 
 
-def fragment_at(text: str, start: int, end: int) -> str:
+# Адрес сканируется ДО КОНЦА СТРОКИ, поэтому фрагмент с ним нельзя склеивать
+# в одну строку: иначе в адрес уезжает запись следующей стороны целиком.
+LINE_SENSITIVE_KINDS = frozenset(("address",))
+
+
+def _lines(text: str) -> str:
+    """Пробелы приводим, переводы строк сохраняем, пустые строки убираем."""
+    строки = [" ".join(s.split()) for s in text.split("\n")]
+    return "\n".join(s for s in строки if s)
+
+
+def _neighbours(text: str, left: int, right: int) -> tuple:
+    """Границы окна, расширенного на один абзац в каждую сторону."""
+    nxt = text.find("\n", right + 1)
+    return (text.rfind("\n", 0, max(0, left - 1)) + 1,
+            len(text) if nxt < 0 else nxt)
+
+
+def _with_choice(text: str, left: int, right: int, kind: str, need: int) -> tuple:
+    """Окно, расширенное абзацами, пока в нём не появится выбор из `need` значений.
+
+    Вопрос с одним кандидатом не проверяет ничего: ноль модель не называет
+    никогда, и ответ предопределён. Для полей роли («чей это ИНН») выбор и есть
+    смысл проверки, поэтому окно растёт — но не дальше потолка.
+    """
+    while len(value_scanners.scan_all(text[left:right], (kind,))) < need:
+        шире = _neighbours(text, left, right)
+        if шире == (left, right) or (шире[1] - шире[0]) > FRAGMENT_CAP:
+            break
+        left, right = шире
+    return left, right
+
+
+def fragment_at(text: str, start: int, end: int, kind: str = "", need: int = 1) -> str:
     """Фрагмент для вопроса: абзац с меткой, обрезанный по потолку вокруг неё."""
     left, right = _paragraph(text, start, end)
+    if need > 1 and kind:
+        left, right = _with_choice(text, left, right, kind, need)
     if right - left > FRAGMENT_CAP:
         margin = (FRAGMENT_CAP - (end - start)) // 2
         left = max(left, start - max(margin, 0))
         right = min(right, end + max(margin, 0))
+    if kind in LINE_SENSITIVE_KINDS:
+        return _lines(text[left:right])
     return label_first(" ".join(text[left:right].split()))

@@ -100,6 +100,7 @@ const CHILD_LABELS: Record<string, string> = {
 const ENTRY_LABELS: Record<string, string> = {
   'debtors.name': 'Должник',
   'debtors.address': 'Адрес должника',
+  'debtors.birthDate': 'Дата рождения должника',
   'debtors.inn': 'ИНН должника (карточка)',
   'debtors.ogrn': 'ОГРН должника (карточка)',
   'debtors.ogrnip': 'ОГРНИП должника (карточка)',

@@ -1,8 +1,9 @@
 """Замер фоновой проверки по полям: сколько подтверждений и сколько НЕВЕРНЫХ.
 
 Запуск: venv/Scripts/python.exe tools/llm_field_measure.py [поле ...]
-Правда берётся из ожиданий (tests/expected) — это сверка по тексту документа,
-а не вывод программы. Поле включается только с нулём неверных подтверждений.
+Поле карточки массива пишется как «debtors.inn». Правда берётся из ожиданий
+(tests/expected) — это сверка по тексту документа, а не вывод программы. Поле
+включается только с нулём неверных подтверждений.
 """
 from __future__ import annotations
 
@@ -24,30 +25,40 @@ logging.disable(logging.CRITICAL)
 
 from document_analyzer import DocumentAnalyzer  # noqa: E402
 from dump_doc import путь_по_имени  # noqa: E402
-from label_map import ИПОТЕКА, ОБЫЧНЫЙ, путь  # noqa: E402
 from llm import cards, checks, server, verdict  # noqa: E402
-from value_readers import read_money  # noqa: E402
 
 EXPECTATIONS = os.path.join(BACK, "tests", "expected", "expectations", "verified")
-# Подписи ожиданий, за которыми стоят поля карточек.
-LABELS = ("Общая сумма долга", "Осн. долг", "Проценты", "Неустойка", "Банкротная ГП")
 
+# Подпись ожидания, за которой стоит поле карточки. Таблица пишется руками:
+# подписи журнала сверки и поля формы — разные словари, и угадывание даёт
+# молчаливую потерю ожидания, то есть ложное «замер прошёл».
+TRUTH_LABELS = {
+    "totalDebt": ("Общая сумма долга", "Общая сумма", "Сумма"),
+    "principalDebt": ("Осн. долг", "Основной долг", "ОД"),
+    "interest": ("Проценты",),
+    "forfeit": ("Неустойка",),
+    "penalties": ("Штрафные санкции",),
+    "stateDuty": ("Банкротная ГП", "Госпошлина"),
+    "representativeName": ("Представитель истца",),
+    "debtors.inn": ("ИНН должника",),
+    "debtors.snils": ("СНИЛС должника",),
+    "debtors.birthDate": ("Дата рождения",),
+    "debtors.name": ("ФИО должника", "ФИО/наименование должника"),
+    "debtors.address": ("Адрес должника",),
+    "thirdParties.name": ("Имя третьего лица",),
+    "obligations.contractDate": ("Дата договора", "Дата обязательства"),
+    "mortgageProperties.address": ("Адрес в залоге",),
+    "mortgageProperties.value": ("Рыночная стоимость залога",),
+    "mortgageProperties.startingPrice": ("Начальная продажная цена",),
+}
 
-def _field_of(подпись: str, режим: str, fields: dict):
-    """Поле схемы за подписью ожидания. «Осн. долг» — первое заполненное."""
-    адрес = путь(подпись, режим)
-    if not адрес:
-        return None
-    вид, значение = адрес
-    if вид == "field":
-        return значение
-    if вид == "first":
-        return next((f for f in значение if fields.get(f)), значение[0])
-    return None
+def card_key(card) -> str:
+    """Имя поля в замере: «debtors.inn» для карточек массива, иначе поле."""
+    return ("%s.%s" % (card.array, card.field)) if card.array else card.field
 
 
 def _documents():
-    """Документы ожиданий: ключ, путь, режим."""
+    """Документы ожиданий: ключ, путь, ожидания."""
     for файл in sorted(glob.glob(os.path.join(EXPECTATIONS, "*.json"))):
         d = json.load(io.open(файл, encoding="utf-8"))
         имя = d.get("документ") or ""
@@ -55,8 +66,39 @@ def _documents():
         путь_файла = путь_по_имени(часть, имя)
         if not путь_файла or not os.path.isfile(путь_файла):
             continue
-        режим = ИПОТЕКА if "ипотек" in имя.lower() else ОБЫЧНЫЙ
-        yield d.get("ключ"), путь_файла, режим, d.get("ожидания") or []
+        yield d.get("ключ"), путь_файла, d.get("ожидания") or []
+
+
+def _truth(ожидания: list) -> dict:
+    """Подпись ожидания -> ждём, только по значениям полей."""
+    out = {}
+    for o in ожидания:
+        if o.get("вид") != "значение":
+            continue
+        подпись = (o.get("подпись") or "").strip()
+        if подпись and подпись not in out:
+            out[подпись] = o.get("ждём")
+    return out
+
+
+def _truth_for(key: str, правда: dict):
+    """Правда для поля карточки или None, если ожидания о нём молчат."""
+    for подпись in TRUTH_LABELS.get(key, ()):
+        if подпись in правда:
+            return правда[подпись]
+    return None
+
+
+def _value_of(card, result: dict, fields: dict):
+    """Значение разбора: плоское поле или ПЕРВАЯ карточка массива.
+
+    Ожидания описывают первую карточку — сверять по ней и будем, иначе
+    сравнение уедет на чужую запись и даст ложное красное.
+    """
+    if not card.array:
+        return fields.get(card.field)
+    items = checks._items(result, fields, card.array)
+    return items[0].get(card.field) if items else None
 
 
 def measure(только_поля=()):
@@ -66,46 +108,42 @@ def measure(только_поля=()):
     ложные = []
     документов = 0
     t0 = time.time()
-    for ключ, путь_файла, режим, ожидания in _documents():
-        result = analyzer.analyze(путь_файла)
-        fields = result.get("fields") or {}
-        правда = {}
-        for o in ожидания:
-            подпись = o.get("подпись")
-            if подпись not in LABELS or o.get("вид") != "значение":
-                continue
-            поле = _field_of(подпись, режим, fields)
-            if поле:
-                правда[поле] = o.get("ждём")
+    for ключ, путь_файла, ожидания in _documents():
+        правда = _truth(ожидания)
         if not правда:
             continue
+        result = analyzer.analyze(путь_файла)
+        fields = result.get("fields") or {}
+        text = result.get("rawText") or ""
         документов += 1
         for card in cards.CARDS:
-            if только_поля and card.field not in только_поля:
+            key = card_key(card)
+            if только_поля and key not in только_поля:
                 continue
-            if card.field not in правда:
+            ждём = _truth_for(key, правда)
+            if ждём in (None, ""):
                 continue
-            task = checks.task_for(card, fields.get(card.field), result.get("rawText") or "")
-            счёт = по_полю.setdefault(card.field, Counter())
+            значение = _value_of(card, result, fields)
+            счёт = по_полю.setdefault(key, Counter())
+            task = checks.task_for(card, значение, text, field=key)
             if task is None:
                 счёт["задачи нет"] += 1
                 continue
             итог = []
             checks.run_checks([task], итог.append, fields=fields)
             один = итог[0]
-            разбор_верен = read_money(fields.get(card.field)) == read_money(правда[card.field])
+            разбор_верен = checks.agree(card.kind, значение, ждём)
             исход = один["verdict"]
             счёт[исход] += 1
             if исход == verdict.CONFIRMED and not разбор_верен:
                 счёт["НЕВЕРНОЕ подтверждение"] += 1
-                неверные.append((ключ, card.field, fields.get(card.field),
-                                 правда[card.field]))
+                неверные.append((ключ, key, значение, ждём))
             elif исход == verdict.DIFFERENT and not разбор_верен:
                 счёт["расхождение по делу"] += 1
             elif исход == verdict.DIFFERENT and разбор_верен:
                 счёт["ложное расхождение"] += 1
-                ложные.append((ключ, card.field, fields.get(card.field),
-                               один["value"], task["candidates"]))
+                ложные.append((ключ, key, значение, один["value"],
+                               task["candidates"]))
     return по_полю, неверные, ложные, документов, time.time() - t0
 
 
@@ -117,14 +155,14 @@ def main() -> int:
             print("сервер не поднялся:", info.get("reason"))
             return 1
     по_полю, неверные, ложные, документов, затрачено = measure(только)
-    print("документов с ожиданиями по суммам: %d, за %.0f с" % (документов, затрачено))
+    print("документов с ожиданиями: %d, за %.0f с" % (документов, затрачено))
     print()
-    print("%-16s %10s %11s %9s %9s %10s %12s" % (
+    print("%-30s %9s %9s %6s %9s %10s %10s" % (
         "поле", "совпало", "расхожд.", "ноль", "молчание", "задачи нет", "НЕВЕРНЫХ"))
     всего_неверных = 0
     for поле, счёт in по_полю.items():
         всего_неверных += счёт["НЕВЕРНОЕ подтверждение"]
-        print("%-16s %10d %11d %9d %9d %10d %12d" % (
+        print("%-30s %9d %9d %6d %9d %10d %10d" % (
             поле, счёт[verdict.CONFIRMED], счёт[verdict.DIFFERENT],
             счёт[verdict.DOUBTFUL], счёт[verdict.SILENT], счёт["задачи нет"],
             счёт["НЕВЕРНОЕ подтверждение"]))
@@ -137,13 +175,14 @@ def main() -> int:
         print()
         print("ложные расхождения (разбор был прав, а модель показала на другое):")
         for ключ, поле, разбор, выбор, кандидаты in ложные:
-            print("   %-14s %-16s разбор %-18s модель %-18s из %s" % (
+            print("   %-14s %-26s разбор %-24s модель %-24s из %s" % (
                 ключ, поле, разбор, выбор, ", ".join(кандидаты)))
     if неверные:
         print()
         print("НЕВЕРНЫЕ подтверждения:")
         for ключ, поле, разбор, ждём in неверные:
-            print("   %-14s %-16s разбор %-18s правда %s" % (ключ, поле, разбор, ждём))
+            print("   %-14s %-26s разбор %-24s правда %s" % (
+                ключ, поле, разбор, ждём))
     print()
     print("неверных подтверждений всего: %d" % всего_неверных)
     return 1 if всего_неверных else 0

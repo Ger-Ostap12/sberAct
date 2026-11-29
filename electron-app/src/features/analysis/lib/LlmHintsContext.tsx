@@ -19,6 +19,22 @@ const POLL_INTERVAL_MS = 2000;
 /** Опрос переживает несколько неудачных тиков: сайдкар мог ещё подниматься. */
 const MAX_POLL_FAILURES = 3;
 
+/**
+ * Поля, которые уже ведёт слой проверки выбором кандидата (`useLlmChecks`).
+ * Этот слой по ним МОЛЧИТ: две разные пометки на одном поле — повод не верить
+ * ни одной, а значение модели здесь приходит текстом, которому мы доверяем
+ * меньше, чем выбору из кандидатов документа. Список снимается с включённых
+ * карточек `app/llm/cards.py`; слой блочных промптов убирается целиком, когда
+ * карточки покроют остальные его поля (пункт 7.11).
+ */
+export const CARD_CHECKED_FIELDS = new Set([
+  'debtors[0].name',
+  'debtors[0].address',
+  'debtors[0].birthDate',
+  'obligations[0].contractDate',
+  'representativeName',
+]);
+
 export interface LlmHintsValue {
   /** true — задача идёт; иконка ожидания у непроверенных полей. */
   running: boolean;
@@ -153,7 +169,8 @@ export const LlmHintsProvider: React.FC<ProviderProps> = ({
       running,
       blocksDone,
       blocksTotal,
-      hintFor: (field: string) => (dismissed.has(field) ? undefined : byField.get(field)),
+      hintFor: (field: string) => (dismissed.has(field) || CARD_CHECKED_FIELDS.has(field)
+        ? undefined : byField.get(field)),
       dismiss,
       isBlockDone: (block: string) => doneBlocks.includes(block),
     };

@@ -17,7 +17,9 @@ from llm import server as llm_server  # noqa: E402
 
 main = pytest.importorskip("main")
 
-ЗАДАЧА = {"field": "principalDebt", "fragment": "Долг 100 руб.",
+# Кандидаты обязаны стоять во фрагменте дословно: значение поля всегда берётся
+# из документа, и недословный кандидат слой не принимает (пункт 7.10).
+ЗАДАЧА = {"field": "principalDebt", "fragment": "Долг 100 руб., пени 200 руб.",
           "ask": "Какой это долг?", "candidates": ["100", "200"]}
 
 
