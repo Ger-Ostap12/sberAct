@@ -6,7 +6,7 @@
 import value_readers
 import value_scanners
 
-from . import cards, client, field_queue
+from . import cards, client, field_queue, verdict
 
 _READERS = {"money": value_readers.read_money}
 
@@ -60,6 +60,7 @@ def task_for(card, value, text: str):
         if not any(kept_value == parsed for _text, kept_value in kept):
             continue
         return {"field": card.field, "fragment": fragment, "ask": card.ask,
+                "kind": card.kind, "parsed": str(value),
                 "candidates": [text_value for text_value, _value in kept]}
     return None
 
@@ -88,14 +89,22 @@ def run_checks(tasks, on_result, should_cancel=None) -> None:
     for task in tasks or []:
         if should_cancel is not None and should_cancel():
             return
-        candidates = task.get("candidates") or []
-        answer = client.choose(task.get("fragment") or "", task.get("ask") or "", candidates)
-        if answer is None:
-            # Молчание слоя — тоже результат: поле проверено не было.
-            on_result({"field": task.get("field"), "index": None,
-                       "value": None, "logprob": None})
-            continue
-        index = answer["index"]
-        on_result({"field": task.get("field"), "index": index,
-                   "value": None if index == 0 else candidates[index - 1],
-                   "logprob": answer["logprob"]})
+        on_result(_one_check(task))
+
+
+def _one_check(task: dict) -> dict:
+    """Одна проверка с исходом. Значение разбора не перезаписывается."""
+    field = task.get("field")
+    parsed_text = task.get("parsed")
+    candidates = task.get("candidates") or []
+    answer = client.choose(task.get("fragment") or "", task.get("ask") or "", candidates)
+    index = None if answer is None else answer["index"]
+    chosen = candidates[index - 1] if index else None
+    read = _READERS.get(task.get("kind"))
+    agrees = bool(read and chosen is not None and read(chosen) == read(parsed_text))
+    outcome = verdict.decide(index, agrees)
+    return {"field": field, "index": index, "value": chosen,
+            "parsed": parsed_text, "verdict": outcome,
+            "logprob": None if answer is None else answer["logprob"],
+            "issue": verdict.as_issue(field, outcome, parsed_text, chosen),
+            "quality": verdict.as_quality(field, outcome)}

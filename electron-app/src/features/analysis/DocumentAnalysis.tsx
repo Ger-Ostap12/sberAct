@@ -53,6 +53,7 @@ import CollateralSection from './sections/CollateralSection';
 import CourtSection from './sections/CourtSection';
 import FieldIssuesPanel from './sections/FieldIssuesPanel';
 import { LlmHintsProvider } from './lib/LlmHintsContext';
+import { useLlmChecks } from './lib/useLlmChecks';
 import LlmHintsProgress from './sections/LlmHintsProgress';
 import DocumentTypeWarning from './sections/DocumentTypeWarning';
 import DebtorNameWarning from './sections/DebtorNameWarning';
@@ -86,6 +87,8 @@ import { findCourtDefaults } from '../../shared/lib/courts';
 interface DocumentAnalysisProps {
   documentData: DocumentData;
   extractedData?: ExtractedData;
+  /** Номер фоновой проверки полей из ответа анализа. */
+  llmCheckJobId?: string;
   /** Режим формы: 'bankruptcy' — полный функционал (по умолчанию); 'mortgage' —
    *  без блоков управляющий/акты/залог/статус/взыскание, с созаёмщиком/поручителем/
    *  предметом ипотеки. */
@@ -132,6 +135,7 @@ const documentTypeLabel = (documentType: string | undefined, isSelfBankruptcy: b
 const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   documentData,
   extractedData: propExtractedData,
+  llmCheckJobId,
   mode = 'bankruptcy',
   onAnalysisComplete,
   onBack,
@@ -694,6 +698,14 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       setIsAnalyzing(false);
     }
   }, [documentData, propExtractedData, isMortgage]);
+
+  // Фоновая проверка полей: задачу поставил бэкенд при анализе, здесь мы её
+  // только дочитываем. Пометки идут в панель внимания, подтверждения — в доверие.
+  const llmChecks = useLlmChecks(llmCheckJobId, analysisResult?.fieldQuality);
+  const issuesWithChecks = useMemo(
+    () => [...(analysisResult?.fieldIssues || []), ...llmChecks.issues],
+    [analysisResult?.fieldIssues, llmChecks.issues],
+  );
 
   // Плоская карта «ключ поля формы → текущее значение» для теневой LLM-проверки.
   // Формат ключей массивов (`debtors[0].inn`) — тот же, что у fieldQuality:
@@ -1335,7 +1347,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
               {/* Адресный список подозрительных полей от контракта (backend
                   field_contract): что вычищено и что стоит сверить. Стоит ПЕРВЫМ —
                   это то, что юрист смотрит раньше остальной формы. */}
-              <FieldIssuesPanel issues={analysisResult?.fieldIssues} />
+              <FieldIssuesPanel issues={issuesWithChecks} />
 
               <LlmHintsProvider
                 rawText={analysisResult?.rawText}
@@ -1391,7 +1403,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 onUpdate={updateDebtor}
                 onAdd={addDebtor}
                 onRemove={removeDebtor}
-                fieldQuality={analysisResult?.fieldQuality}
+                fieldQuality={llmChecks.quality}
                 mode={mode}
                 notice={debtorsNotice}
                 dismissNotice={() => setDebtorsNotice(null)}
@@ -1407,7 +1419,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 onFieldChange={handleFieldChange}
                 onCreditorChange={handleCreditorChange}
                 banks={banks}
-                fieldQuality={analysisResult?.fieldQuality}
+                fieldQuality={llmChecks.quality}
                 mode={mode}
               />
                 </Grid>
@@ -1440,7 +1452,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                           по кредиторам в его акт не попадают. */}
                       {!isSelf && (
                       <Box sx={{ mt: 3 }}>
-                        <FinancesSection editedFields={editedFields} onFieldChange={handleFieldChange} financeBreakdown={analysisResult?.financeBreakdown} fieldQuality={analysisResult?.fieldQuality} />
+                        <FinancesSection editedFields={editedFields} onFieldChange={handleFieldChange} financeBreakdown={analysisResult?.financeBreakdown} fieldQuality={llmChecks.quality} />
                       </Box>
                       )}
                     </Grid>

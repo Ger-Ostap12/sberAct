@@ -61,8 +61,9 @@ def test_прогон_отдаёт_номер_выбранного_кандид�
                         lambda f, a, c: {"index": 2, "logprob": -0.01})
     итог = []
     checks.run_checks([ЗАДАЧА], итог.append)
-    assert итог == [{"field": "principalDebt", "index": 2,
-                     "value": "200", "logprob": -0.01}]
+    один = итог[0]
+    assert (один["field"], один["index"], один["value"]) == ("principalDebt", 2, "200")
+    assert один["logprob"] == -0.01
 
 
 def test_ноль_это_ни_один_а_не_значение(monkeypatch):
@@ -77,8 +78,9 @@ def test_молчание_слоя_тоже_результат(monkeypatch):
     monkeypatch.setattr(checks.client, "choose", lambda f, a, c: None)
     итог = []
     checks.run_checks([ЗАДАЧА], итог.append)
-    assert итог == [{"field": "principalDebt", "index": None,
-                     "value": None, "logprob": None}]
+    один = итог[0]
+    assert (один["index"], один["value"], один["logprob"]) == (None, None, None)
+    assert один["verdict"] == "silent" and один["issue"] is None
 
 
 def test_отмена_останавливает_на_следующей_проверке(monkeypatch):

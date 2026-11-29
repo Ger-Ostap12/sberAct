@@ -140,8 +140,9 @@ export interface FieldQuality {
   level: 'low' | 'medium' | 'high';
   reasons: string[];
   /** Откуда значение, если слой это знает: 'registry' — справочник,
-   *  'document' — текст заявления. */
-  source?: 'registry' | 'document';
+   *  'document' — текст заявления, 'party-block' — запись своей стороны,
+   *  'llm-check' — подтверждено фоновой проверкой модели. */
+  source?: 'registry' | 'document' | 'party-block' | 'llm-check';
   /** Для 'low': вычищено ли поле. */
   cleared?: boolean;
 }
@@ -311,6 +312,8 @@ export interface AnalysisResult {
   data?: ExtractedData;
   error?: string;
   suggestions?: string[];
+  /** Номер фоновой LLM-проверки: её ставит бэкенд, форма её не ждёт. */
+  llmCheckJobId?: string;
 }
 
 export interface GenerationRequest {

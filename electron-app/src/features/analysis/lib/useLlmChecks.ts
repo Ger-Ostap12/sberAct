@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LlmCheckResult, llmChecksCancel, llmChecksStatus } from '../../../services/electronApi';
+import { FieldIssue, FieldQuality } from '../../../types';
+
+/**
+ * Фоновая проверка полей выбором кандидата. Задачу ставит бэкенд при анализе,
+ * форма её не ждёт и только дочитывает результаты по мере готовности.
+ *
+ * Слой НИЧЕГО не подставляет: совпало — доверие выше, другой кандидат —
+ * пометка с двумя значениями, ноль — «сомнительно». Значение разбора остаётся
+ * на месте в любом случае.
+ *
+ * Хук, а не контекст (в отличие от подсказок): оба места потребления —
+ * панель внимания и карта доверия — лежат на верхнем уровне формы.
+ */
+
+const POLL_INTERVAL_MS = 2000;
+/** Опрос переживает несколько неудачных тиков: сайдкар мог ещё подниматься. */
+const MAX_POLL_FAILURES = 3;
+
+export interface LlmChecks {
+  /** true — проверка идёт, поля ещё могут получить пометку. */
+  running: boolean;
+  checksDone: number;
+  checksTotal: number;
+  /** Пометки «другое значение» и «сомнительно» для панели внимания. */
+  issues: FieldIssue[];
+  /** Доверие с учётом проверки: подтверждение поднимает medium до high. */
+  quality?: Record<string, FieldQuality>;
+  /** Исход по полю или undefined, если его ещё не проверяли. */
+  resultFor: (field: string) => LlmCheckResult | undefined;
+}
+
+export function useLlmChecks(
+  jobId?: string,
+  base?: Record<string, FieldQuality>,
+): LlmChecks {
+  const [results, setResults] = useState<LlmCheckResult[]>([]);
+  const [checksDone, setChecksDone] = useState(0);
+  const [checksTotal, setChecksTotal] = useState(0);
+  const [running, setRunning] = useState(false);
+  const failures = useRef(0);
+
+  useEffect(() => {
+    if (!jobId) return undefined;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+
+    setRunning(true);
+    setResults([]);
+    failures.current = 0;
+    timer = setInterval(async () => {
+      try {
+        const status = await llmChecksStatus(jobId);
+        failures.current = 0;
+        setResults(status.results || []);
+        setChecksDone(status.checksDone || 0);
+        setChecksTotal(status.checksTotal || 0);
+        if (status.status !== 'running' && status.status !== 'queued') {
+          stop();
+          setRunning(false);
+        }
+      } catch {
+        failures.current += 1;
+        if (failures.current >= MAX_POLL_FAILURES) {
+          stop();
+          setRunning(false);
+        }
+      }
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      stop();
+      setRunning(false);
+      // Брошенная задача держит железо: юрист уже ушёл к другому документу.
+      llmChecksCancel(jobId);
+    };
+  }, [jobId]);
+
+  return useMemo<LlmChecks>(() => {
+    const byField = new Map(results.map((r) => [r.field, r]));
+    const quality: Record<string, FieldQuality> | undefined = base ? { ...base } : undefined;
+    const merged: Record<string, FieldQuality> = quality || {};
+    results.forEach((r) => {
+      if (!r.quality) return;
+      const current = merged[r.field];
+      // Претензия контракта остаётся претензией: согласие модели не отменяет
+      // провалившуюся контрольную сумму, поэтому low не поднимаем.
+      if (current?.level === 'low') return;
+      merged[r.field] = {
+        level: 'high',
+        reasons: [...(current?.reasons || []), ...r.quality.reasons],
+        source: r.quality.source,
+      };
+    });
+    return {
+      running,
+      checksDone,
+      checksTotal,
+      issues: results.map((r) => r.issue).filter((i): i is FieldIssue => !!i),
+      quality: base || results.length ? merged : undefined,
+      resultFor: (field: string) => byField.get(field),
+    };
+  }, [results, running, checksDone, checksTotal, base]);
+}

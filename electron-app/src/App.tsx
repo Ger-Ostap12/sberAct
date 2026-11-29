@@ -67,6 +67,8 @@ function App() {
   const [analysisMode, setAnalysisMode] = useState<'bankruptcy' | 'mortgage'>('bankruptcy');
   const [documentData, setDocumentData] = useState<DocumentData | null>(null);
   const [extractedData, setExtractedData] = useState<ExtractedData | null>(null);
+  // Номер фоновой LLM-проверки: её ставит бэкенд при анализе, форма не ждёт.
+  const [llmCheckJobId, setLlmCheckJobId] = useState<string | undefined>(undefined);
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateType | null>(null);
   const [generatedDocument, setGeneratedDocument] = useState<string | null>(null);
   /** PDF, ожидающий OCR-конвертации (шаг convert). */
@@ -86,6 +88,7 @@ function App() {
     if (analysisResult?.data) {
       setExtractedData(analysisResult.data);
     }
+    setLlmCheckJobId(analysisResult?.llmCheckJobId);
     // После анализа показываем меню выбора категории (до формы полей).
     setCurrentStep('category');
   };
@@ -181,6 +184,7 @@ function App() {
           <DocumentAnalysis
             documentData={documentData!}
             extractedData={extractedData || undefined}
+            llmCheckJobId={llmCheckJobId}
             mode={analysisMode}
             onAnalysisComplete={handleAnalysisComplete}
             onBack={() => setCurrentStep('category')}

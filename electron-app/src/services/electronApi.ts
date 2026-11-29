@@ -1,6 +1,6 @@
 import { guarded } from '../shared/lib/diagnostics';
 import type { DiagnosticEvent } from '../shared/lib/diagnostics';
-import { AnalysisResult, ExtractedData } from '../types';
+import { AnalysisResult, ExtractedData, FieldIssue } from '../types';
 import { Bank } from '../shared/constants/banks';
 import { GuardianshipOffice } from '../shared/constants/guardianship';
 import { webApi } from './webApi';
@@ -85,6 +85,35 @@ export interface LlmHint {
    * альтернативу, а говорит, что значение не похоже на своё поле.
    */
   reason?: string;
+}
+
+/** Результат одной проверки поля выбором кандидата. Значение разбора не
+ *  перезаписывается: слой отдаёт только исход и готовую пометку. */
+export interface LlmCheckResult {
+  field: string;
+  /** Номер выбранного кандидата, 0 — «ни один», null — слой промолчал. */
+  index: number | null;
+  /** Значение, которое выбрала модель. */
+  value: string | null;
+  /** Что стоит в поле по разбору. */
+  parsed: string;
+  verdict: 'confirmed' | 'different' | 'doubtful' | 'silent';
+  logprob: number | null;
+  /** Готовая пометка для формы — у 'different' и 'doubtful'. */
+  issue: FieldIssue | null;
+  /** Готовая запись доверия — только у 'confirmed'. */
+  quality: { field: string; level: 'high'; reasons: string[]; source: 'llm-check' } | null;
+}
+
+/** Состояние задачи фоновой проверки полей (GET /llm/checks/{job_id}). */
+export interface LlmChecksStatus {
+  job_id: string;
+  status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
+  checksDone: number;
+  checksTotal: number;
+  /** Растёт по одной проверке, а не приходит целиком в конце. */
+  results: LlmCheckResult[];
+  error?: string | null;
 }
 
 /** Состояние задачи LLM-проверки (GET /llm/hints/{job_id}). */
@@ -316,6 +345,10 @@ export interface ElectronAPI {
   llmHintsStatus?: (jobId: string) => Promise<LlmHintsStatus>;
   /** Отменить задачу — она занимает почти все ядра, бросать её нельзя. */
   llmHintsCancel?: (jobId: string) => Promise<void>;
+  /** Состояние фоновой проверки полей; `results` растёт по одной проверке. */
+  llmChecksStatus?: (jobId: string) => Promise<LlmChecksStatus>;
+  /** Отменить проверку: юрист ушёл к другому документу. */
+  llmChecksCancel?: (jobId: string) => Promise<void>;
 
   /** Проверить оба канала обновления (app+backend и converter). */
   updateCheck?: (chosenPath?: string) => Promise<UpdateCheckResult>;
@@ -514,6 +547,11 @@ export const llmHintsStatus = (jobId: string): Promise<LlmHintsStatus> =>
   webApi.llmHintsStatus!(jobId);
 
 export const llmHintsCancel = (jobId: string): Promise<void> => webApi.llmHintsCancel!(jobId);
+
+export const llmChecksStatus = (jobId: string): Promise<LlmChecksStatus> =>
+  webApi.llmChecksStatus!(jobId);
+
+export const llmChecksCancel = (jobId: string): Promise<void> => webApi.llmChecksCancel!(jobId);
 
 /** Версия приложения (десктоп — из main-процесса; браузер — REACT_APP_VERSION). */
 export const getAppVersion = (): Promise<string> => guarded('Не удалось выполнить действие.', () => getApi().getAppVersion());

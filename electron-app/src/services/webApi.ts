@@ -12,6 +12,7 @@ import {
   ConverterProcessStatus,
   DocxTextResult,
   LlmHintsStatus,
+  LlmChecksStatus,
 } from './electronApi';
 import { backendError } from '../shared/lib/convertErrors';
 
@@ -432,6 +433,19 @@ export const webApi: ElectronAPI = {
   llmHintsStatus: async (jobId: string): Promise<LlmHintsStatus> => {
     const res = await fetchBackend(`/llm/hints/${encodeURIComponent(jobId)}`);
     return (await res.json()) as LlmHintsStatus;
+  },
+
+  llmChecksStatus: async (jobId: string): Promise<LlmChecksStatus> => {
+    const res = await fetchBackend(`/llm/checks/${encodeURIComponent(jobId)}`);
+    return (await res.json()) as LlmChecksStatus;
+  },
+
+  llmChecksCancel: async (jobId: string): Promise<void> => {
+    try {
+      await fetchBackend(`/llm/checks/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
+    } catch {
+      /* отмена «лучшее усилие»: сторож простоя всё равно выгрузит сайдкар */
+    }
   },
 
   llmHintsCancel: async (jobId: string): Promise<void> => {
