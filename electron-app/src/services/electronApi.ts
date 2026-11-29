@@ -115,6 +115,8 @@ export interface LlmChecksStatus {
   checksTotal: number;
   /** Растёт по одной проверке, а не приходит целиком в конце. */
   results: LlmCheckResult[];
+  /** Причина досрочной остановки: бюджет времени или слабая машина. */
+  stopped?: string | null;
   error?: string | null;
 }
 

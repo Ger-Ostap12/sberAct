@@ -3,10 +3,13 @@
 Задача — поле, фрагмент, вопрос и список кандидатов. Откуда они берутся,
 решает карточка правил поля; здесь только прогон.
 """
+import time
+
 import value_readers
 import value_scanners
 
 from . import autofill, cards, client, field_queue, verdict
+from . import budget as budget_module
 
 _READERS = {"money": value_readers.read_money}
 
@@ -103,13 +106,26 @@ def build_tasks(result: dict) -> list:
     return field_queue.order_tasks(collect_tasks(result), result)
 
 
-def run_checks(tasks, on_result, should_cancel=None, fields=None) -> None:
+def run_checks(tasks, on_result, should_cancel=None, fields=None, budget=None):
     """Каждая проверка отдаётся вызывающему сразу, а не пачкой в конце: юрист
-    читает форму сверху вниз и ждать весь прогон не должен."""
+    читает форму сверху вниз и ждать весь прогон не должен.
+
+    Возвращает причину досрочной остановки или None, если прогон дошёл до
+    конца. Бюджет считается по факту: слабую машину видно по времени вызова,
+    а не по её описанию.
+    """
+    budget = budget_module.Budget() if budget is None else budget
     for task in tasks or []:
         if should_cancel is not None and should_cancel():
-            return
-        on_result(_one_check(task, fields))
+            return None
+        reason = budget.stop_reason()
+        if reason:
+            return reason
+        started = time.monotonic()
+        один = _one_check(task, fields)
+        budget.note(time.monotonic() - started)
+        on_result(один)
+    return budget.stop_reason() if budget.spent >= budget.seconds else None
 
 
 def _one_check(task: dict, fields=None) -> dict:

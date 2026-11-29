@@ -11,6 +11,7 @@ _THIS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(_THIS, "..", "app")))
 
 import llm_api  # noqa: E402
+from llm import budget as llm_budget  # noqa: E402
 from llm import checks  # noqa: E402
 from llm import server as llm_server  # noqa: E402
 
@@ -26,10 +27,14 @@ def чистый_слой(monkeypatch):
     monkeypatch.setattr(llm_server, "available", lambda: True)
     monkeypatch.setattr(llm_server, "healthy", lambda *a, **k: True)
     llm_api._CHECKS.clear()
+    # Отключение слоя живёт до перезапуска процесса: без сброса медленные
+    # проверки одного теста глушат прогон во всех следующих файлах.
+    llm_budget.reset()
     yield
     for job in llm_api._CHECKS.values():
         job["cancel"] = True
     llm_api._CHECKS.clear()
+    llm_budget.reset()
 
 
 def разобрать(text, llm=True):
@@ -245,3 +250,28 @@ def test_без_задач_сервер_не_поднимаем(monkeypatch):
 
     monkeypatch.setattr(llm_server, "start", нельзя)
     assert дождаться(поставить())["status"] == "done"
+
+
+def test_отключённый_слой_задач_не_ставит(monkeypatch):
+    """Машина уже показала, что не справляется: новых задач не создаём."""
+    monkeypatch.setattr(checks, "build_tasks", lambda result: [ЗАДАЧА])
+    llm_budget.disable("на этой машине слой отключён")
+    try:
+        ответ = разобрать("Заявление о включении в реестр.")
+        assert "llmCheckJobId" not in ответ
+        assert llm_api.start_checks({"rawText": "текст"}) is None
+    finally:
+        llm_budget.reset()
+
+
+def test_причина_остановки_видна_в_состоянии(monkeypatch):
+    monkeypatch.setattr(checks, "build_tasks", lambda result: [ЗАДАЧА] * 3)
+    monkeypatch.setattr(checks.client, "choose",
+                        lambda f, a, c: {"index": 1, "logprob": -0.01})
+    часы = {"t": 0.0}
+    monkeypatch.setattr(checks.time, "monotonic",
+                        lambda: часы.update(t=часы["t"] + 40) or часы["t"])
+    итог = дождаться(поставить())
+    assert итог["status"] == "done"
+    assert итог["stopped"]
+    assert итог["checksDone"] < 3

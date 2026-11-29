@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from llm import budget as llm_budget
 from llm import checks as llm_checks
 from llm import hints as llm_hints
 from llm import server as llm_server
@@ -170,7 +171,10 @@ async def warmup():
 async def warmup_status():
     with _JOBS_LOCK:
         return {"state": _WARMUP["state"], "detail": _WARMUP["detail"],
-                "server": llm_server.status()}
+                "server": llm_server.status(),
+                # Слой мог отключиться сам на медленной машине: без этого поля
+                # отключение остаётся невидимым до перезапуска бэкенда.
+                "checksDisabled": llm_budget.disabled()}
 
 
 @router.post("/hints")
@@ -270,12 +274,13 @@ def _run_check_job(job_id: str, result: dict) -> None:
                         job["status"] = "error"
                         job["error"] = info.get("reason") or "сервер не поднялся"
                 return
-        llm_checks.run_checks(tasks, on_result, should_cancel,
-                              fields=(result or {}).get("fields"))
+        stopped = llm_checks.run_checks(tasks, on_result, should_cancel,
+                                        fields=(result or {}).get("fields"))
         with _JOBS_LOCK:
             job = _CHECKS.get(job_id)
             if job is not None:
                 job["status"] = "cancelled" if job.get("cancel") else "done"
+                job["stopped"] = stopped
     except Exception as exc:  # noqa: BLE001
         logger.exception("llm-checks: задача %s упала", job_id)
         with _JOBS_LOCK:
@@ -298,11 +303,15 @@ def start_checks(result: dict, enabled: bool = True):
         return None
     if not llm_server.available():
         return None
+    if llm_budget.disabled():
+        # Машина уже показала, что не справляется: новые задачи не ставим.
+        return None
     job_id = uuid.uuid4().hex
     with _JOBS_LOCK:
         _CHECKS[job_id] = {
             "job_id": job_id, "status": "queued", "results": [],
             "checks_done": 0, "checks_total": 0, "cancel": False, "error": None,
+            "stopped": None,
         }
     _prune_checks()
     _EXECUTOR.submit(_run_check_job, job_id, result)
@@ -331,6 +340,8 @@ async def checks_status(job_id: str):
             "checksDone": job.get("checks_done", 0),
             "checksTotal": job.get("checks_total", 0),
             "results": list(job["results"]),
+            # Причина досрочной остановки: бюджет времени или слабая машина.
+            "stopped": job.get("stopped"),
             "error": job.get("error"),
         }
 
