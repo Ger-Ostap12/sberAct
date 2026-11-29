@@ -29,6 +29,8 @@ export interface LlmChecks {
   quality?: Record<string, FieldQuality>;
   /** Исход по полю или undefined, если его ещё не проверяли. */
   resultFor: (field: string) => LlmCheckResult | undefined;
+  /** Значения для пустых полей, прошедшие все пять условий. */
+  fills: { field: string; value: string; reason: string }[];
 }
 
 export function useLlmChecks(
@@ -103,6 +105,9 @@ export function useLlmChecks(
       issues: results.map((r) => r.issue).filter((i): i is FieldIssue => !!i),
       quality: base || results.length ? merged : undefined,
       resultFor: (field: string) => byField.get(field),
+      fills: results
+        .map((r) => r.fill)
+        .filter((f): f is { field: string; value: string; reason: string } => !!f),
     };
   }, [results, running, checksDone, checksTotal, base]);
 }

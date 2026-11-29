@@ -259,7 +259,8 @@ def _run_check_job(job_id: str, result: dict) -> None:
             if job is not None:
                 job["status"] = "running"
                 job["checks_total"] = len(tasks)
-        llm_checks.run_checks(tasks, on_result, should_cancel)
+        llm_checks.run_checks(tasks, on_result, should_cancel,
+                              fields=(result or {}).get("fields"))
         with _JOBS_LOCK:
             job = _CHECKS.get(job_id)
             if job is not None:

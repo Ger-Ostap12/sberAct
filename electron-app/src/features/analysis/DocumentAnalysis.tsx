@@ -752,6 +752,23 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     return out;
   }, [editedFields, analysisResult]);
 
+  // Подстановка в ПУСТОЕ поле: бэкенд отдаёт её только при всех пяти условиях
+  // сразу (единственный кандидат, сошедшаяся арифметика, выбор модели, значение
+  // не занято). Если юрист уже что-то ввёл сам, его ввод не трогаем.
+  useEffect(() => {
+    if (!llmChecks.fills.length) return;
+    setEditedFields((prev) => {
+      const next = { ...prev };
+      let изменилось = false;
+      llmChecks.fills.forEach(({ field, value }) => {
+        if (!value || (next[field] || '').trim()) return;
+        next[field] = value;
+        изменилось = true;
+      });
+      return изменилось ? next : prev;
+    });
+  }, [llmChecks.fills]);
+
   const handleFieldChange = (fieldName: string, value: string) => {
     setEditedFields(prev => ({
       ...prev,

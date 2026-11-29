@@ -97,12 +97,14 @@ export interface LlmCheckResult {
   value: string | null;
   /** Что стоит в поле по разбору. */
   parsed: string;
-  verdict: 'confirmed' | 'different' | 'doubtful' | 'silent';
+  verdict: 'confirmed' | 'different' | 'doubtful' | 'silent' | 'filled';
   logprob: number | null;
   /** Готовая пометка для формы — у 'different' и 'doubtful'. */
   issue: FieldIssue | null;
-  /** Готовая запись доверия — только у 'confirmed'. */
+  /** Готовая запись доверия — у 'confirmed' и 'filled'. */
   quality: { field: string; level: 'high'; reasons: string[]; source: 'llm-check' } | null;
+  /** Значение для ПУСТОГО поля — только когда сошлись все пять условий 7.6. */
+  fill: { field: string; value: string; reason: string } | null;
 }
 
 /** Состояние задачи фоновой проверки полей (GET /llm/checks/{job_id}). */

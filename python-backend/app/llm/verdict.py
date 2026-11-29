@@ -7,8 +7,10 @@ CONFIRMED = "confirmed"
 DIFFERENT = "different"
 DOUBTFUL = "doubtful"
 SILENT = "silent"
+FILLED = "filled"
 
 CONFIRMED_REASON = "значение подтверждено независимой проверкой"
+FILL_REASON = "пустое поле заполнено проверкой: сумма сошлась с итогом"
 DIFFERENT_REASON = "независимая проверка указала другое значение: {model}"
 DOUBTFUL_REASON = "независимая проверка не нашла это значение в документе"
 
@@ -35,8 +37,21 @@ def as_issue(field: str, outcome: str, parsed, model_value):
 
 
 def as_quality(field: str, outcome: str):
-    """Запись доверия или None. Высокое доверие даётся только совпадению."""
-    if outcome != CONFIRMED:
+    """Запись доверия или None. Высокое доверие — совпадению и подстановке:
+    и то и другое подтверждено независимо от паттерна."""
+    if outcome == CONFIRMED:
+        reason = CONFIRMED_REASON
+    elif outcome == FILLED:
+        reason = FILL_REASON
+    else:
         return None
-    return {"field": field, "level": "high", "reasons": [CONFIRMED_REASON],
+    return {"field": field, "level": "high", "reasons": [reason],
             "source": "llm-check"}
+
+
+def as_fill(field: str, outcome: str, value):
+    """Значение для пустого поля или None. Единственное место, где слой что-то
+    предлагает вписать, и только при всех пяти условиях сразу."""
+    if outcome != FILLED or value in (None, ""):
+        return None
+    return {"field": field, "value": value, "reason": FILL_REASON}

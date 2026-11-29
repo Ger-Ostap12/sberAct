@@ -6,7 +6,7 @@
 import value_readers
 import value_scanners
 
-from . import cards, client, field_queue, verdict
+from . import autofill, cards, client, field_queue, verdict
 
 _READERS = {"money": value_readers.read_money}
 
@@ -65,6 +65,22 @@ def task_for(card, value, text: str):
     return None
 
 
+def task_for_empty(card, text: str):
+    """Задача по пустому полю или None. Кандидат должен быть единственным:
+    выбор из двух для пустого поля — это гадание, а не проверка."""
+    if card.kind in cards.NEVER_FILLED_KINDS:
+        return None
+    for match in card.anchor.finditer(text or ""):
+        fragment = cards.fragment_at(text, match.start(), match.end())
+        candidates = _candidates(fragment, card.kind)
+        if len(candidates) != 1:
+            continue
+        return {"field": card.field, "fragment": fragment, "ask": card.ask,
+                "kind": card.kind, "parsed": None, "empty": True,
+                "candidates": [candidates[0][0]]}
+    return None
+
+
 def collect_tasks(result: dict) -> list:
     """Задачи только по карточкам: нет карточки — поле не отдаётся вовсе."""
     result = result or {}
@@ -72,7 +88,11 @@ def collect_tasks(result: dict) -> list:
     text = result.get("rawText") or ""
     tasks = []
     for card in cards.CARDS:
-        task = task_for(card, fields.get(card.field), text)
+        value = fields.get(card.field)
+        if value in (None, "", []):
+            task = task_for_empty(card, text)
+        else:
+            task = task_for(card, value, text)
         if task is not None:
             tasks.append(task)
     return tasks
@@ -83,28 +103,52 @@ def build_tasks(result: dict) -> list:
     return field_queue.order_tasks(collect_tasks(result), result)
 
 
-def run_checks(tasks, on_result, should_cancel=None) -> None:
+def run_checks(tasks, on_result, should_cancel=None, fields=None) -> None:
     """Каждая проверка отдаётся вызывающему сразу, а не пачкой в конце: юрист
     читает форму сверху вниз и ждать весь прогон не должен."""
     for task in tasks or []:
         if should_cancel is not None and should_cancel():
             return
-        on_result(_one_check(task))
+        on_result(_one_check(task, fields))
 
 
-def _one_check(task: dict) -> dict:
+def _one_check(task: dict, fields=None) -> dict:
     """Одна проверка с исходом. Значение разбора не перезаписывается."""
     field = task.get("field")
+    kind = task.get("kind")
     parsed_text = task.get("parsed")
     candidates = task.get("candidates") or []
     answer = client.choose(task.get("fragment") or "", task.get("ask") or "", candidates)
     index = None if answer is None else answer["index"]
     chosen = candidates[index - 1] if index else None
-    read = _READERS.get(task.get("kind"))
-    agrees = bool(read and chosen is not None and read(chosen) == read(parsed_text))
-    outcome = verdict.decide(index, agrees)
+    read = _READERS.get(kind)
+    if task.get("empty"):
+        outcome = _empty_outcome(fields or {}, field, kind, candidates, index, chosen)
+    else:
+        agrees = bool(read and chosen is not None and read(chosen) == read(parsed_text))
+        outcome = verdict.decide(index, agrees)
     return {"field": field, "index": index, "value": chosen,
             "parsed": parsed_text, "verdict": outcome,
             "logprob": None if answer is None else answer["logprob"],
             "issue": verdict.as_issue(field, outcome, parsed_text, chosen),
-            "quality": verdict.as_quality(field, outcome)}
+            "quality": verdict.as_quality(field, outcome),
+            "fill": verdict.as_fill(field, outcome, _fill_value(kind, chosen))}
+
+
+def _fill_value(kind, chosen):
+    """Значение для подстановки в поле: денежный вид, а не запись документа."""
+    return autofill.money_text(chosen) if kind == "money" else chosen
+
+
+def _empty_outcome(fields: dict, field, kind, candidates: list, index, chosen) -> str:
+    """Исход для пустого поля: либо подстановка по пяти условиям, либо тишина.
+
+    Пометка пустому полю не нужна: оно и так пустое, и юрист это видит.
+    """
+    if chosen is None:
+        return verdict.SILENT
+    verified = autofill.arithmetic_confirms(fields, field, chosen)
+    taken = autofill.value_taken(fields, field, chosen)
+    if autofill.may_fill(kind, candidates, index, verified, taken):
+        return verdict.FILLED
+    return verdict.SILENT
