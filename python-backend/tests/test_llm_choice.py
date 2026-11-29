@@ -128,3 +128,20 @@ def test_без_кандидатов_сервер_не_зовём(monkeypatch):
 
     monkeypatch.setattr(client, "_post", нельзя)
     assert client.choose("ф", "в", []) is None
+
+
+def test_ответ_одним_токеном_пока_номера_однозначные():
+    """Замер 7.7: один токен вместо трёх — 520 мс против 658 мс."""
+    assert client.predict_tokens(1) == 1
+    assert client.predict_tokens(9) == 1
+    assert client.predict_tokens(10) == 3
+
+
+def test_число_токенов_уходит_на_сервер_по_числу_кандидатов(monkeypatch):
+    сервер = ФальшивыйСервер("2")
+    monkeypatch.setattr(client, "_post", сервер)
+    client.choose("ф", "в", ["а", "б"])
+    assert dict(сервер.calls)["/completion"]["n_predict"] == 1
+    сервер.calls.clear()
+    client.choose("ф", "в", ["%d" % i for i in range(12)])
+    assert dict(сервер.calls)["/completion"]["n_predict"] == 3

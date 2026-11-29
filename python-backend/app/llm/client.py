@@ -45,6 +45,12 @@ def _answer_logprob(probs: list) -> float:
     return sum(float(p.get("logprob") or 0.0) for p in probs if p.get("token"))
 
 
+def predict_tokens(count: int) -> int:
+    """Сколько токенов ждать от ответа. Один номер — один токен: замер 7.7 дал
+    520 мс против 658 мс. Двузначному номеру одного токена может не хватить."""
+    return 1 if count <= 9 else 3
+
+
 def choose(fragment: str, ask: str, candidates: list):
     """Номер кандидата или 0 («ни один»). Формат зажат грамматикой.
 
@@ -63,7 +69,8 @@ def choose(fragment: str, ask: str, candidates: list):
             {"role": "system", "content": choice.SYSTEM},
             {"role": "user", "content": question}]}, CHOICE_TIMEOUT_SEC)
         out = _post("/completion", {
-            "prompt": templated["prompt"], "temperature": 0.0, "n_predict": 3,
+            "prompt": templated["prompt"], "temperature": 0.0,
+            "n_predict": predict_tokens(len(candidates)),
             "grammar": grammar, "n_probs": 5}, CHOICE_TIMEOUT_SEC)
     except Exception as exc:  # noqa: BLE001
         logger.warning("LLM: выбор кандидата не удался: %s", exc)

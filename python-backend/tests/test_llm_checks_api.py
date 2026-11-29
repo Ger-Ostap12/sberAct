@@ -22,8 +22,9 @@ main = pytest.importorskip("main")
 
 @pytest.fixture(autouse=True)
 def чистый_слой(monkeypatch):
-    """Модель на машине тестов не нужна: слой доступен, выбор подменён."""
+    """Модель на машине тестов не нужна: слой доступен и уже прогрет."""
     monkeypatch.setattr(llm_server, "available", lambda: True)
+    monkeypatch.setattr(llm_server, "healthy", lambda *a, **k: True)
     llm_api._CHECKS.clear()
     yield
     for job in llm_api._CHECKS.values():
@@ -209,3 +210,38 @@ def test_старые_завершённые_задачи_вычищаются(m
     for _ in range(llm_api._MAX_JOBS + 4):
         дождаться(llm_api.start_checks({"rawText": "текст"}))
     assert len(llm_api._CHECKS) <= llm_api._MAX_JOBS + 1
+
+
+def test_непрогретый_сервер_поднимается_до_прогона(monkeypatch):
+    """Первый документ после запуска иначе терял все проверки молча."""
+    monkeypatch.setattr(checks, "build_tasks", lambda result: [ЗАДАЧА])
+    monkeypatch.setattr(checks.client, "choose",
+                        lambda f, a, c: {"index": 1, "logprob": -0.01})
+    monkeypatch.setattr(llm_server, "healthy", lambda *a, **k: False)
+    поднимали = []
+    monkeypatch.setattr(llm_server, "start", lambda *a, **k: (поднимали.append(1),
+                                                              {"ok": True})[1])
+    итог = дождаться(поставить())
+    assert поднимали and итог["status"] == "done"
+    assert итог["checksDone"] == 1
+
+
+def test_сервер_не_поднялся_задача_с_ошибкой(monkeypatch):
+    monkeypatch.setattr(checks, "build_tasks", lambda result: [ЗАДАЧА])
+    monkeypatch.setattr(llm_server, "healthy", lambda *a, **k: False)
+    monkeypatch.setattr(llm_server, "start",
+                        lambda *a, **k: {"ok": False, "reason": "нет модели"})
+    итог = дождаться(поставить())
+    assert итог["status"] == "error" and итог["error"] == "нет модели"
+
+
+def test_без_задач_сервер_не_поднимаем(monkeypatch):
+    """Пустой список задач не повод тащить с диска гигабайты весов."""
+    monkeypatch.setattr(checks, "build_tasks", lambda result: [])
+    monkeypatch.setattr(llm_server, "healthy", lambda *a, **k: False)
+
+    def нельзя(*a, **k):
+        raise AssertionError("подъёма быть не должно")
+
+    monkeypatch.setattr(llm_server, "start", нельзя)
+    assert дождаться(поставить())["status"] == "done"

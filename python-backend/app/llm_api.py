@@ -259,6 +259,17 @@ def _run_check_job(job_id: str, result: dict) -> None:
             if job is not None:
                 job["status"] = "running"
                 job["checks_total"] = len(tasks)
+        if tasks and not llm_server.healthy():
+            # Без этого первый документ после запуска терял ВСЕ проверки молча:
+            # запросы уходили на незапущенный сервер (замер 7.7).
+            info = llm_server.start()
+            if not info.get("ok"):
+                with _JOBS_LOCK:
+                    job = _CHECKS.get(job_id)
+                    if job is not None:
+                        job["status"] = "error"
+                        job["error"] = info.get("reason") or "сервер не поднялся"
+                return
         llm_checks.run_checks(tasks, on_result, should_cancel,
                               fields=(result or {}).get("fields"))
         with _JOBS_LOCK:
