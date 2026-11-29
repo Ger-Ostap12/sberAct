@@ -91,6 +91,9 @@ def collect_tasks(result: dict) -> list:
     text = result.get("rawText") or ""
     tasks = []
     for card in cards.CARDS:
+        if not card.enabled:
+            # Поле без замера модели не отдаётся: включение решает 7.9.
+            continue
         value = fields.get(card.field)
         if value in (None, "", []):
             task = task_for_empty(card, text)

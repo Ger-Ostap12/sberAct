@@ -159,3 +159,26 @@ def test_разворот_не_меняет_набор_кандидатов():
 def test_карточка_есть_на_каждое_объявленное_поле():
     assert set(cards.CARDS_BY_FIELD) == {
         "principalDebt", "interest", "forfeit", "penalties", "totalDebt", "stateDuty"}
+
+
+def test_выключенное_поле_модели_не_отдаётся():
+    """Штрафы без замера: в ожиданиях подписи «Штраф» нет ни разу."""
+    assert cards.CARDS_BY_FIELD["penalties"].enabled is False
+    текст = ("Задолженность включает штраф в размере 500,00 руб. и неустойку "
+             "2 743,00 руб. по условиям кредитного договора с заёмщиком.")
+    задачи = checks.collect_tasks({"fields": {"penalties": "500,00"}, "rawText": текст})
+    assert [t["field"] for t in задачи] == []
+
+
+def test_выключенное_поле_всё_равно_можно_замерить():
+    """Инструмент замера работает мимо гейта — иначе поле не включить никогда."""
+    текст = "Задолженность включает штраф в размере 500,00 руб. по договору займа."
+    task = checks.task_for(cards.CARDS_BY_FIELD["penalties"], "500,00", текст)
+    assert task is not None and task["field"] == "penalties"
+
+
+def test_включены_ровно_замеренные_поля():
+    """Замер 7.9 на 79 документах с правдой из ожиданий: ноль неверных
+    подтверждений по этим пяти полям."""
+    включены = {c.field for c in cards.CARDS if c.enabled}
+    assert включены == {"principalDebt", "interest", "forfeit", "totalDebt", "stateDuty"}
