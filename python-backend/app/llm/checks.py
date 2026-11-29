@@ -3,12 +3,17 @@
 Задача — поле, фрагмент, вопрос и список кандидатов. Откуда они берутся,
 решает карточка правил поля; здесь только прогон.
 """
-from . import client
+from . import client, field_queue
+
+
+def collect_tasks(result: dict) -> list:
+    """Задачи проверки по карточкам правил полей. Карточек пока нет."""
+    return []
 
 
 def build_tasks(result: dict) -> list:
-    """Задачи проверки по карточкам правил полей. Карточек пока нет."""
-    return []
+    """Задачи в порядке очереди: помеченные, резолютивные, многокандидатные, medium."""
+    return field_queue.order_tasks(collect_tasks(result), result)
 
 
 def run_checks(tasks, on_result, should_cancel=None) -> None:
