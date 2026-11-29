@@ -53,11 +53,23 @@ describe('getElectronAPI', () => {
 });
 
 describe('обёртки делегируют в electronAPI', () => {
-  it('analyzeDocument проксирует вход', async () => {
+  it('analyzeDocument проксирует вход и флаг LLM-проверки', async () => {
     const api = makeApi();
     (window as any).electronAPI = api;
     await analyzeDocument('C:/file.docx');
-    expect(api.analyzeDocument).toHaveBeenCalledWith('C:/file.docx');
+    expect(api.analyzeDocument).toHaveBeenCalledWith('C:/file.docx', true);
+  });
+
+  it('выключенная в настройках проверка не ставится', async () => {
+    const api = makeApi();
+    (window as any).electronAPI = api;
+    window.localStorage.setItem('sberact.llmHints.enabled', '0');
+    try {
+      await analyzeDocument('C:/file.docx');
+      expect(api.analyzeDocument).toHaveBeenCalledWith('C:/file.docx', false);
+    } finally {
+      window.localStorage.removeItem('sberact.llmHints.enabled');
+    }
   });
 
   it('generateDocument проксирует запрос и возвращает результат', async () => {

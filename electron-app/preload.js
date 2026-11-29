@@ -88,7 +88,7 @@ try {
   },
 
   // API для работы с документами
-  analyzeDocument: async (input) => {
+  analyzeDocument: async (input, llm) => {
     try {
       let blob;
       let fileName = 'document.docx';
@@ -117,6 +117,7 @@ try {
 
       const formData = new FormData();
       formData.append('document', blob, fileName);
+      formData.append('llm', llm === false ? 'false' : 'true');
 
       console.log('[preload] POST /analyze-document');
       const response = await fetchBackend('/analyze-document', {
@@ -260,11 +261,11 @@ try {
 
   // Convert-шаг: HTTP только на наш бэкенд (:8000) — прокси /convert/* сам
   // ходит на порт конвертера, рендер о нём не знает.
-  analyzeText: async (text, pageCount) => {
+  analyzeText: async (text, pageCount, llm) => {
     const response = await fetchBackend('/analyze-text', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, page_count: pageCount ?? null })
+      body: JSON.stringify({ text, page_count: pageCount ?? null, llm: llm !== false })
     });
     return await response.json();
   },

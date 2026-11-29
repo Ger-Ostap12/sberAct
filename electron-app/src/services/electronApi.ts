@@ -4,6 +4,7 @@ import { AnalysisResult, ExtractedData } from '../types';
 import { Bank } from '../shared/constants/banks';
 import { GuardianshipOffice } from '../shared/constants/guardianship';
 import { webApi } from './webApi';
+import { isLlmHintsEnabled } from '../features/settings/settingsStore';
 
 // ── Формы запросов/ответов backend (snake_case — как отдаёт Python/preload) ──
 
@@ -238,7 +239,8 @@ export interface ElectronAPI {
   selectFile: () => Promise<string | null>;
   saveFile: (defaultName: string) => Promise<string | null>;
   readFile: (filePath: string) => Uint8Array;
-  analyzeDocument: (input: File | string) => Promise<AnalysisResult>;
+  /** `llm` — ставить ли фоновую LLM-проверку; выключатель живёт в настройках. */
+  analyzeDocument: (input: File | string, llm?: boolean) => Promise<AnalysisResult>;
   generateDocument: (req: GenerateDocumentRequest) => Promise<GenerateDocumentResult>;
   getTemplates: () => Promise<unknown>;
   /** Единый реестр банков-кредиторов с бэкенда (GET /banks). */
@@ -252,7 +254,7 @@ export interface ElectronAPI {
 
   // ── Convert-шаг (PDF → OCR-конвертер → предпросмотр → анализ) ──
   /** Анализ уже извлечённого текста (правленого в предпросмотре) — POST /analyze-text. */
-  analyzeText: (text: string, pageCount?: number) => Promise<AnalysisResult>;
+  analyzeText: (text: string, pageCount?: number, llm?: boolean) => Promise<AnalysisResult>;
   /** Классификация PDF: скан или нативный. */
   convertAnalyze: (file: File) => Promise<ConvertClassifyResult>;
   converterWarmup: () => Promise<void>;
@@ -404,7 +406,7 @@ export const getApi = (): ElectronAPI =>
 // ── Тонкие обёртки: единый вход для компонентов (работают и в Electron, и в браузере) ──
 
 export const analyzeDocument = (input: File | string): Promise<AnalysisResult> =>
-  guarded('Не удалось проанализировать документ.', () => getApi().analyzeDocument(input));
+  guarded('Не удалось проанализировать документ.', () => getApi().analyzeDocument(input, isLlmHintsEnabled()));
 
 export const generateDocument = (
   req: GenerateDocumentRequest
@@ -430,7 +432,7 @@ export const getGuardianshipOffices = (): Promise<GuardianshipOffice[]> =>
 // ── Convert-шаг ──
 
 export const analyzeText = (text: string, pageCount?: number): Promise<AnalysisResult> =>
-  guarded('Не удалось проанализировать текст.', () => getApi().analyzeText(text, pageCount));
+  guarded('Не удалось проанализировать текст.', () => getApi().analyzeText(text, pageCount, isLlmHintsEnabled()));
 
 export const convertAnalyze = (file: File): Promise<ConvertClassifyResult> =>
   guarded('Не удалось проверить PDF.', () => getApi().convertAnalyze(file));

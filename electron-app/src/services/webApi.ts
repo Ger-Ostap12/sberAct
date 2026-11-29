@@ -167,12 +167,13 @@ export const webApi: ElectronAPI = {
   saveFile: async () => null,
   readFile: notSupported('readFile') as unknown as ElectronAPI['readFile'],
 
-  analyzeDocument: async (input: File | string): Promise<AnalysisResult> => {
+  analyzeDocument: async (input: File | string, llm?: boolean): Promise<AnalysisResult> => {
     if (typeof input === 'string') {
       throw new Error('В браузере анализ по пути к файлу недоступен — выберите файл через диалог загрузки');
     }
     const formData = new FormData();
     formData.append('document', input, input.name);
+    formData.append('llm', llm === false ? 'false' : 'true');
     const res = await fetchBackend('/analyze-document', { method: 'POST', body: formData });
     return res.json();
   },
@@ -235,11 +236,11 @@ export const webApi: ElectronAPI = {
 
   // ── Convert-шаг: те же /convert/*-прокси и /analyze-text, что и в Electron ──
 
-  analyzeText: async (text: string, pageCount?: number): Promise<AnalysisResult> => {
+  analyzeText: async (text: string, pageCount?: number, llm?: boolean): Promise<AnalysisResult> => {
     const res = await fetchBackend('/analyze-text', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, page_count: pageCount ?? null }),
+      body: JSON.stringify({ text, page_count: pageCount ?? null, llm: llm !== false }),
     });
     return res.json();
   },

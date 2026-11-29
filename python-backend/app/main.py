@@ -28,6 +28,7 @@ from document_generator import DocumentGenerator
 from template_manager import TemplateManager
 from creditor_registry import list_banks
 import paths as app_paths
+import llm_api
 from llm_api import router as llm_router
 import diagnostics
 
@@ -216,8 +217,18 @@ def _detect_upload_suffix(content: bytes) -> str:
     return ".docx"
 
 
+def _with_llm_checks(analysis_result, llm_enabled: bool) -> dict:
+    """Ответ анализа плюс номер фоновой проверки, если её удалось поставить.
+    Форма проверки не ждёт: ответ уходит сразу, задача считается в фоне."""
+    answer = {"success": True, "data": analysis_result}
+    job_id = llm_api.start_checks(analysis_result, enabled=llm_enabled)
+    if job_id:
+        answer["llmCheckJobId"] = job_id
+    return answer
+
+
 @app.post("/analyze-document")
-async def analyze_document(document: UploadFile = File(...)):
+async def analyze_document(document: UploadFile = File(...), llm: bool = Form(True)):
     """
     Анализирует загруженный документ и извлекает данные.
     Поддерживаются форматы: .docx (Word), .pdf. Генерация актов по-прежнему только в .docx.
@@ -247,10 +258,7 @@ async def analyze_document(document: UploadFile = File(...)):
                     return document_analyzer.analyze(tmp_path)
 
             analysis_result = await run_in_threadpool(_run)
-            return {
-                "success": True,
-                "data": analysis_result
-            }
+            return _with_llm_checks(analysis_result, llm)
         finally:
             os.unlink(tmp_path)
 
@@ -268,6 +276,7 @@ class AnalyzeTextRequest(BaseModel):
     """Тело /analyze-text: плоский текст заявления (+ число страниц исходника)."""
     text: str
     page_count: Optional[int] = None
+    llm: bool = True
 
 
 @app.post("/analyze-text")
@@ -289,10 +298,7 @@ async def analyze_text(request: AnalyzeTextRequest):
                 )
 
         analysis_result = await run_in_threadpool(_run)
-        return {
-            "success": True,
-            "data": analysis_result
-        }
+        return _with_llm_checks(analysis_result, request.llm)
     except ValueError as e:
         # Пустой/непригодный текст -> 400
         raise HTTPException(status_code=400, detail=diagnostics.failure(e, message="Не удалось обработать документ."))

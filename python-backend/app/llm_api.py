@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from llm import checks as llm_checks
 from llm import hints as llm_hints
 from llm import server as llm_server
 
@@ -35,6 +36,10 @@ router = APIRouter(prefix="/llm", tags=["llm"])
 #   status: queued | running | done | error | cancelled
 _JOBS: dict = {}
 _JOBS_LOCK = threading.Lock()
+
+# Проверки полей выбором кандидата. Отдельный словарь, тот же лок: пути живут
+# параллельно, пока проверки не заменят блочные подсказки.
+_CHECKS: dict = {}
 
 # Один воркер. Параллелить нечего: llama-server считает по одному запросу, а
 # второй прогон только отнимал бы у первого то же самое железо.
@@ -215,5 +220,116 @@ async def cancel_hints(job_id: str):
             raise HTTPException(status_code=404, detail="Задача не найдена")
         job["cancel"] = True
         if job["status"] in ("queued",):
+            job["status"] = "cancelled"
+    return {"job_id": job_id, "cancelled": True}
+
+
+class ChecksRequest(BaseModel):
+    """Текст заявления и значения полей разбора — из них строятся задачи."""
+
+    rawText: str
+    fields: dict = {}
+
+
+def _prune_checks() -> None:
+    with _JOBS_LOCK:
+        finished = [k for k, v in _CHECKS.items()
+                    if v["status"] in ("done", "error", "cancelled")]
+        for k in finished[:-_MAX_JOBS] if len(finished) > _MAX_JOBS else []:
+            _CHECKS.pop(k, None)
+
+
+def _run_check_job(job_id: str, result: dict) -> None:
+    def should_cancel() -> bool:
+        with _JOBS_LOCK:
+            return bool(_CHECKS.get(job_id, {}).get("cancel"))
+
+    def on_result(one: dict) -> None:
+        with _JOBS_LOCK:
+            job = _CHECKS.get(job_id)
+            if job is None:
+                return
+            job["results"].append(one)
+            job["checks_done"] = len(job["results"])
+
+    try:
+        tasks = llm_checks.build_tasks(result)
+        with _JOBS_LOCK:
+            job = _CHECKS.get(job_id)
+            if job is not None:
+                job["status"] = "running"
+                job["checks_total"] = len(tasks)
+        llm_checks.run_checks(tasks, on_result, should_cancel)
+        with _JOBS_LOCK:
+            job = _CHECKS.get(job_id)
+            if job is not None:
+                job["status"] = "cancelled" if job.get("cancel") else "done"
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("llm-checks: задача %s упала", job_id)
+        with _JOBS_LOCK:
+            job = _CHECKS.get(job_id)
+            if job is not None:
+                job["status"] = "error"
+                job["error"] = str(exc)
+
+
+def start_checks(result: dict, enabled: bool = True):
+    """Поставить проверку в фон и вернуть её номер. Зовётся из ручек анализа,
+    а не из разбора: иначе llama-server поднимали бы golden-прогоны.
+
+    Выключенный слой, отсутствие модели и пустой текст — штатная тишина:
+    возвращаем None, и в ответе анализа номера задачи просто нет.
+    """
+    if not enabled or not isinstance(result, dict):
+        return None
+    if not (result.get("rawText") or "").strip():
+        return None
+    if not llm_server.available():
+        return None
+    job_id = uuid.uuid4().hex
+    with _JOBS_LOCK:
+        _CHECKS[job_id] = {
+            "job_id": job_id, "status": "queued", "results": [],
+            "checks_done": 0, "checks_total": 0, "cancel": False, "error": None,
+        }
+    _prune_checks()
+    _EXECUTOR.submit(_run_check_job, job_id, result)
+    return job_id
+
+
+@router.post("/checks")
+async def create_checks(payload: ChecksRequest):
+    if not (payload.rawText or "").strip():
+        raise HTTPException(status_code=400, detail="Пустой текст документа")
+    job_id = start_checks({"rawText": payload.rawText, "fields": payload.fields})
+    if job_id is None:
+        raise HTTPException(status_code=503, detail="LLM-слой недоступен")
+    return {"job_id": job_id}
+
+
+@router.get("/checks/{job_id}")
+async def checks_status(job_id: str):
+    with _JOBS_LOCK:
+        job = _CHECKS.get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Задача не найдена")
+        return {
+            "job_id": job_id,
+            "status": job["status"],
+            "checksDone": job.get("checks_done", 0),
+            "checksTotal": job.get("checks_total", 0),
+            "results": list(job["results"]),
+            "error": job.get("error"),
+        }
+
+
+@router.delete("/checks/{job_id}")
+async def cancel_checks(job_id: str):
+    with _JOBS_LOCK:
+        job = _CHECKS.get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Задача не найдена")
+        job["cancel"] = True
+        if job["status"] == "queued":
             job["status"] = "cancelled"
     return {"job_id": job_id, "cancelled": True}

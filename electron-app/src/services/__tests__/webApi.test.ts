@@ -33,9 +33,45 @@ describe('webApi.analyzeDocument', () => {
     expect(opts.body).toBeInstanceOf(FormData);
   });
 
+  it('флаг LLM-проверки уходит в FormData', async () => {
+    const fetchMock = jest.fn(async () => okJson({ success: true }));
+    (global as any).fetch = fetchMock;
+
+    await webApi.analyzeDocument(new File(['x'], 'z.docx'), false);
+    const [, выкл] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((выкл.body as FormData).get('llm')).toBe('false');
+
+    await webApi.analyzeDocument(new File(['x'], 'z.docx'), true);
+    const [, вкл] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect((вкл.body as FormData).get('llm')).toBe('true');
+  });
+
+  it('без флага проверка считается включённой', async () => {
+    const fetchMock = jest.fn(async () => okJson({ success: true }));
+    (global as any).fetch = fetchMock;
+    await webApi.analyzeDocument(new File(['x'], 'z.docx'));
+    const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((opts.body as FormData).get('llm')).toBe('true');
+  });
+
   it('строковый путь в браузере не поддержан', async () => {
     (global as any).fetch = jest.fn();
     await expect(webApi.analyzeDocument('C:/f.docx')).rejects.toThrow(/браузере/);
+  });
+});
+
+describe('webApi.analyzeText', () => {
+  it('флаг LLM-проверки уходит в тело', async () => {
+    const fetchMock = jest.fn(async () => okJson({ success: true }));
+    (global as any).fetch = fetchMock;
+
+    await webApi.analyzeText('текст', 3, false);
+    const [, выкл] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(выкл.body))).toEqual({ text: 'текст', page_count: 3, llm: false });
+
+    await webApi.analyzeText('текст');
+    const [, поумолчанию] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(поумолчанию.body)).llm).toBe(true);
   });
 });
 
