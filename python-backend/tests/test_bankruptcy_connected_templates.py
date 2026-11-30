@@ -11,6 +11,7 @@ from docx.document import Document as DocxDocument
 import httpx
 import pytest
 
+from api import deps
 from document_generator import DocumentGenerator
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -161,7 +162,7 @@ def test_organization_cases_are_not_flattened_by_full_generation(generator):
 
 def test_ip_api_generates_self_and_reports_missing_creditor_as_422(generator, monkeypatch):
     import main
-    monkeypatch.setattr(main, "document_generator", generator)
+    monkeypatch.setattr(deps, "document_generator", generator)
     monkeypatch.setattr(DocxDocument, "save", lambda *args: None)
     monkeypatch.setattr(generator, "_save_document_meta", lambda *args: None)
 

@@ -17,7 +17,7 @@ import pytest
 _THIS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(_THIS, "..", "app")))
 
-import main  # noqa: E402
+from services import converter_service as конвертер  # noqa: E402
 
 
 class _FakePopen:
@@ -31,11 +31,11 @@ class _FakePopen:
 
 @pytest.fixture(autouse=True)
 def _reset_converter_state():
-    main._converter_process = None
-    main._converter_start_lock = None  # лок привязан к loop — пересоздаём на каждый тест
+    конвертер.process = None
+    конвертер._start_lock = None  # лок привязан к loop — пересоздаём на каждый тест
     yield
-    main._converter_process = None
-    main._converter_start_lock = None
+    конвертер.process = None
+    конвертер._start_lock = None
 
 
 def _fake_converter(popen_calls, boot_polls=2):
@@ -69,12 +69,12 @@ def test_parallel_start_spawns_single_process(monkeypatch):
     popen_calls = []
     fake_healthy, fake_popen = _fake_converter(popen_calls)
 
-    monkeypatch.setattr(main, "_converter_healthy", fake_healthy)
-    monkeypatch.setattr(main, "_converter_command", lambda: ["python", "run_converter.py"])
-    monkeypatch.setattr(main.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(конвертер, "healthy", fake_healthy)
+    monkeypatch.setattr(конвертер, "command", lambda: ["python", "run_converter.py"])
+    monkeypatch.setattr(конвертер.subprocess, "Popen", fake_popen)
 
     async def scenario():
-        return await asyncio.gather(*(main.converter_start() for _ in range(3)))
+        return await asyncio.gather(*(конвертер.start() for _ in range(3)))
 
     results = asyncio.run(scenario())
 
@@ -89,10 +89,10 @@ def test_already_healthy_does_not_spawn(monkeypatch):
     async def fake_healthy():
         return True
 
-    monkeypatch.setattr(main, "_converter_healthy", fake_healthy)
-    monkeypatch.setattr(main.subprocess, "Popen", lambda *a, **k: popen_calls.append(a))
+    monkeypatch.setattr(конвертер, "healthy", fake_healthy)
+    monkeypatch.setattr(конвертер.subprocess, "Popen", lambda *a, **k: popen_calls.append(a))
 
-    res = asyncio.run(main.converter_start())
+    res = asyncio.run(конвертер.start())
 
     assert res["ok"] is True
     assert popen_calls == []

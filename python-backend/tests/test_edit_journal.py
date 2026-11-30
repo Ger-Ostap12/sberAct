@@ -68,12 +68,12 @@ def test_журнал_лежит_рядом_с_данными_а_не_в_уст�
 
 def test_ручка_пишет_и_отдаёт_текст(monkeypatch):
     sys.path.insert(0, os.path.abspath(os.path.join(_THIS, "..", "app")))
-    import main  # noqa: E402
+    from api.routers import journal as журнал_ручки  # noqa: E402
 
-    monkeypatch.setattr(main.edit_journal, "path", edit_journal.path)
-    ответ = asyncio.run(main.journal_append(main.JournalRows(rows=[СТРОКА])))
+    monkeypatch.setattr(журнал_ручки.edit_journal, "path", edit_journal.path)
+    ответ = asyncio.run(журнал_ручки.journal_append(журнал_ручки.JournalRows(rows=[СТРОКА])))
     assert ответ["written"] == 1
-    выгрузка = asyncio.run(main.journal_text())
+    выгрузка = asyncio.run(журнал_ручки.journal_text())
     assert "Иванов Иван Иванович" in выгрузка.body.decode("utf-8")
 
 

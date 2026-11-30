@@ -77,6 +77,6 @@ def test_чужой_источник_разрешения_не_получает(
 
 
 def test_звёздочки_в_списке_источников_нет():
-    import main
+    from api import app_factory
 
-    assert "*" not in main.ALLOWED_ORIGINS
+    assert "*" not in app_factory.ALLOWED_ORIGINS

@@ -40,9 +40,11 @@ def чистый_слой(monkeypatch):
 
 
 def разобрать(text, llm=True):
-    """Зовём обработчик напрямую: TestClient в этой сборке httpx не заводится."""
-    return asyncio.run(main.analyze_text(
-        main.AnalyzeTextRequest(text=text, llm=llm)))
+    """Зовём обработчик напрямую: так виден и ответ, и поставленная задача."""
+    from api.routers import analysis
+
+    return asyncio.run(analysis.analyze_text(
+        analysis.AnalyzeTextRequest(text=text, llm=llm)))
 
 
 def поставить(raw_text="текст заявления"):
