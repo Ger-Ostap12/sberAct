@@ -1,32 +1,41 @@
 import json
+import logging
 import os
+import re
 import sys
 import time
 import uuid
-import logging
-import re
-import zipfile
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, Optional, Set, List
+from typing import Any, Dict, List, Optional
+
+import paths
+
+# Локальный импорт анализатора без package-префикса, чтобы работать при запуске из app/
+from claim_resolution import CIVIL_DENIAL_TEXT, CLAIM_RESOLUTION_TEXTS, DENY, PARTIAL, build_partial_denial
+from document_analyzer import DocumentAnalyzer
 from docx import Document
 from docx.document import Document as DocxDocument
-from docx.shared import Inches, Pt
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.shared import OxmlElement, qn
-# Локальный импорт анализатора без package-префикса, чтобы работать при запуске из app/
-from claim_resolution import CLAIM_RESOLUTION_TEXTS, CIVIL_DENIAL_TEXT, DENY, PARTIAL, build_partial_denial
+from docx_ops_mixin import DocxOpsMixin
 from family_blocks import apply_family_blocks
-from mortgage_properties import expand_property_blocks
-from mortgage_awards import (
-    AWARD_BOOKMARKS, DEBT_CLAUSE, DUTY_CLAUSE, TOTAL_CLAUSE,
-    DDU_DEBT_CLAUSE, DDU_DUTY_CLAUSE, DDU_TOTAL_CLAUSE, DDU_PENALTY_CLAUSES,
-    partial_awards, prepare_partial_awards,
-)
-from org_normalizer import abbreviate_org_name, has_own_legal_form, is_org_name
+from formatting_mixin import FormattingMixin
+from generator_inflection_mixin import GeneratorInflectionMixin
 from hearing_datetime import format_hearing_datetime
-from text_case import normalize_address_case, normalize_name_case
+from mortgage_awards import (
+    AWARD_BOOKMARKS,
+    DDU_DEBT_CLAUSE,
+    DDU_DUTY_CLAUSE,
+    DDU_PENALTY_CLAUSES,
+    DDU_TOTAL_CLAUSE,
+    DEBT_CLAUSE,
+    DUTY_CLAUSE,
+    TOTAL_CLAUSE,
+    partial_awards,
+    prepare_partial_awards,
+)
+from mortgage_properties import expand_property_blocks
+from obligations_render_mixin import ObligationsRenderMixin
 from official_name_case import (
     clerk_case,
     gender_from_full_name,
@@ -34,13 +43,9 @@ from official_name_case import (
     inflect_person_name,
     judge_case,
 )
-from document_analyzer import DocumentAnalyzer
+from org_normalizer import abbreviate_org_name, has_own_legal_form, is_org_name
 from templates_resolver_mixin import TemplatesResolverMixin
-from generator_inflection_mixin import GeneratorInflectionMixin
-from docx_ops_mixin import DocxOpsMixin
-from obligations_render_mixin import ObligationsRenderMixin
-from formatting_mixin import FormattingMixin
-import paths
+from text_case import normalize_address_case, normalize_name_case
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

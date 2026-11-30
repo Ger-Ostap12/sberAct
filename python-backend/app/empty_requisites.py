@@ -3,8 +3,8 @@
 import re
 from difflib import SequenceMatcher
 
-from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 
 _OPTIONAL_MARKER_RE = re.compile(r"\[(?:3|4(?:\.1)?|41|990|991|140[4578]\.\d+|52\.\d+)\]")

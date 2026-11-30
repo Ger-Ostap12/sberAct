@@ -1,15 +1,14 @@
 
 """Взаимозамена судьи в первоначальных актах банкротства."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 
+from bankruptcy_tree import INITIAL_ACT_ROLES, file_role
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
 from docx.text.paragraph import Paragraph
-
-from bankruptcy_tree import INITIAL_ACT_ROLES, file_role
 
 FOOTER = "Обособленный спор находится в производстве судьи "
 INTRO = "ознакомившись в порядке взаимозаменяемости"

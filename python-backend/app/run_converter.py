@@ -44,8 +44,8 @@ def main() -> None:
     os.chdir(converter_path)
     sys.path.insert(0, str(converter_path))
 
-    import uvicorn  # uvicorn из venv конвертера
     import main as converter_main  # noqa: F401 — его module-level код собирает app
+    import uvicorn  # uvicorn из venv конвертера
 
     uvicorn.run(converter_main.app, host="127.0.0.1", port=port, log_level="info")
 

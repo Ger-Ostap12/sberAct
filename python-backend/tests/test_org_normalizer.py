@@ -35,7 +35,7 @@ def test_variants_collapse_to_single_key(group):
 
 def test_full_form_matches_creditor_registry():
     """Полная правовая форма и кавычки сводятся к базовому имени и матчат реестр."""
-    from document_analyzer import _match_creditor_registry
+    from creditor_registry import _match_creditor_registry
 
     for name in [
         "Публичное акционерное общество «Сбербанк России»",

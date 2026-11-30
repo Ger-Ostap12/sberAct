@@ -22,12 +22,11 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-
 from llm import budget as llm_budget
 from llm import checks as llm_checks
 from llm import hints as llm_hints
 from llm import server as llm_server
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 

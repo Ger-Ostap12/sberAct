@@ -1,13 +1,12 @@
 """Резолютивная часть военной ипотеки: отдельные требования банка и ЦЖЗ."""
 
+import re
 from copy import deepcopy
 from decimal import Decimal
-import re
 
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
-
 from mortgage_awards import _money
 
 FLAGS = {

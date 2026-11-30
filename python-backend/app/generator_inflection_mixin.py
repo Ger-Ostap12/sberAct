@@ -43,7 +43,6 @@ class GeneratorInflectionMixin:
     def _correct_applicant_cases(self, cleaned_data: Dict[str, Any]) -> None:
         """Падежи должника пересчитываются из актуального исходного ФИО."""
         from morph_utils import get_name_morph, refresh_debtor_case_forms
-
         from org_normalizer import is_org_name, org_case_form
 
         name = str(cleaned_data.get("applicantName") or cleaned_data.get("debtorName") or "").strip()

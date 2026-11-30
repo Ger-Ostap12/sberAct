@@ -1,11 +1,10 @@
 """Повторяемые блоки реквизитов каждого предмета ипотеки в Word."""
 
-from copy import deepcopy
 import re
+from copy import deepcopy
 
 from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
-
 
 PROPERTY_MARKERS = {
     "1221": "description", "1222": "startingPrice", "1223": "appraisalReport",

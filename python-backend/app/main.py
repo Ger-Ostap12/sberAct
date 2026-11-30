@@ -1,37 +1,37 @@
-import stdio_encoding 
+# Импорт настраивает UTF-8 потоков до любого вывода, поэтому стоит первым.
+import stdio_encoding  # noqa: F401
 
-from fastapi import FastAPI, File, UploadFile, HTTPException, Form, Request
+# isort: split
+import asyncio
+import contextlib
+import logging
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+import diagnostics
+import edit_journal
+import llm_api
+import paths as app_paths
+import uvicorn
+from archive_name import archive_name_for_documents, content_disposition
+from creditor_registry import list_banks
+from document_analyzer import DocumentAnalyzer
+from document_generator import DocumentGenerator
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-import uvicorn
-import asyncio
-import contextlib
-import os
-import sys
-import threading
-import time
-import subprocess
-import tempfile
-import shutil
-from pathlib import Path
-from typing import Optional, Dict, Any
-from pydantic import BaseModel
-import json
-import logging
-from datetime import datetime
-
-from archive_name import archive_name_for_documents, content_disposition
-from document_analyzer import DocumentAnalyzer
-from document_generator import DocumentGenerator
-from template_manager import TemplateManager
-from creditor_registry import list_banks
-import paths as app_paths
-import edit_journal
-import llm_api
 from llm_api import router as llm_router
-import diagnostics
+from pydantic import BaseModel
+from template_manager import TemplateManager
 
 logger = logging.getLogger(__name__)
 
@@ -950,8 +950,8 @@ async def download_zip_get(ids: str = ""):
     if not doc_ids:
         raise HTTPException(status_code=400, detail="Не указаны ID документов")
     try:
-        import zipfile
         import tempfile
+        import zipfile
 
         def _build_zip() -> bytes:
             generated_dir = document_generator.generated_dir
@@ -1082,8 +1082,8 @@ async def download_all_documents(request: dict):
     Скачивает все сгенерированные документы в виде ZIP архива
     """
     try:
-        import zipfile
         import tempfile
+        import zipfile
         from pathlib import Path
 
         logger.info(f" API: Получен запрос на скачивание документов")

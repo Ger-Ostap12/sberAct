@@ -30,18 +30,18 @@ from .parsing import check_leak, sanitize_mortgage
 from .prompts import (
     DF_MORTGAGE_LEAK_MARKERS,
     OBLIGATIONS_LEAK_MARKERS,
+    build_ddu_prompt,
     build_df_mortgage_collateral_prompt,
     build_df_mortgage_court_prompt,
     build_df_mortgage_prompt,
-    build_ddu_prompt,
     build_df_mortgage_valuation_prompt,
     build_field_sanity_prompt,
     build_obligations_prompt,
 )
 from .windows import (
     extract_collateral_block,
-    extract_ddu_block,
     extract_court_window,
+    extract_ddu_block,
     extract_financial_block,
     extract_parties_window,
     extract_valuation_block,

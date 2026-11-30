@@ -7,7 +7,6 @@ from typing import Dict, Optional
 
 from org_normalizer import base_org_name
 
-
 # Единый реестр банков-кредиторов (source of truth для бэкенда и фронта через
 # /banks). display — имя для списка на фронте; names — алиасы для сопоставления
 # (_match_creditor_registry: по нормализованному имени кредитора).

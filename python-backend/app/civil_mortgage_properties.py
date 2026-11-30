@@ -1,12 +1,11 @@
 """Реквизиты каждого объекта в резолютивной части обычной ипотеки."""
 
-from copy import deepcopy
 import re
+from copy import deepcopy
 
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
-
 from mortgage_awards import _money
 from mortgage_object_parser import property_area
 from mortgage_properties import PROPERTY_MARKERS

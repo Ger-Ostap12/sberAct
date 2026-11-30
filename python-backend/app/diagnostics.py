@@ -1,10 +1,5 @@
 """Понятные отказы API и ограниченный журнал технической диагностики."""
 
-from collections import deque
-from contextvars import ContextVar
-from datetime import datetime, timezone
-from logging.handlers import RotatingFileHandler
-from pathlib import Path
 import json
 import logging
 import re
@@ -13,6 +8,11 @@ import threading
 import traceback
 import uuid
 import zipfile
+from collections import deque
+from contextvars import ContextVar
+from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse

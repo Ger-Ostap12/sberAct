@@ -621,7 +621,7 @@ def classify_procedure_family(text: str, debtor_name: str = "") -> tuple[Optiona
     часть не найдена/модель недоступна/ни один пункт не набрал порог (документ,
     похоже, вообще не о процедуре банкротства — напр. mortgage_claim).
     """
-    from semantic_reference_phrases import PROCEDURE_CLAUSES, PROCEDURE_CLAUSE_THRESHOLD
+    from semantic_reference_phrases import PROCEDURE_CLAUSE_THRESHOLD, PROCEDURE_CLAUSES
 
     clauses = detect_procedure_clauses(text, PROCEDURE_CLAUSES, PROCEDURE_CLAUSE_THRESHOLD, debtor_name)
     if not clauses:

@@ -12,7 +12,6 @@ from typing import Any, Callable, Dict, List, Optional, Set, Union
 
 from docx.document import Document
 from docx.oxml.shared import qn
-
 from patterns import compiled as compiled_ci
 
 logger = logging.getLogger(__name__)
@@ -295,6 +294,7 @@ class DocxOpsMixin:
     def _insert_run_after(self, anchor, template_run, text: str, color: Optional[str]):
         """Новый run с форматированием `template_run` и текстом `text` сразу после `anchor`."""
         from copy import deepcopy
+
         from docx.oxml import OxmlElement
 
         new_run = OxmlElement("w:r")

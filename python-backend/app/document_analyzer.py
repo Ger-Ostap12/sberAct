@@ -1,40 +1,46 @@
+import logging
+import os
 import re
 import sys
 from difflib import SequenceMatcher
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Pattern, Tuple
 
-import spacy
-from address_match import same_address
-from introduced_procedure import detect_introduced_procedure
-from claim_basis import basis_alternation, basis_title
-from docx import Document
-from doc_structure import DocPart, docx_parts, flat_pairs, stacked_label_pairs
 import field_contract
 import field_grammar
-import party_requisite_check
 import finance_checks
+import fns_registry as _fns_reg
+import nlp_natasha as _nlp
+import party_requisite_check
+
+# Исполнение паттернов идёт через модуль: он компилирует их один раз и отсеивает
+# заведомо непопадающие по обязательным литералам (см. patterns.required_literals).
+import patterns as pattern_exec
+import spacy
 import text_normalizer
-from requisites_validation import is_valid_inn
+from address_match import same_address
+from amounts_mixin import AmountsMixin
+from claim_basis import basis_alternation, basis_title
+from classify_mixin import (
+    ClassifyMixin,
+    _collateral_expected_from_document_type,
+    _entity_type_from_document_type,
+    _procedure_family_from_document_type,
+    collateral_found,
+)
+from doc_structure import DocPart, docx_parts, flat_pairs, stacked_label_pairs
+from docx import Document
+from family_members import fill_family_fields
 from fio_detector import (
-    extract_debtor_name,
-    is_person_name,
     _normalize_fio,
-    extract_debtor_details,
-    extract_third_party_details,
-    extract_debtors,
-    extract_third_parties,
     extract_heirs,
     find_passport,
+    is_person_name,
 )
-from org_normalizer import (
-    base_org_name,
-    is_org_name,
-    norm_org_key,
-    org_case_form,
-    looks_like_law_ref,
-    date_in_law_context,
-)
-from family_members import fill_family_fields
-from morph_utils import detect_gender, inflect_surname
+from inflection_mixin import InflectionMixin
+from introduced_procedure import detect_introduced_procedure
+from ip_mixin import IpExtractionMixin
 from label_synonyms import (
     CREDITOR_HEADER_LABELS,
     DEBTOR_HEADER_LABELS,
@@ -47,20 +53,14 @@ from label_synonyms import (
     header_labels,
     labels_alternation,
 )
-from semantic_classifier import classify_procedure_family, classify_debtor_name, debtor_names_match
-from classify_mixin import (
-    ClassifyMixin,
-    _procedure_family_from_document_type,
-    _entity_type_from_document_type,
-    _collateral_expected_from_document_type,
-    collateral_found,
+from obligations_mixin import ObligationsMixin
+from org_normalizer import (
+    date_in_law_context,
+    is_org_name,
+    looks_like_law_ref,
+    org_case_form,
 )
 from parties_mixin import PartiesMixin
-from amounts_mixin import AmountsMixin
-from ip_mixin import IpExtractionMixin
-from obligations_mixin import ObligationsMixin
-from inflection_mixin import InflectionMixin
-from prior_collection_mixin import PriorCollectionMixin
 from patterns import (
     COLLATERAL_SECURED,
     MANAGER_ADDRESS_AFTER_NAME,
@@ -70,18 +70,9 @@ from patterns import (
     value_classes,
     with_money_class,
 )
-# Исполнение паттернов идёт через модуль: он компилирует их один раз и отсеивает
-# заведомо непопадающие по обязательным литералам (см. patterns.required_literals).
-import patterns as pattern_exec
-from creditor_registry import _match_creditor_registry
-import nlp_natasha as _nlp
-import fns_registry as _fns_reg
-from functools import lru_cache
-from typing import Dict, Any, List, Pattern, Tuple, Optional, Union
-import logging
-import os
-from pathlib import Path
-import json
+from prior_collection_mixin import PriorCollectionMixin
+from requisites_validation import is_valid_inn
+from semantic_classifier import classify_debtor_name, classify_procedure_family, debtor_names_match
 
 # Настройка логирования (должно быть до использования logger)
 logging.basicConfig(level=logging.INFO)
@@ -1429,6 +1420,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         Полностью оффлайн (zipfile + lxml, lxml уже идёт зависимостью python-docx).
         """
         from zipfile import ZipFile
+
         from lxml import etree
 
         W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -2431,7 +2423,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         m = re.search(r"Представител\w*\s+истца\s*:?", text, re.IGNORECASE)
         if not m:
             return None
-        from fio_detector import is_person_name, _normalize_fio
+        from fio_detector import _normalize_fio, is_person_name
         for line in text[m.end():].split("\n")[:6]:
             s = line.strip().strip(",")
             if not s:
@@ -2464,7 +2456,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         m = re.search(r"Представител\w*\s+ответчик\w*\s*:?", text, re.IGNORECASE)
         if not m:
             return None
-        from fio_detector import is_person_name, _normalize_fio
+        from fio_detector import _normalize_fio, is_person_name
         for line in text[m.end():].split("\n")[:6]:
             s = line.strip().strip(",")
             if not s:
@@ -5897,7 +5889,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
 
         self._drop_law_context_dates(extracted_fields, text)
-        from publication_fields import apply_publication_fields, apply_filing_dates
+        from publication_fields import apply_filing_dates, apply_publication_fields
         apply_publication_fields(extracted_fields, text)
         apply_filing_dates(extracted_fields, text)
 

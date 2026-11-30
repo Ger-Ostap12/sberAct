@@ -10,8 +10,8 @@ NER ненадёжна, поэтому она вторична.
 Оффлайн: natasha грузится лениво; при её отсутствии модуль продолжает работать
 на одном regex (graceful fallback).
 """
-import re
 import logging
+import re
 from functools import lru_cache
 from typing import Any, Optional, Tuple
 
@@ -136,8 +136,8 @@ def _person_name_prefix(line):
 
 def explicit_debtor_name(text):
     """Единственное ФИО из явной метки надёжнее имени из общей шапки."""
-    from party_name_parser import PartyNameCandidate, labelled_blocks
     from label_synonyms import DEBTOR_HEADER_LABELS
+    from party_name_parser import PartyNameCandidate, labelled_blocks
 
     candidates = []
     for label, block in labelled_blocks(text, DEBTOR_HEADER_LABELS):
@@ -885,7 +885,7 @@ def _ensure_natasha() -> Optional[Tuple[Any, Any]]:
     if _NATASHA is not None or _NATASHA_LOAD_FAILED:
         return _NATASHA
     try:
-        from natasha import Segmenter, NewsEmbedding, NewsNERTagger
+        from natasha import NewsEmbedding, NewsNERTagger, Segmenter
         _NATASHA = (Segmenter(), NewsNERTagger(NewsEmbedding()))
     except Exception as exc:  # пакет/модель недоступны — работаем без NER
         logger.warning(f"Natasha недоступна, ФИО только по regex: {exc}")

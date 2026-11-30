@@ -38,7 +38,7 @@ def _ensure_yargy():
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            from natasha import MorphVocab, AddrExtractor, DatesExtractor
+            from natasha import AddrExtractor, DatesExtractor, MorphVocab
             mv = MorphVocab()
             _YARGY = (mv, AddrExtractor(mv), DatesExtractor(mv))
     except Exception as exc:  # пакет/окружение недоступны — работаем без NLP
@@ -55,7 +55,7 @@ def _ensure_ner():
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            from natasha import Segmenter, NewsEmbedding, NewsNERTagger
+            from natasha import NewsEmbedding, NewsNERTagger, Segmenter
             _NER = (Segmenter(), NewsNERTagger(NewsEmbedding()))
     except Exception as exc:
         logger.warning(f"Natasha NER недоступен, работаем на regex: {exc}")

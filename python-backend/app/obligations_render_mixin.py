@@ -11,9 +11,8 @@ import re
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Union, cast
 
 from docx.document import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
-
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from obligation_wording import ШАБЛОННОЕ_СЛОВО, как_в_шаблоне, форма_шаблона
 
 logger = logging.getLogger(__name__)
