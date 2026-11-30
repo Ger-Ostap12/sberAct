@@ -1,7 +1,9 @@
 import { recordFailure } from '../../../shared/lib/diagnostics';
 import { useState, useCallback } from 'react';
 import { ExtractedData, TemplateType } from '../../../types';
-import { generateDocument } from '../../../services/electronApi';
+import { generateDocument, journalAppend } from '../../../services/electronApi';
+import { buildJournalRows } from '../../../shared/lib/editJournal';
+import { fieldLabel } from '../../analysis/sections/FieldIssuesPanel';
 import { GenerationState } from '../types';
 
 interface UseGenerateDocument {
@@ -18,7 +20,9 @@ interface UseGenerateDocument {
 export const useGenerateDocument = (
   extractedData: ExtractedData,
   selectedTemplate: TemplateType,
-  onDocumentGenerated: (documentPath: string) => void
+  onDocumentGenerated: (documentPath: string) => void,
+  parsedSnapshot?: ExtractedData,
+  documentName?: string
 ): UseGenerateDocument => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationResult, setGenerationResult] = useState<GenerationState | null>(null);
@@ -74,6 +78,10 @@ export const useGenerateDocument = (
       });
 
       if (result.success) {
+        // Журнал правок пишется ПОСЛЕ успешной генерации: разбор против того,
+        // что ушло в акт. Файл локальный, наружу не уходит (пункт 7.13).
+        const rows = buildJournalRows(parsedSnapshot, extractedData, documentName, fieldLabel);
+        if (rows.length) journalAppend(rows);
         if (result.documents && result.document_ids) {
           // Пакет документов
           setGenerationResult({

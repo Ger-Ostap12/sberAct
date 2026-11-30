@@ -23,6 +23,8 @@ export interface LlmChecks {
   running: boolean;
   checksDone: number;
   checksTotal: number;
+  /** Поле, которое считается прямо сейчас: его имя видно в прогрессе. */
+  current?: string | null;
   /** Пометки «другое значение» и «сомнительно» для панели внимания. */
   issues: FieldIssue[];
   /** Доверие с учётом проверки: подтверждение поднимает medium до high. */
@@ -40,6 +42,7 @@ export function useLlmChecks(
   const [results, setResults] = useState<LlmCheckResult[]>([]);
   const [checksDone, setChecksDone] = useState(0);
   const [checksTotal, setChecksTotal] = useState(0);
+  const [current, setCurrent] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const failures = useRef(0);
 
@@ -61,6 +64,7 @@ export function useLlmChecks(
         setResults(status.results || []);
         setChecksDone(status.checksDone || 0);
         setChecksTotal(status.checksTotal || 0);
+        setCurrent(status.current || null);
         if (status.status !== 'running' && status.status !== 'queued') {
           stop();
           setRunning(false);
@@ -87,8 +91,18 @@ export function useLlmChecks(
     const quality: Record<string, FieldQuality> | undefined = base ? { ...base } : undefined;
     const merged: Record<string, FieldQuality> = quality || {};
     results.forEach((r) => {
-      if (!r.quality) return;
       const current = merged[r.field];
+      // Расхождение красит поле рамкой со СВОИМ поводом: пометка контракта и
+      // пометка проверки должны оставаться различимыми, в том числе в тултипе.
+      if (r.verdict === 'different' && r.issue) {
+        merged[r.field] = {
+          level: 'low',
+          reasons: [...(current?.reasons || []), r.issue.reason],
+          source: 'llm-check',
+        };
+        return;
+      }
+      if (!r.quality) return;
       // Претензия контракта остаётся претензией: согласие модели не отменяет
       // провалившуюся контрольную сумму, поэтому low не поднимаем.
       if (current?.level === 'low') return;
@@ -102,6 +116,7 @@ export function useLlmChecks(
       running,
       checksDone,
       checksTotal,
+      current,
       issues: results.map((r) => r.issue).filter((i): i is FieldIssue => !!i),
       quality: base || results.length ? merged : undefined,
       resultFor: (field: string) => byField.get(field),
@@ -109,5 +124,5 @@ export function useLlmChecks(
         .map((r) => r.fill)
         .filter((f): f is { field: string; value: string; reason: string } => !!f),
     };
-  }, [results, running, checksDone, checksTotal, base]);
+  }, [results, running, checksDone, checksTotal, current, base]);
 }

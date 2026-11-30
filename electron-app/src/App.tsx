@@ -2,7 +2,7 @@ import DiagnosticIcon from '@mui/icons-material/Assignment';
 import DiagnosticDialog from './shared/components/DiagnosticDialog';
 import DiagnosticsBoundary from './shared/components/DiagnosticsBoundary';
 import { initializeDiagnostics } from './shared/lib/diagnostics';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { CssBaseline, Box, Container, Typography, AppBar, Toolbar, IconButton, Tooltip } from '@mui/material';
 import DocumentIcon from '@mui/icons-material/LocalOffer';
@@ -67,6 +67,9 @@ function App() {
   const [analysisMode, setAnalysisMode] = useState<'bankruptcy' | 'mortgage'>('bankruptcy');
   const [documentData, setDocumentData] = useState<DocumentData | null>(null);
   const [extractedData, setExtractedData] = useState<ExtractedData | null>(null);
+  // Снимок разбора ДО правок юриста: журнал правок (7.13) сравнивает с ним то,
+  // что ушло в акт. Без снимка сравнивать не с чем — форма правит тот же объект.
+  const parsedSnapshot = useRef<ExtractedData | null>(null);
   // Номер фоновой LLM-проверки: её ставит бэкенд при анализе, форма не ждёт.
   const [llmCheckJobId, setLlmCheckJobId] = useState<string | undefined>(undefined);
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateType | null>(null);
@@ -87,6 +90,7 @@ function App() {
     setDocumentData(data);
     if (analysisResult?.data) {
       setExtractedData(analysisResult.data);
+      parsedSnapshot.current = JSON.parse(JSON.stringify(analysisResult.data));
     }
     setLlmCheckJobId(analysisResult?.llmCheckJobId);
     // После анализа показываем меню выбора категории (до формы полей).
@@ -195,6 +199,8 @@ function App() {
         return (
           <DocumentPreview
             extractedData={extractedData!}
+            parsedSnapshot={parsedSnapshot.current || undefined}
+            documentName={documentData?.fileName}
             selectedTemplate={selectedTemplate!}
             onDocumentGenerated={handleDocumentGenerated}
             onBack={() => setCurrentStep('analysis')}

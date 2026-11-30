@@ -7,6 +7,7 @@ jest.mock('../../../../services/electronApi');
 const mockedGenerate = api.generateDocument as jest.MockedFunction<
   typeof api.generateDocument
 >;
+const mockedJournal = api.journalAppend as jest.MockedFunction<typeof api.journalAppend>;
 
 const baseData = (): ExtractedData => ({
   documentType: 'rtk_application',
@@ -198,5 +199,37 @@ describe('useGenerateDocument', () => {
       error: 'Не удалось сформировать документы.',
       failure: { raw: 'network down', incidentId: expect.any(String) },
     });
+  });
+});
+
+describe('журнал правок (7.13)', () => {
+  it('после генерации пишет строки: разбор против того, что ушло в акт', async () => {
+    mockedGenerate.mockResolvedValue({ success: true, document_id: 'd', file_path: '/a.docx' });
+    const разбор = baseData();
+    const итог = { ...baseData(), fields: { applicantName: 'ООО Одуванчик' } };
+    const { result } = renderHook(() =>
+      useGenerateDocument(итог, template, jest.fn(), разбор, 'заявление.docx')
+    );
+
+    await act(async () => {
+      await result.current.generate();
+    });
+
+    expect(mockedJournal).toHaveBeenCalledTimes(1);
+    const rows = mockedJournal.mock.calls[0][0] as { field: string; final?: string }[];
+    expect(rows.find((r) => r.field === 'applicantName')?.final).toBe('ООО Одуванчик');
+  });
+
+  it('без снимка разбора журнал не пишется, генерация идёт как обычно', async () => {
+    mockedGenerate.mockResolvedValue({ success: true, document_id: 'd', file_path: '/a.docx' });
+    const { result } = renderHook(() =>
+      useGenerateDocument(baseData(), template, jest.fn())
+    );
+
+    await act(async () => {
+      await result.current.generate();
+    });
+
+    expect(mockedJournal).not.toHaveBeenCalled();
   });
 });

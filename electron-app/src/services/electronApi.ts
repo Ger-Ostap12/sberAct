@@ -105,6 +105,10 @@ export interface LlmCheckResult {
   quality: { field: string; level: 'high'; reasons: string[]; source: 'llm-check' } | null;
   /** Значение для ПУСТОГО поля — только когда сошлись все пять условий 7.6. */
   fill: { field: string; value: string; reason: string } | null;
+  /** Цитаты документа вокруг обоих значений: ими юрист и решает спор. */
+  quotes?: { parsed: string; model: string } | null;
+  /** Сходится ли объявленный итог с каждым из значений (только суммы). */
+  arithmetic?: { parsed: boolean; model: boolean } | null;
 }
 
 /** Состояние задачи фоновой проверки полей (GET /llm/checks/{job_id}). */
@@ -113,6 +117,8 @@ export interface LlmChecksStatus {
   status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
   checksDone: number;
   checksTotal: number;
+  /** Поле, которое проверяется прямо сейчас. */
+  current?: string | null;
   /** Растёт по одной проверке, а не приходит целиком в конце. */
   results: LlmCheckResult[];
   /** Причина досрочной остановки: бюджет времени или слабая машина. */
@@ -353,6 +359,8 @@ export interface ElectronAPI {
   llmChecksStatus?: (jobId: string) => Promise<LlmChecksStatus>;
   /** Отменить проверку: юрист ушёл к другому документу. */
   llmChecksCancel?: (jobId: string) => Promise<void>;
+  journalAppend?: (rows: unknown[]) => Promise<void>;
+  journalText?: () => Promise<string>;
 
   /** Проверить оба канала обновления (app+backend и converter). */
   updateCheck?: (chosenPath?: string) => Promise<UpdateCheckResult>;
@@ -556,6 +564,11 @@ export const llmChecksStatus = (jobId: string): Promise<LlmChecksStatus> =>
   webApi.llmChecksStatus!(jobId);
 
 export const llmChecksCancel = (jobId: string): Promise<void> => webApi.llmChecksCancel!(jobId);
+
+/** Журнал правок: пишется локально при генерации, наружу не уходит (7.13). */
+export const journalAppend = (rows: unknown[]): Promise<void> => webApi.journalAppend!(rows);
+
+export const journalText = (): Promise<string> => webApi.journalText!();
 
 /** Версия приложения (десктоп — из main-процесса; браузер — REACT_APP_VERSION). */
 export const getAppVersion = (): Promise<string> => guarded('Не удалось выполнить действие.', () => getApi().getAppVersion());

@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import { isLlmHintsEnabled, setLlmHintsEnabled } from './settingsStore';
 import ConverterSettings from './ConverterSettings';
+import { journalText } from '../../services/electronApi';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -26,6 +27,28 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose }) => {
   useEffect(() => {
     if (open) setLlm(isLlmHintsEnabled());
   }, [open]);
+
+  const [ошибка, setОшибка] = useState('');
+
+  // Выгрузка без диалога сохранения: одинаково работает и в десктопе, и в
+  // браузерном режиме, и не требует нового канала с доступом к файлам.
+  const выгрузить = async () => {
+    setОшибка('');
+    try {
+      const текст = await journalText();
+      if (!текст.trim()) {
+        setОшибка('Журнал пока пуст: он заполняется при генерации актов.');
+        return;
+      }
+      const ссылка = document.createElement('a');
+      ссылка.href = URL.createObjectURL(new Blob([текст], { type: 'text/plain;charset=utf-8' }));
+      ссылка.download = 'журнал-правок.txt';
+      ссылка.click();
+      URL.revokeObjectURL(ссылка.href);
+    } catch {
+      setОшибка('Не удалось прочитать журнал.');
+    }
+  };
 
   const handleToggle = (checked: boolean) => {
     setLlm(checked);
@@ -58,6 +81,20 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose }) => {
           </Typography>
         </Box>
         <ConverterSettings open={open} />
+
+        <Box sx={{ mt: 2 }}>
+          <Button type="button" variant="outlined" size="small" onClick={выгрузить}>
+            Выгрузить журнал правок
+          </Button>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Текстовый файл со списком полей: что дал разбор, что ушло в акт и как
+            вы поступили с пометками. Содержит персональные данные, поэтому
+            хранится только на этом компьютере и никуда не отправляется.
+          </Typography>
+          {ошибка && (
+            <Typography variant="body2" color="error" sx={{ mt: 0.5 }}>{ошибка}</Typography>
+          )}
+        </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Закрыть</Button>

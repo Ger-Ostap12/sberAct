@@ -28,6 +28,7 @@ from document_generator import DocumentGenerator
 from template_manager import TemplateManager
 from creditor_registry import list_banks
 import paths as app_paths
+import edit_journal
 import llm_api
 from llm_api import router as llm_router
 import diagnostics
@@ -678,6 +679,30 @@ async def converter_status():
 # llama-cpp-python и файл модели); с переездом на llama-server бэкенд
 # обслуживает их сам, и docling ради подсказок больше не поднимается.
 app.include_router(llm_router)
+
+
+class JournalRows(BaseModel):
+    """Строки журнала правок. Пишутся при генерации, живут только локально."""
+
+    rows: list = []
+
+
+@app.post("/journal")
+async def journal_append(payload: JournalRows):
+    """Дописать строки в журнал правок.
+
+    Журнал содержит персональные данные и наружу не уходит: ручка только
+    пишет в файл рядом с данными приложения.
+    """
+    записано = edit_journal.append(payload.rows)
+    return {"written": записано, "path": str(edit_journal.path())}
+
+
+@app.get("/journal")
+async def journal_text():
+    """Весь журнал текстом — для кнопки «Выгрузить журнал»."""
+    return Response(content=edit_journal.read_text(),
+                    media_type="text/plain; charset=utf-8")
 
 
 GENERATED_MAX_AGE_H = int(os.environ.get("SBERACT_GENERATED_MAX_AGE_H", "24"))

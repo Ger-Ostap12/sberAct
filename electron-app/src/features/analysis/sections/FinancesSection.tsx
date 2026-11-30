@@ -15,6 +15,7 @@ import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
 import { isFnsCreditor } from '../../../shared/lib/banks';
 import AmountField from '../../../shared/components/AmountField';
 import FieldQualityMark from '../../../shared/components/FieldQualityMark';
+import LlmFieldHint from '../../../shared/components/LlmFieldHint';
 import { FieldQuality, MortgageKind } from '../../../types';
 import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
 
@@ -526,6 +527,7 @@ const FinancesSection: React.FC<FinancesSectionProps> = ({
           <FieldQualityMark quality={q('totalDebt')}>
           {money(editedFields.totalDebt || '', (v) => onFieldChange('totalDebt', v))}
           </FieldQualityMark>
+          <LlmFieldHint field="totalDebt" block="finances" />
         </Box>
       </Grid>
 
@@ -537,6 +539,7 @@ const FinancesSection: React.FC<FinancesSectionProps> = ({
           {money(interestValue, (v) => onFieldChange('interest', v))}
           </FieldQualityMark>
           </BreakdownTip>
+          <LlmFieldHint field="interest" block="finances" />
         </Box>
       </Grid>
 
@@ -569,6 +572,7 @@ const FinancesSection: React.FC<FinancesSectionProps> = ({
           {money(penaltyValue, (v) => onFieldChange('forfeit', v))}
           </FieldQualityMark>
           </BreakdownTip>
+          <LlmFieldHint field="forfeit" block="finances" />
         </Box>
       </Grid>
 
@@ -597,6 +601,7 @@ const FinancesSection: React.FC<FinancesSectionProps> = ({
           })}
           </FieldQualityMark>
           </BreakdownTip>
+          <LlmFieldHint field="principalDebt" block="finances" />
         </Box>
       </Grid>
 
@@ -607,6 +612,7 @@ const FinancesSection: React.FC<FinancesSectionProps> = ({
             onFieldChange('stateDuty16', value);
             onFieldChange('stateDuty', value);
           })}
+          <LlmFieldHint field="stateDuty" block="finances" />
         </Box>
       </Grid>
 

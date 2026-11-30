@@ -103,7 +103,16 @@ describe('useLlmChecks', () => {
     await тик();
     await waitFor(() => expect(screen.getByTestId('issues'))
       .toHaveTextContent('независимая проверка указала другое значение: 75 445,80'));
-    expect(screen.getByTestId('level')).toHaveTextContent('-');
+  });
+
+  it('расхождение красит поле рамкой со своим поводом (7.12)', async () => {
+    mockStatus.mockResolvedValue(состояние([расхождение('principalDebt')]));
+    render(<Probe jobId="j1" />);
+    await тик();
+    // Повод проверки отличается от претензии контракта — это видно в тултипе.
+    await waitFor(() => expect(screen.getByTestId('level')).toHaveTextContent('low'));
+    expect(screen.getByTestId('reasons'))
+      .toHaveTextContent('независимая проверка указала другое значение');
   });
 
   it('совпадение поднимает medium до high и дописывает причину', async () => {

@@ -30,6 +30,10 @@ import { buildMortgagePackage } from './lib/mortgagePackage';
 
 interface DocumentPreviewProps {
   extractedData: ExtractedData;
+  /** Разбор ДО правок юриста — для журнала правок (7.13). */
+  parsedSnapshot?: ExtractedData;
+  /** Имя исходного заявления: по нему строки журнала собираются в дело. */
+  documentName?: string;
   selectedTemplate: TemplateType;
   onDocumentGenerated: (documentPath: string) => void;
   onBack: () => void;
@@ -38,6 +42,8 @@ interface DocumentPreviewProps {
 
 const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   extractedData,
+  parsedSnapshot,
+  documentName,
   selectedTemplate,
   onDocumentGenerated,
   onBack,
@@ -47,7 +53,9 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const { isGenerating, generationResult, generate } = useGenerateDocument(
     extractedData,
     selectedTemplate,
-    onDocumentGenerated
+    onDocumentGenerated,
+    parsedSnapshot,
+    documentName
   );
   const { isDownloading, downloadMessage, download, dismissMessage } = useDownloadDocument();
 

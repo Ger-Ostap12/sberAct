@@ -1,5 +1,6 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
+import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
 import {
   Box,
   Typography,
@@ -84,7 +85,10 @@ const ObligationsSection: React.FC<ObligationsSectionProps> = ({
             </Grid>
             <Grid item xs={12} sm={4}>
               <Box sx={LABEL_OVERLAP_BOX}>
-                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата договора:</Typography>
+                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                  Дата договора:
+                  <LlmHintPending field={`obligations[${index}].contractDate`} block="obligations" />
+                </Typography>
                 <FieldInput
                   fullWidth
                   type="date"
@@ -96,6 +100,7 @@ const ObligationsSection: React.FC<ObligationsSectionProps> = ({
                     shrink: true,
                   }}
                 />
+                <LlmFieldHint field={`obligations[${index}].contractDate`} block="obligations" />
               </Box>
             </Grid>
             <Grid item xs={12}>

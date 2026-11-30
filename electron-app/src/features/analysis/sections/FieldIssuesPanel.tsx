@@ -123,7 +123,8 @@ const ENTRY_LABELS: Record<string, string> = {
 
 const ENTRY_FIELD_RE = /^(\w+)\[(\d+)\]\.(\w+)$/;
 
-const fieldLabel = (field: string): string => {
+/** Человеческая метка поля формы. Общая: её же показывает ход проверки. */
+export const fieldLabel = (field: string): string => {
   const entry = ENTRY_FIELD_RE.exec(field);
   if (entry) {
     const [, list, index, sub] = entry;

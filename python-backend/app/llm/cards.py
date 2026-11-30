@@ -170,8 +170,22 @@ _VALUE_THEN_LABEL = re.compile(
     r"(?=\s*[;\-–—]?\s*\d|\s*$)")
 
 
-_MONEY_HERE = re.compile(r"\d[\d  ]*(?:[.,]\d{1,2})?\s*(?:руб\w*\.?|₽|р\.)")
-_WORDS_HERE = re.compile(r"[А-Яа-яЁё]{3,}")
+_MONEY_PATTERN = r"\d[\d  ]*(?:[.,]\d{1,2})?\s*(?:руб\w*\.?|₽|р\.)"
+_MONEY_HERE = re.compile(_MONEY_PATTERN)
+
+# Обратная раскладка «подпись – значение»: по ней решается, разворачивать ли
+# пары. Судить по словам перед первой суммой нельзя — перечисление часто
+# начинается прямо в предложении, и проза впереди выглядит как подпись.
+_LABEL_THEN_VALUE = re.compile(
+    r"(?P<label>[А-Яа-яЁё][^\d\n;]{2,70}?)"
+    r"\s*[-–—]\s*"
+    r"(?P<value>" + _MONEY_PATTERN + r")")
+
+# «…штрафы, расходы предыдущего взыскателя, а всего 36800,00 руб.»: слова
+# «а всего» принадлежат ИТОГУ, а не предыдущему пункту. При развороте их надо
+# вернуть перед итогом, иначе итог остаётся без подписи, а подпись чужого
+# пункта притягивает его к себе.
+_TOTAL_TAIL = re.compile(r"[,;]?\s*(?:а\s+)?(?:всего|итого)\s*$", re.IGNORECASE)
 
 
 def _enumeration_start(fragment: str) -> int:
@@ -188,25 +202,54 @@ def _enumeration_start(fragment: str) -> int:
     return start
 
 
+def _without_total_tail(label: str) -> tuple:
+    """Подпись пункта и отрезанный от неё зачин итога («а всего»)."""
+    подпись = (label or "").strip(" ,;")
+    найден = _TOTAL_TAIL.search(подпись)
+    if найден is None:
+        return подпись, ""
+    return подпись[:найден.start()].strip(" ,;"), подпись[найден.start():].strip(" ,;")
+
+
 def label_first(fragment: str) -> str:
     """Развернуть пары «значение – подпись» в «подпись – значение».
 
-    Раскладка определяется по ПЕРВОМУ пункту перечисления: пара «значение –
-    подпись» локально неотличима от конца одного пункта и начала следующего.
+    Раскладка определяется СРАВНЕНИЕМ: каких пар в области больше — «значение –
+    подпись» или «подпись – значение». Локально одна пара от другой неотличима
+    (конец одного пункта и начало следующего выглядят одинаково), поэтому решает
+    перевес, а при равенстве фрагмент остаётся как есть.
+
+    Прежнее правило судило по словам перед первой суммой и ломалось на
+    перечислении внутри предложения: «1) Договор №4618795005 от 05.05.2025
+    задолженность 16000,00 руб. - сумма основного долга, 4480,00 руб. - сумма
+    процентов…». Замер на этом заявлении (30.11.2026): без разворота модель
+    отвечает на вопрос о процентах «16320,00» (штрафы), с разворотом —
+    «4480,00».
     """
     start = _enumeration_start(fragment)
     head, region = fragment[:start], fragment[start:]
-    first = _MONEY_HERE.search(region)
-    if first is None or _WORDS_HERE.search(region[:first.start()]):
-        return fragment  # подпись уже впереди
     pairs = list(_VALUE_THEN_LABEL.finditer(region))
+    if len(_LABEL_THEN_VALUE.findall(region)) >= len(pairs):
+        return fragment  # подпись уже впереди
     if len(pairs) < 2:
         return fragment
     pieces, cursor = [head], 0
-    for pair in pairs:
-        pieces.append(region[cursor:pair.start()])
-        pieces.append("%s – %s" % (pair.group("label").strip(" ,;"),
-                                   pair.group("value").strip()))
+    for номер, pair in enumerate(pairs):
+        # Точка с запятой между пунктами обязательна: запятая исходника уходит
+        # в подпись, и без разделителя пункты склеиваются («57439.17 руб.
+        # проценты – 45273.55 руб. пени»), а модель снова съезжает на строку.
+        между = region[cursor:pair.start()].rstrip(" ,;")
+        pieces.append(между + " " if между else "")
+        if номер:
+            pieces.append("; ")
+        подпись, хвост = _without_total_tail(pair.group("label"))
+        if not подпись:
+            # Подписи не осталось — разворачивать нечего, пункт идёт как есть.
+            pieces.append(pair.group(0))
+        else:
+            pieces.append("%s – %s" % (подпись, pair.group("value").strip()))
+            if хвост:
+                pieces.append(" " + хвост)
         cursor = pair.end()
     pieces.append(region[cursor:])
     return " ".join("".join(pieces).split())

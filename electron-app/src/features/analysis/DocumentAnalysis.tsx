@@ -2,7 +2,7 @@ import { datesSectionError } from './lib/dateFields';
 import StepNavigation from '../../shared/components/StepNavigation';
 import { judgeSubstitutionError, resetJudgeSubstitution } from './lib/judgeSubstitution';
 import { mortgageChoicesError, resetMortgageChoices } from './lib/mortgageChoices';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Card,
@@ -54,6 +54,9 @@ import CourtSection from './sections/CourtSection';
 import FieldIssuesPanel from './sections/FieldIssuesPanel';
 import { LlmHintsProvider } from './lib/LlmHintsContext';
 import { useLlmChecks } from './lib/useLlmChecks';
+import { LlmChecksProvider } from './lib/LlmChecksContext';
+import LlmChecksProgress from './sections/LlmChecksProgress';
+import { parseFieldKey } from './lib/fieldPath';
 import LlmHintsProgress from './sections/LlmHintsProgress';
 import DocumentTypeWarning from './sections/DocumentTypeWarning';
 import DebtorNameWarning from './sections/DebtorNameWarning';
@@ -707,6 +710,15 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     [analysisResult?.fieldIssues, llmChecks.issues],
   );
 
+  // «Подставить» в баннере расхождения: решение юриста, а не слоя. Через ref,
+  // чтобы ссылка на обработчик была стабильной и правка поля не перерисовывала
+  // всю форму на каждой клавише.
+  const applyCheckRef = useRef<(field: string, value: string) => void>(() => undefined);
+  const applyCheckValue = useCallback(
+    (field: string, value: string) => applyCheckRef.current(field, value),
+    [],
+  );
+
   // Плоская карта «ключ поля формы → текущее значение» для теневой LLM-проверки.
   // Формат ключей массивов (`debtors[0].inn`) — тот же, что у fieldQuality:
   // подсказка должна лечь на конкретную строку, а не на блок целиком.
@@ -1087,6 +1099,23 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     setAnalysisResult({ ...analysisResult, debtors: updated });
   };
 
+  // Маршрут «Подставить» из баннера расхождения: плоское поле правится как
+  // обычно, запись списка — своим обработчиком, иначе значение уехало бы мимо
+  // карточки и юрист увидел бы, что кнопка «ничего не сделала».
+  applyCheckRef.current = (field: string, value: string) => {
+    const path = parseFieldKey(field);
+    if (!path) {
+      handleFieldChange(field, value);
+      return;
+    }
+    if (path.list === 'debtors') updateDebtor(path.index, path.sub as keyof Debtor, value);
+    else if (path.list === 'thirdParties') {
+      updateThirdParty(path.index, path.sub as keyof ThirdParty, value);
+    } else if (path.list === 'obligations') {
+      updateObligation(path.index, { [path.sub]: value } as Partial<Obligation>);
+    }
+  };
+
   const toggleActSelection = (actId: string) => {
     setSelectedActs(prevActs =>
       prevActs.map(act =>
@@ -1366,12 +1395,18 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                   это то, что юрист смотрит раньше остальной формы. */}
               <FieldIssuesPanel issues={issuesWithChecks} />
 
+              <LlmChecksProvider
+                checks={llmChecks}
+                onApply={applyCheckValue}
+                documentName={documentData?.fileName}
+              >
               <LlmHintsProvider
                 rawText={analysisResult?.rawText}
                 regexValues={llmRegexValues}
                 enabled={isMortgage}
                 mortgageKind={mortgageKind}
               >
+              <LlmChecksProgress />
               <LlmHintsProgress />
 
               <Grid container spacing={2} sx={{ width: '100%' }}>
@@ -1654,6 +1689,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 )}
               </Grid>
               </LlmHintsProvider>
+              </LlmChecksProvider>
             </CardContent>
           </Card>
         </Grid>

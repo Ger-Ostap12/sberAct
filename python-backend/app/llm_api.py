@@ -255,6 +255,13 @@ def _run_check_job(job_id: str, result: dict) -> None:
                 return
             job["results"].append(one)
             job["checks_done"] = len(job["results"])
+            job["current"] = None
+
+    def on_start(field: str) -> None:
+        with _JOBS_LOCK:
+            job = _CHECKS.get(job_id)
+            if job is not None:
+                job["current"] = field
 
     try:
         tasks = llm_checks.build_tasks(result)
@@ -275,12 +282,14 @@ def _run_check_job(job_id: str, result: dict) -> None:
                         job["error"] = info.get("reason") or "сервер не поднялся"
                 return
         stopped = llm_checks.run_checks(tasks, on_result, should_cancel,
-                                        fields=(result or {}).get("fields"))
+                                        fields=(result or {}).get("fields"),
+                                        on_start=on_start)
         with _JOBS_LOCK:
             job = _CHECKS.get(job_id)
             if job is not None:
                 job["status"] = "cancelled" if job.get("cancel") else "done"
                 job["stopped"] = stopped
+                job["current"] = None
     except Exception as exc:  # noqa: BLE001
         logger.exception("llm-checks: задача %s упала", job_id)
         with _JOBS_LOCK:
@@ -339,6 +348,8 @@ async def checks_status(job_id: str):
             "status": job["status"],
             "checksDone": job.get("checks_done", 0),
             "checksTotal": job.get("checks_total", 0),
+            # Поле, которое считается прямо сейчас: форма показывает его имя.
+            "current": job.get("current"),
             "results": list(job["results"]),
             # Причина досрочной остановки: бюджет времени или слабая машина.
             "stopped": job.get("stopped"),

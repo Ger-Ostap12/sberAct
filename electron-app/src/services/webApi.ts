@@ -440,6 +440,23 @@ export const webApi: ElectronAPI = {
     return (await res.json()) as LlmChecksStatus;
   },
 
+  journalAppend: async (rows: unknown[]): Promise<void> => {
+    try {
+      await fetchBackend('/journal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows }),
+      });
+    } catch {
+      /* журнал — вспомогательный: его отказ не должен мешать работе юриста */
+    }
+  },
+
+  journalText: async (): Promise<string> => {
+    const res = await fetchBackend('/journal');
+    return res.text();
+  },
+
   llmChecksCancel: async (jobId: string): Promise<void> => {
     try {
       await fetchBackend(`/llm/checks/${encodeURIComponent(jobId)}`, { method: 'DELETE' });

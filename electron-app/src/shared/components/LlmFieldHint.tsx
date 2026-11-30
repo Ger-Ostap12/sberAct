@@ -2,6 +2,8 @@ import React from 'react';
 import { Alert, AlertTitle, Box, Tooltip } from '@mui/material';
 import PendingIcon from '@mui/icons-material/HourglassEmpty';
 import { useLlmHints } from '../../features/analysis/lib/LlmHintsContext';
+import { useLlmChecksContext } from '../../features/analysis/lib/LlmChecksContext';
+import LlmCheckBanner from './LlmCheckBanner';
 
 /**
  * Подсказка теневого LLM-слоя у конкретного поля.
@@ -28,6 +30,21 @@ interface LlmFieldHintProps {
 /** Маленькая иконка у метки поля: «проверяем». Без текста, без блокировки. */
 export const LlmHintPending: React.FC<LlmFieldHintProps> = ({ field, block, edited }) => {
   const { running, hintFor, isBlockDone } = useLlmHints();
+  const checks = useLlmChecksContext();
+  // Слой проверки считает поля по одному, поэтому значок ставим ТОЛЬКО у того
+  // поля, которое считается сейчас: зажечь его у всех непроверенных значило бы
+  // засыпать форму иконками.
+  const проверяется = checks.running && checks.current === field;
+  if (проверяется) {
+    return (
+      <Tooltip title="Идёт независимая проверка этого поля">
+        <PendingIcon
+          data-testid="llm-check-pending"
+          sx={{ fontSize: 14, opacity: 0.45, ml: 0.5, verticalAlign: 'middle' }}
+        />
+      </Tooltip>
+    );
+  }
   if (edited || !running || isBlockDone(block) || hintFor(field)) return null;
   return (
     <Tooltip title="Идёт проверка поля вторым способом">
@@ -43,7 +60,10 @@ export const LlmHintPending: React.FC<LlmFieldHintProps> = ({ field, block, edit
 const LlmFieldHint: React.FC<LlmFieldHintProps> = ({ field, block, edited }) => {
   const { hintFor, dismiss } = useLlmHints();
   const hint = hintFor(field);
-  if (edited || !hint) return null;
+  // Поле ведёт слой проверки выбором кандидата — баннер его, со своим поводом
+  // и цитатами. Старый слой по таким полям молчит (CARD_CHECKED_FIELDS).
+  if (!hint) return <LlmCheckBanner field={field} />;
+  if (edited) return null;
   return (
     <Box sx={{ mt: 0.5 }}>
       <Alert

@@ -31,8 +31,8 @@ const Подсказки: React.FC = () => {
   const { hintFor } = useLlmHints();
   return (
     <div>
-      <div data-testid="карточка">{hintFor('debtors[0].name')?.value ?? 'молчит'}</div>
-      <div data-testid="прочее">{hintFor('debtors[0].inn')?.value ?? 'молчит'}</div>
+      <div data-testid="карточка">{hintFor('debtors[0].name')?.llmValue ?? 'молчит'}</div>
+      <div data-testid="прочее">{hintFor('debtors[0].inn')?.llmValue ?? 'молчит'}</div>
     </div>
   );
 };
@@ -60,8 +60,8 @@ describe('LlmHintsProvider — поля, перешедшие на карточ�
       blocksDone: 1,
       blocksTotal: 1,
       hints: [
-        { field: 'debtors[0].name', value: 'Иванов Иван Иванович', block: 'debtors' },
-        { field: 'debtors[0].inn', value: '644986285759', block: 'debtors' },
+        { field: 'debtors[0].name', label: 'Должник', block: 'debtors', regexValue: 'Иванов', llmValue: 'Иванов Иван Иванович' },
+        { field: 'debtors[0].inn', label: 'ИНН', block: 'debtors', regexValue: '', llmValue: '644986285759' },
       ],
     });
     render(

@@ -8,7 +8,7 @@ import time
 import value_readers
 import value_scanners
 
-from . import autofill, cards, client, field_queue, matching, verdict
+from . import autofill, cards, client, field_queue, matching, quotes, verdict
 from . import budget as budget_module
 
 
@@ -190,7 +190,8 @@ def build_tasks(result: dict) -> list:
     return field_queue.order_tasks(collect_tasks(result), result)
 
 
-def run_checks(tasks, on_result, should_cancel=None, fields=None, budget=None):
+def run_checks(tasks, on_result, should_cancel=None, fields=None, budget=None,
+               on_start=None):
     """Каждая проверка отдаётся вызывающему сразу, а не пачкой в конце: юрист
     читает форму сверху вниз и ждать весь прогон не должен.
 
@@ -205,6 +206,10 @@ def run_checks(tasks, on_result, should_cancel=None, fields=None, budget=None):
         reason = budget.stop_reason()
         if reason:
             return reason
+        if on_start is not None:
+            # Имя поля нужно форме: юрист должен видеть, что считается сейчас,
+            # иначе фоновая работа выглядит зависанием.
+            on_start(task.get("field"))
         started = time.monotonic()
         один = _one_check(task, fields)
         budget.note(time.monotonic() - started)
@@ -253,7 +258,19 @@ def _one_check(task: dict, fields=None) -> dict:
             "logprob": None if answer is None else answer["logprob"],
             "issue": verdict.as_issue(field, outcome, parsed_text, chosen),
             "quality": verdict.as_quality(field, outcome),
-            "fill": verdict.as_fill(field, outcome, _fill_value(kind, chosen))}
+            "fill": verdict.as_fill(field, outcome, _fill_value(kind, chosen)),
+            "quotes": quotes.both(fragment, parsed_text, chosen, kind),
+            "arithmetic": _arithmetic(fields, field, kind, parsed_text, chosen)}
+
+
+def _arithmetic(fields, field, kind, parsed_text, chosen) -> dict:
+    """Сходится ли итог с каждым из двух значений. Объективный довод для спора
+    о сумме: с одним значением разбивка сходится с объявленным итогом, с другим
+    нет. Для неденежных полей довода нет — там None."""
+    if kind != "money" or field not in autofill.SUMMABLE:
+        return None
+    return {"parsed": autofill.arithmetic_confirms(fields or {}, field, parsed_text),
+            "model": autofill.arithmetic_confirms(fields or {}, field, chosen)}
 
 
 def _fill_value(kind, chosen):
