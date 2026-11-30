@@ -20,6 +20,29 @@ def pytest_addoption(parser):
     )
 
 
+def _slow_files():
+    """Имена медленных файлов тестов; список ведётся по `pytest --durations`."""
+    путь = Path(__file__).resolve().parent / "slow_tests.txt"
+    if not путь.is_file():
+        return set()
+    строки = путь.read_text(encoding="utf-8").splitlines()
+    return {s.strip() for s in строки if s.strip() and not s.startswith("#")}
+
+
+def pytest_collection_modifyitems(config, items):
+    """Маркеры расставляются по расположению и списку, а не руками в 225 файлах."""
+    медленные = _slow_files()
+    for item in items:
+        путь = Path(str(item.fspath))
+        части = set(путь.parts)
+        if "golden" in части or "golden_gen" in части:
+            item.add_marker(pytest.mark.golden)
+        elif путь.name in медленные:
+            item.add_marker(pytest.mark.slow)
+        else:
+            item.add_marker(pytest.mark.fast)
+
+
 def pytest_sessionstart(session):
     if not session.config.getoption("--require-golden-corpus"):
         return
