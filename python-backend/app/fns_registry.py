@@ -1,6 +1,6 @@
 """Реестр налоговых органов (ФНС): выверенный юр-адрес по имени органа.
 
-Источник — сгенерированный `fns_data.py` (из выгрузки ФНС). Модуль строит по нему
+Источник — `data/fns_offices.csv` (выгрузка ФНС). Модуль строит по нему
 индексы и по имени налогового органа (в т.ч. в форме, собранной анализатором —
 «ФНС России в лице Межрайонной ИФНС России № N по <регион>») возвращает адрес.
 
@@ -82,9 +82,10 @@ def _locality(address: str) -> str:
 @lru_cache(maxsize=1)
 def _index() -> Dict[Tuple, list]:
     try:
-        from fns_data import FNS_DATA
+        import resources
+        FNS_DATA = resources.read_table("fns_offices.csv")
     except Exception as exc:  # нет данных — работаем на regex-фолбэке
-        logger.warning(f"Реестр ФНС недоступен (fns_data не импортирован): {exc}")
+        logger.warning(f"Реестр ФНС недоступен (справочник не прочитан): {exc}")
         return {}
     idx: Dict[Tuple, list] = {}
 

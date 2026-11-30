@@ -41,12 +41,15 @@ for src, dest in (
     if src.exists():
         datas.append((str(src), dest))
 
+# Справочники (ФНС, опека, улицы) читаются файлами через resources.data_dir().
+datas.append((str(app_dir / "data"), "data"))
+
 # Локальные модули бэкенда: импортируются по имени (from document_analyzer import ...),
 # статический анализ PyInstaller их не находит — перечисляем явно.
 hiddenimports += [
     'amounts_mixin', 'classify_mixin', 'creditor_registry', 'document_analyzer',
     'document_generator', 'docx_edit', 'docx_ops_mixin', 'field_contract', 'fio_detector',
-    'fns_data', 'fns_registry', 'formatting_mixin', 'generator_inflection_mixin',
+    'fns_registry', 'formatting_mixin', 'generator_inflection_mixin', 'resources',
     'inflection_mixin', 'ip_mixin', 'label_synonyms', 'morph_utils', 'nlp_natasha',
     'obligations_mixin', 'obligations_render_mixin', 'org_normalizer', 'parties_mixin',
     'paths', 'patterns', 'prior_collection_mixin', 'requisites_validation',

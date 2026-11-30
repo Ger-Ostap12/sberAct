@@ -3,7 +3,16 @@
 import re
 from typing import Dict, List, Optional, Tuple
 
-from guardianship_data import GUARDIANSHIP_OFFICES, ROSTOV_STREETS
+import resources
+
+GUARDIANSHIP_OFFICES = {
+    строка["DISTRICT"]: {"NAME": строка["NAME"], "ADDRESS": строка["ADDRESS"]}
+    for строка in resources.read_table("guardianship_offices.csv")
+}
+ROSTOV_STREETS = [
+    (строка["NAME"], строка["TYPE"], строка["DISTRICT"])
+    for строка in resources.read_table("rostov_streets.csv")
+]
 
 # Сокращения видов улиц из адресов заявлений -> вид, как он назван в реестре.
 _STREET_KINDS = {
