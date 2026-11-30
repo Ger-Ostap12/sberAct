@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+import log_safety
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -25,13 +26,8 @@ LOCK = threading.RLock()
 EVENTS = deque(maxlen=500)
 FILE_HANDLER = None
 LOGGER = logging.getLogger(__name__)
-PRIVATE_PAYLOAD = re.compile(
-    r"""requestData\s*:|(?:debtorName|applicantName|rawText|passportNumber|edited_text)["']?\s*[:=]|Данные для замены|Очищенные данные|Полученные данные""",
-    re.I,
-)
-LONG_NUMBER = re.compile(r"(?<!\d)\d{10,19}(?!\d)")
-PERSON_NAME = re.compile(r"\b[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\b")
-USER_PATH = re.compile(r"(?i)([\\/]Users[\\/])[^\\/\s]+")
+# Чистка ПДн живёт в log_safety: её же вешаем фильтром на весь журнал.
+redact = log_safety.redact
 OPERATION_MESSAGES = {
     "/analyze-document": "Не удалось проанализировать документ.",
     "/analyze-text": "Не удалось проанализировать текст.",
@@ -54,17 +50,6 @@ def operation_message(path):
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 MODULE_PATTERN = re.compile(r"No module named ['\"](?P<module>[\w.]+)['\"]", re.I)
-
-
-def redact(value):
-    text = str(value)
-    text = "\n".join(
-        "[содержимое заявления скрыто]" if PRIVATE_PAYLOAD.search(line) else line for line in text.split("\n")
-    )
-    text = USER_PATH.sub(r"\1[пользователь]", text)
-    text = LONG_NUMBER.sub("[реквизит скрыт]", text)
-    text = PERSON_NAME.sub("[ФИО скрыто]", text)
-    return text[:2000] + "\n[часть журнала сокращена]\n" + text[-9000:] if len(text) > 12000 else text
 
 
 def event(component, message, *, level="error", code="", incident_id=""):

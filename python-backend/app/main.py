@@ -11,13 +11,16 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+import api_token
 import diagnostics
 import edit_journal
 import llm_api
+import log_safety
 import paths as app_paths
 import uvicorn
 from archive_name import archive_name_for_documents, content_disposition
@@ -27,41 +30,12 @@ from document_generator import DocumentGenerator
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from llm_api import router as llm_router
 from pydantic import BaseModel
 from template_manager import TemplateManager
 
 logger = logging.getLogger(__name__)
-
-def _get_frontend_dir() -> Optional[Path]:
-    """Путь к собранному React: рядом с exe (frontend/build) или в _internal."""
-    if getattr(sys, "frozen", False):
-        exe_dir = Path(sys.executable).parent
-        candidates = [
-            exe_dir / "frontend",
-            exe_dir / "build",
-            exe_dir / "_internal" / "frontend",
-            exe_dir / "_internal" / "build",
-        ]
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass:
-            me = Path(meipass)
-            candidates.extend([me / "frontend", me / "build"])
-        for p in candidates:
-            if p.exists() and (p / "index.html").exists():
-                logger.info("Frontend found at %s", p)
-                return p
-        logger.warning("Frontend not found in exe bundle")
-        return None
-    project_root = Path(__file__).resolve().parents[2]
-    build_path = project_root / "electron-app" / "build"
-    if (build_path / "index.html").exists():
-        return build_path
-    return None
-
-frontend_dir = _get_frontend_dir()
 
 app = FastAPI(
     title="SberAct Document Generator API",
@@ -69,41 +43,38 @@ app = FastAPI(
     version="1.0.0"
 )
 
-def _mount_frontend_static(app: FastAPI, frontend_dir: Path) -> None:
-    """
-    Монтирует статику фронтенда, не падая если структура сборки отличается.
-    - CRA обычно кладет файлы в `static/` и ссылается на `/static/...`
-    - Vite обычно кладет файлы в `assets/` и ссылается на `/assets/...`
-    """
-    static_dir = frontend_dir / "static"
-    assets_dir = frontend_dir / "assets"
+# Источники наших окон: прод грузится с file:// и даёт «null», dev — с :3000.
+# Звёздочка вместе с allow_credentials пускала любую открытую страницу браузера.
+ALLOWED_ORIGINS = [
+    "null",
+    "file://",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
 
-    mounted_any = False
-    if static_dir.exists() and static_dir.is_dir():
-        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
-        mounted_any = True
-    else:
-        logger.warning("Frontend 'static' dir not found at %s", static_dir)
-
-    if assets_dir.exists() and assets_dir.is_dir():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
-        mounted_any = True
-    else:
-        logger.info("Frontend 'assets' dir not found at %s", assets_dir)
-
-    if not mounted_any:
-        logger.warning("No frontend static assets mounted (static/assets not found)")
-
-
-# Настройка CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # В продакшене ограничить до конкретных доменов
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Request-ID"],
 )
+
+
+@app.middleware("http")
+async def check_api_token(request: Request, call_next):
+    """Запрос без токена отклоняется; preflight пропускаем — его шлёт браузер сам."""
+    if request.method != "OPTIONS" and not api_token.allowed(
+        request.url.path, request.headers.get(api_token.HEADER, "")
+    ):
+        return JSONResponse({"detail": "Доступ к API без токена"}, status_code=401)
+    return await call_next(request)
+
+
+api_token.warn_if_open()
+# Журнал чистится от ПДн: INFO уходит в stderr, а Electron кладёт его в файл.
+log_safety.install()
 
 diagnostics.install(app, app_paths.data_root() / "logs")
 
@@ -125,76 +96,28 @@ template_manager = TemplateManager()
 _ANALYSIS_LOCK = threading.Lock()
 _GENERATION_LOCK = threading.Lock()
 
+
+def document_ids_from(raw) -> list:
+    """Список идентификаторов из строки через запятую, только UUID.
+
+    Идентификатор уезжает в имя файла (`<id>.docx`), поэтому непроверенное
+    значение — это путь, которым можно выйти из папки сгенерированных актов.
+    """
+    ids = []
+    for часть in str(raw or "").split(","):
+        часть = часть.strip()
+        if not часть:
+            continue
+        try:
+            ids.append(str(uuid.UUID(часть)))
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Неверный идентификатор документа")
+    return ids
+
 @app.get("/")
 async def root():
-    if frontend_dir:
-        index_path = frontend_dir / "index.html"
-        html = index_path.read_text(encoding="utf-8")
-        inject = '''
-        <script>
-        (function() {
-          // Ждем немного, чтобы preload.js успел загрузиться
-          var checkAttempts = 0;
-          var maxAttempts = 20; // Увеличиваем количество попыток
-          function checkElectronAPI() {
-            checkAttempts++;
-            // Проверяем, загружен ли Electron API из preload.js
-            // ВАЖНО: Проверяем не только analyzeDocument, но и downloadAllDocuments
-            if (window.electronAPI &&
-                typeof window.electronAPI.analyzeDocument === 'function' &&
-                typeof window.electronAPI.downloadAllDocuments === 'function') {
-              console.log('[index] Electron API loaded from preload.js');
-              console.log('[index] Available methods:', Object.keys(window.electronAPI));
-              console.log('[index] downloadAllDocuments type:', typeof window.electronAPI.downloadAllDocuments);
-              // НЕ загружаем web-api.js если Electron API уже есть
-              return;
-            } else if (checkAttempts < maxAttempts) {
-              // Продолжаем проверять
-              console.log('[index] Waiting for Electron API, attempt', checkAttempts, 'of', maxAttempts);
-              setTimeout(checkElectronAPI, 100);
-            } else {
-              // После всех попыток, если Electron API все еще нет, загружаем fallback
-              console.warn('[index] Electron API not found after', maxAttempts, 'attempts');
-              console.warn('[index] window.electronAPI exists:', !!window.electronAPI);
-              if (window.electronAPI) {
-                console.warn('[index] window.electronAPI methods:', Object.keys(window.electronAPI));
-                console.warn('[index] downloadAllDocuments exists:', !!window.electronAPI.downloadAllDocuments);
-              }
-              console.warn('[index] Loading web-api.js fallback');
-              var script = document.createElement('script');
-              script.src = '/web-api.js';
-              document.body.appendChild(script);
-            }
-          }
-          // Начинаем проверку через небольшую задержку
-          setTimeout(checkElectronAPI, 50);
-        })();
-        </script>
-        '''
-        if inject not in html:
-            html = html.replace("</body>", inject + "\n</body>")
-        return HTMLResponse(html)
     return {"message": "SberAct Document Generator API", "status": "running"}
 
-if frontend_dir:
-    _mount_frontend_static(app, frontend_dir)
-
-    def _web_api_path():
-        if getattr(sys, "frozen", False):
-            exe_dir = Path(sys.executable).parent
-            meipass = getattr(sys, "_MEIPASS", None)
-            for base in (exe_dir, exe_dir / "_internal", Path(meipass) if meipass else None):
-                if base and (base / "static" / "web-api.js").exists():
-                    return base / "static" / "web-api.js"
-        return Path(__file__).resolve().parent / "static" / "web-api.js"
-
-    @app.get("/web-api.js")
-    async def serve_web_api():
-        p = _web_api_path()
-        if p.exists():
-            return FileResponse(p, media_type="application/javascript")
-        from fastapi.responses import Response
-        return Response(status_code=404)
 
 @app.get("/favicon.ico")
 async def favicon():
@@ -730,6 +653,10 @@ async def _generated_cleanup_loop() -> None:
 
 @contextlib.asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    # Обработчики uvicorn появляются позже импорта — чистку вешаем ещё раз.
+    log_safety.install()
+    for имя in ("uvicorn", "uvicorn.access", "uvicorn.error"):
+        log_safety.install(logging.getLogger(имя))
     # Сторож простоя: UI больше не гасит конвертер после каждого файла, память
     # возвращает этот таймер. Задача-демон, живёт столько же, сколько приложение.
     watchdog = asyncio.create_task(_converter_idle_watchdog())
@@ -901,10 +828,10 @@ async def generate_document(request_data: Dict[str, Any]):
         raise HTTPException(status_code=500, detail=diagnostics.failure(e, message='Не удалось сформировать документы.'))
 
 @app.get("/download-document/{document_id}")
-async def download_document(document_id: str):
-    """
-    Скачивает сгенерированный документ
-    """
+async def download_document(document_id: uuid.UUID):
+    """Отдаёт сгенерированный документ по идентификатору."""
+    # Реестр и имена файлов — на строках, тип в подписи нужен для ПРОВЕРКИ.
+    document_id = str(document_id)
     try:
         # Используем ту же папку, что и document_generator (абсолютный путь при frozen)
         generated_dir = document_generator.generated_dir
@@ -946,7 +873,7 @@ async def download_zip_get(ids: str = ""):
 
     if not ids:
         raise HTTPException(status_code=400, detail="Не указаны ID документов (ids)")
-    doc_ids = [i.strip() for i in ids.split(",") if i.strip()]
+    doc_ids = document_ids_from(ids)
     if not doc_ids:
         raise HTTPException(status_code=400, detail="Не указаны ID документов")
     try:
@@ -1011,7 +938,7 @@ async def download_zip_save(payload: Dict[str, Any]):
     if not ids:
         raise HTTPException(status_code=400, detail="Не указаны ID документов (ids)")
 
-    doc_ids = [i.strip() for i in ids.split(",") if i.strip()]
+    doc_ids = document_ids_from(ids)
     if not doc_ids:
         raise HTTPException(status_code=400, detail="Не указаны ID документов")
 
@@ -1086,17 +1013,8 @@ async def download_all_documents(request: dict):
         import zipfile
         from pathlib import Path
 
-        logger.info(f" API: Получен запрос на скачивание документов")
-        logger.info(f" API: Данные запроса: {request}")
 
-        document_ids = request.get('document_ids', '')
-        download_path = request.get('download_path', '')
-
-        logger.info(f" API: ID документов: {document_ids}")
-        logger.info(f" API: Путь для скачивания: {download_path}")
-
-        # Парсим ID документов
-        ids = document_ids.split(',') if document_ids else []
+        ids = document_ids_from(request.get('document_ids', ''))
 
         if not ids:
             raise HTTPException(status_code=400, detail="Не указаны ID документов")
@@ -1145,7 +1063,7 @@ async def get_download_paths():
     try:
         from pathlib import Path
 
-        logger.info(f" API: Получен запрос на список путей для скачивания")
+        logger.info("Запрос на список путей для скачивания")
 
         # Предлагаем несколько вариантов путей
         paths = [
@@ -1177,12 +1095,10 @@ async def get_download_paths():
         raise HTTPException(status_code=500, detail=diagnostics.failure(e, message='Не удалось получить папки для сохранения.'))
 
 @app.delete("/documents/{document_id}")
-async def delete_document(document_id: str):
-    """
-    Удаляет сгенерированный документ
-    """
+async def delete_document(document_id: uuid.UUID):
+    """Удаляет сгенерированный документ."""
     try:
-        success = document_generator.delete_document(document_id)
+        success = document_generator.delete_document(str(document_id))
 
         if success:
             return {"success": True, "message": "Документ удален"}

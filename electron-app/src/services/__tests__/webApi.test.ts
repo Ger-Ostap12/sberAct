@@ -366,3 +366,33 @@ it('сбор диагностики не зависает вместе с нед
     expect(global.fetch).toHaveBeenCalled();
   } finally { jest.useRealTimers(); }
 });
+
+describe('токен доступа', () => {
+  const okJson = (body: unknown) =>
+    ({ ok: true, status: 200, json: async () => body, text: async () => '' } as unknown as Response);
+
+  afterEach(() => {
+    delete (window as any).electronAPI;
+  });
+
+  it('заголовок уходит, когда мост отдал токен', async () => {
+    (window as any).electronAPI = { apiToken: () => 'token-123' };
+    const fetchMock = jest.fn(async () => okJson({ ok: true }));
+    (global as any).fetch = fetchMock;
+
+    await webApi.converterStatus();
+
+    const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((opts.headers as Record<string, string>)['X-SberAct-Token']).toBe('token-123');
+  });
+
+  it('без моста заголовка нет: бэкенд поднят снаружи и токена не требует', async () => {
+    const fetchMock = jest.fn(async () => okJson({ ok: true }));
+    (global as any).fetch = fetchMock;
+
+    await webApi.converterStatus();
+
+    const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit | undefined];
+    expect((opts?.headers as Record<string, string> | undefined)?.['X-SberAct-Token']).toBeUndefined();
+  });
+});

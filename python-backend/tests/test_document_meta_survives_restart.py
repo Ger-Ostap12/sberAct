@@ -1,6 +1,7 @@
 """Имя скачанного акта не теряется после перезапуска бэкенда: подпись лежит рядом."""
 import asyncio
 import json
+import uuid
 import sys
 from pathlib import Path
 
@@ -19,7 +20,8 @@ main = pytest.importorskip("main")
 def акт_без_реестра():
     """Файл и подпись на диске, в памяти — ничего (как после перезапуска)."""
     генератор = main.document_generator
-    doc_id = "тест-подпись-1"
+    # API требует UUID: идентификатор уезжает в имя файла.
+    doc_id = str(uuid.uuid4())
     docx = генератор.generated_dir / f"{doc_id}.docx"
     docx.parent.mkdir(parents=True, exist_ok=True)
     docx.write_bytes(b"PK\x03\x04 fake docx")

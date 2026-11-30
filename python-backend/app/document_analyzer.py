@@ -683,7 +683,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if not text:
                 raise ValueError("Не удалось извлечь текст из документа")
 
-            logger.info(f"Извлеченный текст (первые 500 символов): {text[:500]}")
+            logger.info("Извлечено символов текста: %d", len(text))
 
 
             raw_text = text

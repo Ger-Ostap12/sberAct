@@ -4,6 +4,7 @@ import asyncio
 from io import BytesIO
 import json
 import subprocess
+import uuid
 import sys
 from unittest.mock import Mock
 import zipfile
@@ -134,7 +135,9 @@ def test_real_api_missing_template_and_download_do_not_become_500(backend, monke
             assert "Определение о принятии" in response.json()["detail"]["message"]
             assert "acceptance_definition" not in response.json()["detail"]["message"]
             assert "ИП" in response.json()["detail"]["message"]
-            response = await client.get("/download-document/missing")
+            # Идентификатор проверяется как UUID: чужой путь не доходит до поиска.
+            assert (await client.get("/download-document/missing")).status_code == 422
+            response = await client.get("/download-document/%s" % uuid.uuid4())
             assert response.status_code == 404, response.text
             for error, code in [
                 (PermissionError("native denied"), "ACCESS_DENIED"),

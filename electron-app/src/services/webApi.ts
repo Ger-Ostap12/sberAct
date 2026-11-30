@@ -16,10 +16,9 @@ import {
 } from './electronApi';
 import { backendError } from '../shared/lib/convertErrors';
 
-// Веб-реализация того же контракта, что и мост Electron (preload). Позволяет
-// открывать приложение в обычном браузере: все операции идут прямыми fetch к
-// backend (CORS на бэкенде открыт). Отличия от десктопа: скачивание падает в
-// папку «Загрузки» браузера (без нативного диалога), выбор файла по пути недоступен.
+// Прямые fetch к бэкенду — транспорт того же контракта, что и мост Electron.
+// Название историческое: сейчас через него ходит ДЕСКТОП (конвертер, LLM,
+// журнал), а браузерный режим закрыт — бэкенд страницу больше не отдаёт.
 
 const BASE_URLS = ['http://127.0.0.1:8000', 'http://localhost:8000', 'http://wsl.localhost:8000'];
 
@@ -40,6 +39,17 @@ const STALE_SOCKET_AFTER_MS = 5000;
 
 /** Время последнего успешного ответа; 0 — соединения ещё не было. */
 let lastContactAt = 0;
+
+/**
+ * Токен доступа к бэкенду. В десктопе его выдаёт Electron и отдаёт через
+ * preload; в dev бэкенд поднят снаружи и токена не требует.
+ */
+function withToken(options?: RequestInit): RequestInit | undefined {
+  const токен = (window as unknown as { electronAPI?: { apiToken?: () => string } })
+    .electronAPI?.apiToken?.();
+  if (!токен) return options;
+  return { ...(options || {}), headers: { ...((options || {}).headers || {}), 'X-SberAct-Token': токен } };
+}
 
 /** Сброс запомненного хоста — для тестов. */
 export function resetLiveBase(): void {
@@ -113,7 +123,7 @@ async function fetchBackend(
     for (let attempt = 0; attempt < attemptsPerHost; attempt++) {
       let res: Response;
       try {
-        res = await fetch(`${base}${pathname}`, options);
+        res = await fetch(`${base}${pathname}`, withToken(options));
       } catch (e) {
         lastError = e; // сетевой отказ: вторая попытка, затем следующий хост
         continue;

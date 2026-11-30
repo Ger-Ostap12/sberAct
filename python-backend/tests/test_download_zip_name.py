@@ -2,6 +2,7 @@
 """Сквозная проверка: имя архива доезжает до заголовка скачивания."""
 import asyncio
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,8 @@ def скачать(ids: str):
 def документ():
     """Один сгенерированный акт в хранилище и на диске."""
     генератор = main.document_generator
-    doc_id = "тест-архив-1"
+    # API требует UUID: идентификатор уезжает в имя файла.
+    doc_id = str(uuid.uuid4())
     путь = генератор.generated_dir / f"{doc_id}.docx"
     путь.parent.mkdir(parents=True, exist_ok=True)
     путь.write_bytes(b"PK\x03\x04 fake docx")
@@ -56,7 +58,7 @@ def test_имя_больше_не_generated_documents(документ):
 
 def test_без_данных_должника_запасное_имя():
     генератор = main.document_generator
-    doc_id = "тест-архив-2"
+    doc_id = str(uuid.uuid4())
     путь = генератор.generated_dir / f"{doc_id}.docx"
     путь.parent.mkdir(parents=True, exist_ok=True)
     путь.write_bytes(b"PK\x03\x04 fake docx")

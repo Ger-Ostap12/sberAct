@@ -302,7 +302,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         Вынесено из replace_document_data без изменения поведения (gen-golden).
         """
         logger.info("Заменяем данные в документе")
-        logger.info(f"Данные для замены: {data}")
+        logger.info("Заменяем %d полей", len(data or {}))
 
         cleaned_data = {}
         for key, value in data.items():
@@ -327,8 +327,9 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             else:
                 cleaned_data[key] = value
 
-        logger.info(f"Очищенные данные: {cleaned_data}")
-        logger.info(f" Ключевые поля в cleaned_data: creditorName={cleaned_data.get('creditorName')}, inn={cleaned_data.get('inn')}, creditorAddress={cleaned_data.get('creditorAddress')}")
+        # В журнал идут ИМЕНА полей и признак заполненности: значения — ПДн.
+        пусто = [имя for имя, знач in cleaned_data.items() if not знач]
+        logger.info("Очищено полей: %d, из них пустых: %d", len(cleaned_data), len(пусто))
 
         # ЮЛ-должник в [2]/[2.x] — полное наименование с правовой формой, длинная
         # форма сокращается («ООО «Ромашка»»): сокращение не склоняется, поэтому

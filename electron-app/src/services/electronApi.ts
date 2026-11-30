@@ -275,6 +275,8 @@ export interface ElectronAPI {
   diagnosticsCopy?: (text: string) => Promise<void | { copied: boolean; error?: string; code?: string; hint?: string; incidentId?: string }>;
   onDiagnostic?: (callback: (entry: DiagnosticEvent) => void) => () => void;
   isReady: () => boolean;
+  /** Токен доступа к бэкенду; пусто — бэкенд поднят снаружи и токена не требует. */
+  apiToken?: () => string;
   selectFile: () => Promise<string | null>;
   saveFile: (defaultName: string) => Promise<string | null>;
   readFile: (filePath: string) => Uint8Array;

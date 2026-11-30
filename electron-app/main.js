@@ -16,6 +16,7 @@ const os = require('os');
 const isDev = require('electron-is-dev');
 const { initUpdater, shutdownUpdater } = require('./updater');
 const converterUpdate = require('./converter-update');
+const apiToken = require('./apiToken');
 const { createServiceLog, captureUtf8Output } = require('./serviceLog');
 const { createDiagnostics, redact, sanitize, reportedFailure: reportFailure } = require('./diagnostics');
 
@@ -89,12 +90,16 @@ process.on('unhandledRejection', error => {
 ipcMain.handle('diagnostics:record', (_event, entry) => {
   if (entry && typeof entry.message === 'string') diagnostics().record(entry);
 });
+// preload спрашивает токен один раз при первом запросе к бэкенду.
+ipcMain.on('sberact:api-token', (event) => { event.returnValue = apiToken.current(); });
+
 ipcMain.handle('diagnostics:snapshot', async () => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2000);
   let backend;
   try {
-    const response = await fetch('http://127.0.0.1:8000/diagnostics', { signal: controller.signal });
+    const response = await fetch('http://127.0.0.1:8000/diagnostics',
+      { signal: controller.signal, headers: apiToken.headers() });
     if (response.ok) {
       backend = await response.json();
       for (const entry of backend.events || []) diagnostics().record(entry);
@@ -396,12 +401,15 @@ async function startPythonBackend() {
     try {
       const res = await fetch(healthUrl, { method: 'GET' });
       if (res.ok) {
+        // Чужой процесс нашего токена не знает — работаем без него.
+        apiToken.clear();
         console.log('Detected running backend at 127.0.0.1:8000, skipping spawn');
         return;
       }
     } catch (_) {
       // Недоступен — запускаем локально
     }
+    apiToken.issue();
     const backend = resolveBackendCommand();
 
     console.log(`Starting Python backend with: ${backend.command} ${backend.args.join(' ')}`);
@@ -598,7 +606,7 @@ async function warmConverterIfRoomy() {
     await new Promise((r) => setTimeout(r, 2000));
   }
   try {
-    await fetch('http://127.0.0.1:8000/converter/start', { method: 'POST' });
+    await fetch('http://127.0.0.1:8000/converter/start', { method: 'POST', headers: apiToken.headers() });
     console.log('Конвертер прогрет заранее');
   } catch (e) {
     console.log('Прогрев конвертера не удался, поднимется по требованию:', e.message);
@@ -675,7 +683,7 @@ app.on('before-quit', (event) => {
 
   // Ждём недолго: выход не должен зависеть от отзывчивости backend'а.
   const timer = setTimeout(finish, 3000);
-  fetch('http://127.0.0.1:8000/converter/stop', { method: 'POST' })
+  fetch('http://127.0.0.1:8000/converter/stop', { method: 'POST', headers: apiToken.headers() })
     .catch(() => undefined)
     .finally(() => {
       clearTimeout(timer);
@@ -755,9 +763,7 @@ ipcMain.handle('generate-document', async (event, data) => {
   try {
     const response = await fetch('http://localhost:8000/generate-document', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: apiToken.headers({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(data)
     });
 
@@ -778,7 +784,8 @@ ipcMain.handle('download-document', async (event, documentId) => {
   try {
     console.log(`[main] download-document: Starting download for document ID: ${documentId}`);
 
-    const response = await fetch(`http://localhost:8000/download-document/${documentId}`);
+    const response = await fetch(`http://localhost:8000/download-document/${documentId}`,
+      { headers: apiToken.headers() });
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => 'Unknown error');
@@ -892,9 +899,7 @@ ipcMain.handle('download-all-documents', async (event, data) => {
     // Получаем ZIP файл с сервера
     const response = await fetch('http://localhost:8000/download-all-documents', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: apiToken.headers({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         document_ids: documentIds,
         download_path: '' // Всегда пустой, чтобы получить файл для диалога
@@ -986,7 +991,7 @@ ipcMain.handle('download-all-documents', async (event, data) => {
 // API для получения путей скачивания
 ipcMain.handle('get-download-paths', async () => {
   try {
-    const response = await fetch('http://localhost:8000/download-paths');
+    const response = await fetch('http://localhost:8000/download-paths', { headers: apiToken.headers() });
 
     if (!response.ok) {
       throw new Error('HTTP ' + response.status + ': ' + await response.text());

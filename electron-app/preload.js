@@ -13,6 +13,23 @@ const BASE_URLS = [
 /** Хост, который уже отвечал: проверять остальные на каждом запросе незачем. */
 let liveBase = null;
 
+/** Токен доступа к бэкенду; пусто — бэкенд поднят снаружи и работает открыто. */
+let apiToken = null;
+
+function tokenHeaders(options) {
+  if (apiToken === null) {
+    try {
+      apiToken = ipcRenderer.sendSync('sberact:api-token') || '';
+    } catch (e) {
+      apiToken = '';
+    }
+  }
+  if (!apiToken) return options;
+  const next = Object.assign({}, options || {});
+  next.headers = Object.assign({}, next.headers || {}, { 'X-SberAct-Token': apiToken });
+  return next;
+}
+
 /**
  * Запрос к бэкенду с переходом на следующий хост, если текущий молчит.
  *
@@ -30,12 +47,13 @@ async function fetchBackend(pathname, options, opts) {
   const ordered = liveBase
     ? [liveBase, ...BASE_URLS.filter((b) => b !== liveBase)]
     : [...BASE_URLS];
+  const withToken = tokenHeaders(options);
   let lastError;
   for (const base of ordered) {
     const url = `${base}${pathname}`;
     let res;
     try {
-      res = await fetch(url, options);
+      res = await fetch(url, withToken);
     } catch (e) {
       lastError = e;
       console.warn('[preload] fetch failed for', url, e.message || e);
@@ -59,6 +77,8 @@ console.log('[preload] Exposing electronAPI to renderer...');
 try {
   contextBridge.exposeInMainWorld('electronAPI', {
   isReady: () => true,
+  // Рендерер зовёт конвертер, LLM и журнал напрямую (services/webApi.ts).
+  apiToken: () => { tokenHeaders(); return apiToken || ''; },
   diagnosticsRecord: entry => ipcRenderer.invoke('diagnostics:record', entry),
   diagnosticsSnapshot: () => ipcRenderer.invoke('diagnostics:snapshot'),
   diagnosticsSave: text => ipcRenderer.invoke('diagnostics:save', text),
