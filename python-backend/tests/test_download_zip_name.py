@@ -19,7 +19,8 @@ def скачать(ids: str):
     """Живой путь интерфейса: фолбэк /download-zip удалён вместе с режимом."""
     from api.schemas import ZipRequest
 
-    return asyncio.run(ручки_документов.download_all_documents(ZipRequest(document_ids=ids)))
+    return asyncio.run(ручки_документов.download_all_documents(
+        ZipRequest(document_ids=ids), deps.document_generator))
 
 
 @pytest.fixture

@@ -43,8 +43,10 @@ def разобрать(text, llm=True):
     """Зовём обработчик напрямую: так виден и ответ, и поставленная задача."""
     from api.routers import analysis
 
+    from api import deps
+
     return asyncio.run(analysis.analyze_text(
-        analysis.AnalyzeTextRequest(text=text, llm=llm)))
+        analysis.AnalyzeTextRequest(text=text, llm=llm), deps.document_analyzer))
 
 
 def поставить(raw_text="текст заявления"):

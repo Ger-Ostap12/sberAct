@@ -46,7 +46,8 @@ class AnalyzeTextRequest(BaseModel):
 
 
 @router.post("/analyze-document", summary="Разобрать заявление из файла")
-async def analyze_document(document: UploadFile = File(...), llm: bool = Form(True)):
+async def analyze_document(анализатор: deps.Анализатор,
+                           document: UploadFile = File(...), llm: bool = Form(True)):
     """Поддерживаются .docx и .pdf; генерация актов по-прежнему только в .docx."""
     logger.info("Запрос на анализ документа")
     try:
@@ -65,7 +66,7 @@ async def analyze_document(document: UploadFile = File(...), llm: bool = Form(Tr
         try:
             def _run():
                 with deps.ANALYSIS_LOCK:
-                    return deps.document_analyzer.analyze(tmp_path)
+                    return анализатор.analyze(tmp_path)
 
             analysis_result = await run_in_threadpool(_run)
             return _with_llm_checks(analysis_result, llm)
@@ -79,7 +80,7 @@ async def analyze_document(document: UploadFile = File(...), llm: bool = Form(Tr
 
 
 @router.post("/analyze-text", summary="Разобрать заявление из готового текста")
-async def analyze_text(request: AnalyzeTextRequest):
+async def analyze_text(request: AnalyzeTextRequest, анализатор: deps.Анализатор):
     """Путь конвертации: юрист правит распознанный текст, файла-источника нет.
 
     Формат ответа и отказов тот же, что у /analyze-document.
@@ -88,7 +89,7 @@ async def analyze_text(request: AnalyzeTextRequest):
     try:
         def _run():
             with deps.ANALYSIS_LOCK:
-                return deps.document_analyzer.analyze_from_text(
+                return анализатор.analyze_from_text(
                     request.text, page_count=request.page_count
                 )
 
@@ -100,7 +101,7 @@ async def analyze_text(request: AnalyzeTextRequest):
 
 
 @router.post("/docx-text", summary="Текст DOCX тем же экстрактором, что и анализ")
-async def docx_text(document: UploadFile = File(...)):
+async def docx_text(анализатор: deps.Анализатор, document: UploadFile = File(...)):
     """Тело, колонтитулы, надписи и сноски: в анализ уходит ровно то, что на экране."""
     try:
         content = await document.read()
@@ -112,10 +113,10 @@ async def docx_text(document: UploadFile = File(...)):
         try:
             def _run():
                 with deps.ANALYSIS_LOCK:
-                    text = deps.document_analyzer.extract_text(tmp_path)
+                    text = анализатор.extract_text(tmp_path)
                     # Секции — представление ТОГО ЖЕ текста для посекционного
                     # редактора; анализ работает с плоским text.
-                    return text, deps.document_analyzer.extract_sections(tmp_path)
+                    return text, анализатор.extract_sections(tmp_path)
 
             text, sections = await run_in_threadpool(_run)
             return {"success": True, "text": text, "sections": sections}
@@ -127,7 +128,8 @@ async def docx_text(document: UploadFile = File(...)):
 
 
 @router.post("/docx-apply-edits", summary="Вернуть DOCX с правками юриста")
-async def docx_apply_edits(document: UploadFile = File(...), edited_text: str = Form(...)):
+async def docx_apply_edits(анализатор: deps.Анализатор,
+                           document: UploadFile = File(...), edited_text: str = Form(...)):
     """Правки вставляются в исходную вёрстку: стили сохраняются.
 
     Строки вне тела документа (колонтитулы, надписи) в DOCX не переносятся.
@@ -144,7 +146,7 @@ async def docx_apply_edits(document: UploadFile = File(...), edited_text: str = 
     try:
         def _run():
             with deps.ANALYSIS_LOCK:
-                original_text = deps.document_analyzer.extract_text(tmp_path)
+                original_text = анализатор.extract_text(tmp_path)
                 doc = apply_text_edits(tmp_path, edited_text, original_text)
                 doc.save(out_path)
 

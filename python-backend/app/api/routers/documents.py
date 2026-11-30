@@ -20,7 +20,7 @@ DOCX_MEDIA = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 
 
 @router.post("/generate-document", summary="Сформировать акты по данным разбора")
-async def generate_document(request_data: schemas.GenerateRequest):
+async def generate_document(request_data: schemas.GenerateRequest, генератор: deps.Генератор):
     # Раньше здесь печатался ВЕСЬ request_data: это десятки килобайт
     # персональных данных в консоли на каждую генерацию.
     template_type = request_data.template_type
@@ -38,7 +38,7 @@ async def generate_document(request_data: schemas.GenerateRequest):
     # Тредпул и лок: генерация пишет в общий реестр и открывает шаблоны с диска.
     def _run():
         with deps.GENERATION_LOCK:
-            return deps.document_generator.generate(template_type, extracted_data)
+            return генератор.generate(template_type, extracted_data)
 
     result = await run_in_threadpool(_run)
 
@@ -63,7 +63,7 @@ async def generate_document(request_data: schemas.GenerateRequest):
 
     if result.get("error_code") == "templates_unavailable":
         названия = ", ".join(
-            getattr(deps.document_generator, "_TREE_ACT_LABELS", {}).get(act, (act, act))[1]
+            getattr(генератор, "_TREE_ACT_LABELS", {}).get(act, (act, act))[1]
             for act in result.get("unresolved_act_ids", [])
         )
         обстоятельства = diagnostics.template_context(extracted_data)
@@ -82,15 +82,15 @@ async def generate_document(request_data: schemas.GenerateRequest):
 
 
 @router.get("/download-document/{document_id}", summary="Скачать один готовый акт")
-async def download_document(document_id: uuid.UUID):
+async def download_document(document_id: uuid.UUID, генератор: deps.Генератор):
     # Реестр и имена файлов — на строках, тип в подписи нужен для ПРОВЕРКИ.
     document_id = str(document_id)
-    document_path = deps.document_generator.generated_dir / f"{document_id}.docx"
+    document_path = генератор.generated_dir / f"{document_id}.docx"
     if not document_path.exists():
         raise errors.NotFoundError("Документ не найден")
 
     # Имя файла — то же, что видит юрист в интерфейсе.
-    сведения = deps.document_generator.document_meta(document_id)
+    сведения = генератор.document_meta(document_id)
     имя = str(сведения.get("document_name", "") or f"Судебный_акт_{document_id}")
     для_файла = имя.replace("\\", "_").replace("/", "_").replace(":", "_").replace('"', "").strip()
     имя_файла = f"{для_файла or ('Судебный_акт_' + document_id)}.docx"
@@ -99,13 +99,13 @@ async def download_document(document_id: uuid.UUID):
 
 
 @router.post("/download-all-documents", summary="Скачать готовые акты архивом")
-async def download_all_documents(request: schemas.ZipRequest):
+async def download_all_documents(request: schemas.ZipRequest, генератор: deps.Генератор):
     ids = deps.document_ids_from(request.document_ids)
     if not ids:
         raise errors.InputError("Не указаны ID документов")
 
     # download_path игнорируется: место сохранения выбирает диалог Electron.
-    zip_path, имя = archive.build(deps.document_generator, ids)
+    zip_path, имя = archive.build(генератор, ids)
     return FileResponse(path=str(zip_path), filename=имя, media_type="application/zip")
 
 

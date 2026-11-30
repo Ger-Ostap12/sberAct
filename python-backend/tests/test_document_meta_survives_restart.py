@@ -57,7 +57,8 @@ class TestПодписьСДиска:
         from api.schemas import ZipRequest
 
         ответ = asyncio.run(
-            ручки_документов.download_all_documents(ZipRequest(document_ids=акт_без_реестра)))
+            ручки_документов.download_all_documents(
+                ZipRequest(document_ids=акт_без_реестра), deps.document_generator))
         assert ответ.status_code == 200
         cd = ответ.headers["content-disposition"]
         assert "%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2" in cd, cd

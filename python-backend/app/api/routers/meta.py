@@ -28,8 +28,8 @@ async def health_check():
 
 
 @router.get("/templates", summary="Доступные шаблоны актов")
-async def get_templates():
-    return deps.template_manager.get_all_templates()
+async def get_templates(шаблоны: deps.Шаблоны):
+    return шаблоны.get_all_templates()
 
 
 @router.get("/guardianship", summary="Органы опеки Ростова-на-Дону по районам")

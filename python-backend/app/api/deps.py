@@ -5,9 +5,11 @@
 """
 import threading
 import uuid
+from typing import Annotated
 
 from document_analyzer import DocumentAnalyzer
 from document_generator import DocumentGenerator
+from fastapi import Depends
 from template_manager import TemplateManager
 
 from api import errors
@@ -24,6 +26,26 @@ template_manager = TemplateManager()
 # изменяемое состояние, потокобезопасность которого не гарантирована.
 ANALYSIS_LOCK = threading.Lock()
 GENERATION_LOCK = threading.Lock()
+
+
+# Зависимости обработчиков. Значение берётся в момент вызова, поэтому подмена
+# одиночки в тестах работает; а `app.dependency_overrides` позволяет подменить
+# и саму зависимость, не трогая модуль.
+def analyzer() -> DocumentAnalyzer:
+    return document_analyzer
+
+
+def generator() -> DocumentGenerator:
+    return document_generator
+
+
+def templates() -> TemplateManager:
+    return template_manager
+
+
+Анализатор = Annotated[DocumentAnalyzer, Depends(analyzer)]
+Генератор = Annotated[DocumentGenerator, Depends(generator)]
+Шаблоны = Annotated[TemplateManager, Depends(templates)]
 
 
 def document_ids_from(raw) -> list:
