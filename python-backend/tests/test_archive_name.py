@@ -7,7 +7,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
 from archive_name import (  # noqa: E402
     archive_base_name,
-    content_disposition,
     archive_name_for_documents,
     debtor_display_name,
     sanitize_file_name,
@@ -95,25 +94,3 @@ class TestПоХранилищуДокументов:
 
     def test_пустой_список(self):
         assert archive_name_for_documents({}, [], ДЕНЬ) == "Судебные акты 13-10-2026"
-
-class TestЗаголовокСкачивания:
-    def test_кириллица_уходит_в_filename_звёздочка(self):
-        заголовок = content_disposition("Иванов Иван 13-10-2026.zip")
-        assert "filename*=UTF-8''" in заголовок
-        assert "%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2" in заголовок
-
-    def test_есть_ascii_запасное_имя_для_старых_клиентов(self):
-        заголовок = content_disposition("Иванов Иван 13-10-2026.zip")
-        assert 'filename="13-10-2026.zip"' in заголовок
-
-    def test_латиница_остаётся_читаемой(self):
-        заголовок = content_disposition("Sidorov 13-10-2026.zip")
-        assert 'filename="Sidorov_13-10-2026.zip"' in заголовок
-
-    def test_кавычка_в_имени_не_рвёт_заголовок(self):
-        заголовок = content_disposition('ООО "СПОРТ" 13-10-2026.zip')
-        assert заголовок.count('"') == 2
-
-    def test_имя_целиком_из_кириллицы_не_даёт_пустого_ascii(self):
-        заголовок = content_disposition("Иванов.zip")
-        assert 'filename=""' not in заголовок

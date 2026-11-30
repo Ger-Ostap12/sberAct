@@ -11,17 +11,21 @@ import pytest
 sys.path.insert(0, str(КОРЕНЬ / "app"))
 
 main = pytest.importorskip("main")
+from api import deps  # noqa: E402
+from api.routers import documents as ручки_документов  # noqa: E402
 
 
 def скачать(ids: str):
-    """Зовём обработчик напрямую: TestClient в этой сборке httpx не заводится."""
-    return asyncio.run(main.download_zip_get(ids=ids))
+    """Живой путь интерфейса: фолбэк /download-zip удалён вместе с режимом."""
+    from api.schemas import ZipRequest
+
+    return asyncio.run(ручки_документов.download_all_documents(ZipRequest(document_ids=ids)))
 
 
 @pytest.fixture
 def документ():
     """Один сгенерированный акт в хранилище и на диске."""
-    генератор = main.document_generator
+    генератор = deps.document_generator
     # API требует UUID: идентификатор уезжает в имя файла.
     doc_id = str(uuid.uuid4())
     путь = генератор.generated_dir / f"{doc_id}.docx"
@@ -40,7 +44,8 @@ def test_заголовок_несёт_фио_должника(документ)
     ответ = скачать(документ)
     assert ответ.status_code == 200
     cd = ответ.headers["content-disposition"]
-    assert "filename*=UTF-8''" in cd
+    # Starlette пишет метку кодировки в нижнем регистре, RFC 6266 это допускает.
+    assert "filename*=utf-8''" in cd.lower()
     assert "%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2" in cd  # «Иванов» в процентах
     assert cd.startswith("attachment;")
 
@@ -57,7 +62,7 @@ def test_имя_больше_не_generated_documents(документ):
 
 
 def test_без_данных_должника_запасное_имя():
-    генератор = main.document_generator
+    генератор = deps.document_generator
     doc_id = str(uuid.uuid4())
     путь = генератор.generated_dir / f"{doc_id}.docx"
     путь.parent.mkdir(parents=True, exist_ok=True)

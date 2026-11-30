@@ -35,6 +35,13 @@ OPERATION_MESSAGES = {
     "/download-document": "Не удалось подготовить документ для сохранения.",
     "/download-all-documents": "Не удалось подготовить архив.",
     "/converter": "Не удалось выполнить действие с конвертером.",
+    "/docx-text": "Не удалось извлечь текст.",
+    "/docx-apply-edits": "Не удалось применить правки.",
+    "/templates": "Не удалось получить список шаблонов.",
+    "/guardianship": "Не удалось получить список органов опеки.",
+    "/banks": "Не удалось получить список кредиторов.",
+    "/download-paths": "Не удалось получить папки для сохранения.",
+    "/journal": "Не удалось обратиться к журналу правок.",
 }
 TECHNICAL_TEXT = re.compile(
     r"Traceback|WinError|Errno|Permission denied|No such file|Package not found|not a zip file|[A-Z]:\\", re.I
@@ -358,6 +365,6 @@ def install(app, log_dir):
             },
         )
 
-    @app.get("/diagnostics")
+    @app.get("/diagnostics", tags=["Диагностика"], summary="Последние события журнала")
     async def diagnostics_snapshot():
         return {"events": snapshot(), "pythonVersion": sys.version.split()[0]}

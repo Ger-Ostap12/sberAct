@@ -12,7 +12,9 @@ import zipfile
 import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
+from api import deps
 import diagnostics
+from services import converter_service as конвертер
 
 
 @pytest.mark.parametrize(
@@ -106,9 +108,10 @@ def test_api_preserves_expected_status_and_hides_unknown_details(tmp_path):
 def backend(monkeypatch, tmp_path):
     monkeypatch.setenv("SBERACT_DATA_DIR", str(tmp_path))
     import main
+    from services import converter_service
 
-    monkeypatch.setattr(main, "_converter_process", None)
-    monkeypatch.setattr(main, "_converter_start_lock", None)
+    monkeypatch.setattr(converter_service, "process", None)
+    monkeypatch.setattr(converter_service, "_start_lock", None)
     return main
 
 
@@ -122,7 +125,7 @@ def test_real_api_missing_template_and_download_do_not_become_500(backend, monke
     }
     fake._TREE_ACT_LABELS = {"acceptance_definition": ("acceptance", "Определение о принятии")}
     fake.generated_dir = tmp_path
-    monkeypatch.setattr(backend, "document_generator", fake)
+    monkeypatch.setattr(deps, "document_generator", fake)
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=backend.app), base_url="http://test") as client:
@@ -179,7 +182,7 @@ def test_converter_start_with_actual_failing_child(backend, monkeypatch, tmp_pat
     async def unhealthy():
         return False
 
-    monkeypatch.setattr(backend, "_converter_healthy", unhealthy)
+    monkeypatch.setattr(конвертер, "healthy", unhealthy)
     command = [
         sys.executable,
         "-u",
@@ -188,9 +191,9 @@ def test_converter_start_with_actual_failing_child(backend, monkeypatch, tmp_pat
         if mode == "module_missing"
         else "import time;time.sleep(30)",
     ]
-    monkeypatch.setattr(backend, "_converter_command", lambda: command)
-    monkeypatch.setattr(backend, "CONVERTER_DIR", tmp_path)
-    monkeypatch.setattr(backend, "CONVERTER_START_TIMEOUT_S", 3 if mode == "module_missing" else 0)
+    monkeypatch.setattr(конвертер, "command", lambda: command)
+    monkeypatch.setattr(конвертер, "DIR", tmp_path)
+    monkeypatch.setattr(конвертер, "START_TIMEOUT_S", 3 if mode == "module_missing" else 0)
     processes = []
     original = subprocess.Popen
 
@@ -199,7 +202,7 @@ def test_converter_start_with_actual_failing_child(backend, monkeypatch, tmp_pat
         processes.append(process)
         return process
 
-    monkeypatch.setattr(backend.subprocess, "Popen", start)
+    monkeypatch.setattr(конвертер.subprocess, "Popen", start)
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=backend.app), base_url="http://test") as client:

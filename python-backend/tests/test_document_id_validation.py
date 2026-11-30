@@ -43,22 +43,22 @@ def test_удаление_по_чужому_пути_отклоняется(кл
 
 
 def test_список_идентификаторов_чистится():
-    import main
+    from api import deps
 
-    assert main.document_ids_from("") == []
+    assert deps.document_ids_from("") == []
     годный = str(uuid.uuid4())
-    assert main.document_ids_from(" %s , " % годный) == [годный]
+    assert deps.document_ids_from(" %s , " % годный) == [годный]
 
 
 def test_список_с_путём_отклоняется():
-    import main
+    from api import deps
     from fastapi import HTTPException
 
     with pytest.raises(HTTPException) as отказ:
-        main.document_ids_from("%s,../../secret" % uuid.uuid4())
+        deps.document_ids_from("%s,../../secret" % uuid.uuid4())
     assert отказ.value.status_code == 400
 
 
 def test_архив_по_чужим_идентификаторам_не_собирается(клиент):
-    ответ = клиент.get("/download-zip", params={"ids": "../../secret"})
+    ответ = клиент.post("/download-all-documents", json={"document_ids": "../../secret"})
     assert ответ.status_code == 400

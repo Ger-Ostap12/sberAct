@@ -11,6 +11,8 @@ import pytest
 sys.path.insert(0, str(КОРЕНЬ / "app"))
 
 main = pytest.importorskip("main")
+from api import deps  # noqa: E402
+from api.routers import documents as ручки_документов  # noqa: E402
 
 ПОДПИСЬ = "Определение о принятии"
 ДОЛЖНИК = "Иванов Иван Иванович"
@@ -19,7 +21,7 @@ main = pytest.importorskip("main")
 @pytest.fixture
 def акт_без_реестра():
     """Файл и подпись на диске, в памяти — ничего (как после перезапуска)."""
-    генератор = main.document_generator
+    генератор = deps.document_generator
     # API требует UUID: идентификатор уезжает в имя файла.
     doc_id = str(uuid.uuid4())
     docx = генератор.generated_dir / f"{doc_id}.docx"
@@ -37,11 +39,11 @@ def акт_без_реестра():
 
 class TestПодписьСДиска:
     def test_имя_акта_из_подписи(self, акт_без_реестра):
-        сведения = main.document_generator.document_meta(акт_без_реестра)
+        сведения = deps.document_generator.document_meta(акт_без_реестра)
         assert сведения["document_name"] == ПОДПИСЬ
 
     def test_память_старше_диска(self, акт_без_реестра):
-        генератор = main.document_generator
+        генератор = deps.document_generator
         генератор.documents[акт_без_реестра] = {"document_name": "Из памяти"}
         try:
             assert генератор.document_meta(акт_без_реестра)["document_name"] == "Из памяти"
@@ -49,10 +51,13 @@ class TestПодписьСДиска:
             генератор.documents.pop(акт_без_реестра, None)
 
     def test_без_подписи_пусто(self):
-        assert main.document_generator.document_meta("такого-акта-нет") == {}
+        assert deps.document_generator.document_meta("такого-акта-нет") == {}
 
     def test_имя_архива_из_подписи(self, акт_без_реестра):
-        ответ = asyncio.run(main.download_zip_get(ids=акт_без_реестра))
+        from api.schemas import ZipRequest
+
+        ответ = asyncio.run(
+            ручки_документов.download_all_documents(ZipRequest(document_ids=акт_без_реестра)))
         assert ответ.status_code == 200
         cd = ответ.headers["content-disposition"]
         assert "%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2" in cd, cd

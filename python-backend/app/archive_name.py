@@ -2,7 +2,6 @@
 import re
 from datetime import date
 from typing import Any, Dict, List, Optional
-from urllib.parse import quote
 
 # Запрещённые в именах файлов символы плюс кавычки, которые ломают заголовок.
 _ЗАПРЕЩЁННЫЕ = re.compile(r'[\\/:*?"<>|\r\n\t«»]')
@@ -15,13 +14,6 @@ def sanitize_file_name(name: str) -> str:
     чистое = _ЗАПРЕЩЁННЫЕ.sub(" ", str(name or ""))
     чистое = re.sub(r"\s+", " ", чистое).strip()
     return чистое.rstrip(". ")
-
-
-def content_disposition(file_name: str) -> str:
-    """Заголовок скачивания: кириллица едет в filename* (RFC 5987), ASCII — запасной."""
-    ascii_имя = re.sub(r"[^A-Za-z0-9._-]+", "_", file_name).strip("_") or "documents.zip"
-    return "attachment; filename=\"%s\"; filename*=UTF-8''%s" % (
-        ascii_имя, quote(file_name, safe=""))
 
 
 def debtor_display_name(data: Dict[str, Any]) -> str:
