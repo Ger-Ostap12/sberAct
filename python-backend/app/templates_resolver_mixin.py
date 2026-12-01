@@ -106,7 +106,7 @@ class TemplatesResolverMixin:
             act_ids=act_ids,
             introduced=str(data.get("introducedProcedure") or "").strip().lower(),
         )
-        logger.info(
+        logger.debug(
             "Выбор шаблонов: entity=%s, branch=%s, status=%s, rtk_variant=%s, introduced=%s, procedure=%s",
             entity, branch, status, data.get("final_rtk_inclusion_variant") or "",
             data.get("introducedProcedure") or "", procedure,
@@ -263,7 +263,7 @@ class TemplatesResolverMixin:
                 low = candidate.name.lower()
                 if all(s in low for s in subs):
                     return candidate
-        except Exception:
+        except OSError:
             return None
         return None
 
@@ -414,7 +414,7 @@ class TemplatesResolverMixin:
             }
 
             for info in observation_templates.values():
-                logger.info(f" Шаблон наблюдения: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+                logger.debug(f" Шаблон наблюдения: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
             return observation_templates
 
@@ -433,10 +433,10 @@ class TemplatesResolverMixin:
                     2
                 ),
             }
-            logger.info(" Используются шаблоны для наблюдения с залогом.")
+            logger.debug(" Используются шаблоны для наблюдения с залогом.")
 
             for info in observation_collateral_templates.values():
-                logger.info(f" Шаблон наблюдения с залогом: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+                logger.debug(f" Шаблон наблюдения с залогом: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
             return observation_collateral_templates
 
@@ -455,10 +455,10 @@ class TemplatesResolverMixin:
                     2
                 ),
             }
-            logger.info(" Используются шаблоны для конкурсного производства с залогом.")
+            logger.debug(" Используются шаблоны для конкурсного производства с залогом.")
 
             for info in competition_collateral_templates.values():
-                logger.info(f" Шаблон конкурсное с залогом: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+                logger.debug(f" Шаблон конкурсное с залогом: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
             return competition_collateral_templates
 
@@ -477,10 +477,10 @@ class TemplatesResolverMixin:
                     2
                 ),
             }
-            logger.info(" Используются шаблоны для процедуры 'умерший'.")
+            logger.debug(" Используются шаблоны для процедуры 'умерший'.")
 
             for info in deceased_templates.values():
-                logger.info(f" Шаблон умерший: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+                logger.debug(f" Шаблон умерший: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
             return deceased_templates
 
@@ -543,7 +543,7 @@ class TemplatesResolverMixin:
                         3
                     )
                 }
-                logger.info(" Используются шаблоны для ИП реструктуризация с залогом.")
+                logger.debug(" Используются шаблоны для ИП реструктуризация с залогом.")
             else:  # realization по умолчанию
                 collateral_dir = root_dir / "Залог" / "Реализация"
                 templates = {
@@ -563,7 +563,7 @@ class TemplatesResolverMixin:
                         3
                     )
                 }
-                logger.info(" Используются шаблоны для ИП реализация с залогом.")
+                logger.debug(" Используются шаблоны для ИП реализация с залогом.")
         else:
             # Без залога: ИП использует те же акты РТК-включения, что и физлица
             # (тексты содержат слово "должник" — заменяется на "индивидуальный
@@ -608,10 +608,10 @@ class TemplatesResolverMixin:
                     )
                 }
             procedure_label = "реструктуризация" if procedure_type == "restructuring" else "реализация"
-            logger.info(f"ℹ Используются акты РТК-включения физлиц для ИП {procedure_label} (без залога).")
+            logger.debug(f"ℹ Используются акты РТК-включения физлиц для ИП {procedure_label} (без залога).")
 
         for info in templates.values():
-            logger.info(f" Шаблон: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+            logger.debug(f" Шаблон: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
         return templates
 
@@ -624,7 +624,7 @@ class TemplatesResolverMixin:
         collection_dir = root_dir / "Взыскания ИП + Залог"
 
         def entry(name: str, path: Path, order: int) -> Dict[str, Any]:
-            logger.info(f" Шаблон взыскания ИП: {name} -> {path.absolute()} (существует: {path.exists()})")
+            logger.debug(f" Шаблон взыскания ИП: {name} -> {path.absolute()} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -640,7 +640,7 @@ class TemplatesResolverMixin:
             )
         }
 
-        logger.info(" Используются шаблоны для искового заявления о взыскании с ИП.")
+        logger.debug(" Используются шаблоны для искового заявления о взыскании с ИП.")
         return templates
 
     def _get_ip_collection_collateral_templates(self) -> Dict[str, Dict[str, Any]]:
@@ -652,7 +652,7 @@ class TemplatesResolverMixin:
         collection_dir = root_dir / "Взыскания ИП + Залог" / "Взыскаие ИП залог"
 
         def entry(name: str, path: Path, order: int) -> Dict[str, Any]:
-            logger.info(f" Шаблон взыскания ИП с залогом: {name} -> {path.absolute()} (существует: {path.exists()})")
+            logger.debug(f" Шаблон взыскания ИП с залогом: {name} -> {path.absolute()} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -668,7 +668,7 @@ class TemplatesResolverMixin:
             )
         }
 
-        logger.info(" Используются шаблоны для искового заявления о взыскании с ИП с залогом.")
+        logger.debug(" Используются шаблоны для искового заявления о взыскании с ИП с залогом.")
         return templates
 
     def _get_ip_collection_collateral_auto_templates(self) -> Dict[str, Dict[str, Any]]:
@@ -680,7 +680,7 @@ class TemplatesResolverMixin:
         collection_dir = root_dir / "Взыскание ИП залог авто"
 
         def entry(name: str, path: Path, order: int) -> Dict[str, Any]:
-            logger.info(f" Шаблон взыскания ИП залог авто: {name} -> {path.absolute()} (существует: {path.exists()})")
+            logger.debug(f" Шаблон взыскания ИП залог авто: {name} -> {path.absolute()} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -696,7 +696,7 @@ class TemplatesResolverMixin:
             )
         }
 
-        logger.info(" Используются шаблоны для искового заявления о взыскании с ИП залог авто.")
+        logger.debug(" Используются шаблоны для искового заявления о взыскании с ИП залог авто.")
         return templates
 
     def _get_legal_collection_templates(self) -> Dict[str, Dict[str, Any]]:
@@ -708,7 +708,7 @@ class TemplatesResolverMixin:
         collection_dir = root_dir / "Взыскание ЮЛ"
 
         def entry(name: str, path: Path, order: int) -> Dict[str, Any]:
-            logger.info(f" Шаблон взыскания ЮЛ: {name} -> {path.absolute()} (существует: {path.exists()})")
+            logger.debug(f" Шаблон взыскания ЮЛ: {name} -> {path.absolute()} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -724,7 +724,7 @@ class TemplatesResolverMixin:
             )
         }
 
-        logger.info(" Используются шаблоны для искового заявления о взыскании с ЮЛ.")
+        logger.debug(" Используются шаблоны для искового заявления о взыскании с ЮЛ.")
         return templates
 
     def _get_legal_collection_collateral_templates(self) -> Dict[str, Dict[str, Any]]:
@@ -736,7 +736,7 @@ class TemplatesResolverMixin:
         collection_dir = root_dir / "ЮЛ взыскание залог"
 
         def entry(name: str, path: Path, order: int) -> Dict[str, Any]:
-            logger.info(f" Шаблон взыскания ЮЛ с залогом: {name} -> {path.absolute()} (существует: {path.exists()})")
+            logger.debug(f" Шаблон взыскания ЮЛ с залогом: {name} -> {path.absolute()} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -752,7 +752,7 @@ class TemplatesResolverMixin:
             )
         }
 
-        logger.info(" Используются шаблоны для искового заявления о взыскании с ЮЛ с залогом.")
+        logger.debug(" Используются шаблоны для искового заявления о взыскании с ЮЛ с залогом.")
         return templates
 
     def _get_legal_collection_collateral_auto_templates(self) -> Dict[str, Dict[str, Any]]:
@@ -765,7 +765,7 @@ class TemplatesResolverMixin:
         collection_dir = root_dir / "взыскание ЮЛ залог авто"
 
         def entry(name: str, path: Path, order: int) -> Dict[str, Any]:
-            logger.info(f" Шаблон взыскания ЮЛ залог авто: {name} -> {path.absolute()} (существует: {path.exists()})")
+            logger.debug(f" Шаблон взыскания ЮЛ залог авто: {name} -> {path.absolute()} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -781,7 +781,7 @@ class TemplatesResolverMixin:
             )
         }
 
-        logger.info(" Используются шаблоны для искового заявления о взыскании с ЮЛ залог авто.")
+        logger.debug(" Используются шаблоны для искового заявления о взыскании с ЮЛ залог авто.")
         return templates
 
     def _get_physical_collateral_templates(self) -> Dict[str, Dict[str, Any]]:
@@ -813,10 +813,10 @@ class TemplatesResolverMixin:
                 3
             )
         }
-        logger.info(" Используются шаблоны для ФЛ с залогом в реализации.")
+        logger.debug(" Используются шаблоны для ФЛ с залогом в реализации.")
 
         for info in templates.values():
-            logger.info(f" Шаблон: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+            logger.debug(f" Шаблон: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
         return templates
 
@@ -848,10 +848,10 @@ class TemplatesResolverMixin:
                 3
             )
         }
-        logger.info(" Используются шаблоны для ФЛ с залогом в реструктуризации.")
+        logger.debug(" Используются шаблоны для ФЛ с залогом в реструктуризации.")
 
         for info in templates.values():
-            logger.info(f" Шаблон: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
+            logger.debug(f" Шаблон: {info['name']} -> {info['path'].absolute()} (существует: {info['path'].exists()})")
 
         return templates
 
@@ -865,7 +865,7 @@ class TemplatesResolverMixin:
 
         def entry(name: str, filename: str, order: int) -> Dict[str, Any]:
             path = base_dir / filename
-            logger.info(f" Шаблон инициирования (физ лицо): {name} -> {path} (существует: {path.exists()})")
+            logger.debug(f" Шаблон инициирования (физ лицо): {name} -> {path} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         return {
@@ -896,7 +896,7 @@ class TemplatesResolverMixin:
 
         def entry(name: str, filename: str, order: int) -> Dict[str, Any]:
             path = base_dir / filename
-            logger.info(f" Шаблон инициирования (юр лицо): {name} -> {path} (существует: {path.exists()})")
+            logger.debug(f" Шаблон инициирования (юр лицо): {name} -> {path} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         # Базовый шаблон: принятие заявления — есть всегда
@@ -941,7 +941,7 @@ class TemplatesResolverMixin:
 
         def entry(name: str, filename: str, order: int) -> Dict[str, Any]:
             path = kfh_dir / filename
-            logger.info(f" Шаблон КФХ: {name} -> {path} (существует: {path.exists()})")
+            logger.debug(f" Шаблон КФХ: {name} -> {path} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         if has_collateral:
@@ -1041,7 +1041,7 @@ class TemplatesResolverMixin:
 
         def entry(name: str, filename: str, order: int) -> Dict[str, Any]:
             path = base_dir / filename
-            logger.info(f" Шаблон ипотека: {name} -> {path} (существует: {path.exists()})")
+            logger.debug(f" Шаблон ипотека: {name} -> {path} (существует: {path.exists()})")
             return {"name": name, "path": path, "order": order}
 
         templates = {
@@ -1052,7 +1052,7 @@ class TemplatesResolverMixin:
         }
 
         selection = self._mortgage_selection(data or {})
-        logger.info(
+        logger.debug(
             f" Ипотека: вид={selection['kind']}, солидарное={selection['solidary']}, "
             f"представители={selection['representatives']}"
         )
@@ -1107,14 +1107,14 @@ class TemplatesResolverMixin:
             try:
                 with zipfile.ZipFile(path) as z:
                     return z.read("word/document.xml").decode("utf-8", "ignore").upper()
-            except Exception:
+            except (OSError, KeyError, zipfile.BadZipFile):
                 return ""
 
         def _pick_docx_by_keywords(dir_path: Path, must_have: List[str]) -> Optional[Path]:
             """Подбор DOCX по содержимому (если имя файла отличается от ожидаемого)."""
             try:
                 candidates = sorted(dir_path.glob("*.docx"))
-            except Exception:
+            except OSError:
                 return None
 
             for candidate in candidates:

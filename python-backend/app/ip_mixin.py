@@ -80,7 +80,7 @@ class IpExtractionMixin:
         if debtor_block_match:
             debtor_block = debtor_block_match.group(1)
             debtor_block = debtor_block.replace('\u202f', ' ').replace('\xa0', ' ')
-            logger.info(f"[extract_ip_enforcement_fields] Найден блок Должник: длина {len(debtor_block)}")
+            logger.debug(f"[extract_ip_enforcement_fields] Найден блок Должник: длина {len(debtor_block)}")
 
         # Если блока "Должник:" нет, ищем блок "Ответчик:"
         if not debtor_block:
@@ -97,7 +97,7 @@ class IpExtractionMixin:
                     end_pos = start_pos + next_plaintiff.start()
 
                 debtor_block = normalized_text[start_pos:end_pos]
-                logger.info(f"[extract_ip_enforcement_fields] Найден блок Ответчик: позиция {start_pos}-{end_pos}, длина {len(debtor_block)}")
+                logger.debug(f"[extract_ip_enforcement_fields] Найден блок Ответчик: позиция {start_pos}-{end_pos}, длина {len(debtor_block)}")
 
             # Извлекаем ИНН и ОГРН только из блока должника/ответчика
         if debtor_block:
@@ -109,7 +109,7 @@ class IpExtractionMixin:
                 inn_value = re.sub(r"\D", "", inn_match.group(1))
                 if inn_value and len(inn_value) >= 9 and len(inn_value) <= 12:
                     fields["inn"] = inn_value
-                    logger.info(f"[extract_ip_enforcement_fields] Extracted inn из блока должника/ответчика: {inn_value}")
+                    logger.debug(f"[extract_ip_enforcement_fields] Extracted inn из блока должника/ответчика: {inn_value}")
 
             # Извлекаем ОГРН/ОГРНИП
             # Сначала ищем маркер [4.1] (ОГРНИП) - это самый специфичный маркер
@@ -134,7 +134,7 @@ class IpExtractionMixin:
                 ogrn_value = re.sub(r"\D", "", ogrn_match.group(1))
                 if ogrn_value and len(ogrn_value) >= 12 and len(ogrn_value) <= 15:
                     fields["ogrnip"] = ogrn_value
-                    logger.info(f"[extract_ip_enforcement_fields] Extracted ogrnip из блока должника/ответчика: {ogrn_value}")
+                    logger.debug(f"[extract_ip_enforcement_fields] Extracted ogrnip из блока должника/ответчика: {ogrn_value}")
         else:
             logger.warning(f"[extract_ip_enforcement_fields] Блоки 'Должник:' и 'Ответчик:' не найдены - ИНН и ОГРН не будут извлечены")
         self._set_field(fields, normalized_text, 
@@ -332,7 +332,7 @@ class IpExtractionMixin:
 
                     seen_amounts.add(normalized)
                     forfeit15_values.append(value)
-                    logger.info(
+                    logger.debug(
                         f"Найдена неустойка в блоке ПРОСИТ СУД по строке: '{line}' -> {num_str} ({value})"
                     )
 
@@ -364,7 +364,7 @@ class IpExtractionMixin:
                     try:
                         forfeit_value = float(normalized)
                         forfeit15_values.append(forfeit_value)
-                        logger.info(f"Найдена неустойка для [15] (fallback): {forfeit_str} ({forfeit_value})")
+                        logger.debug(f"Найдена неустойка для [15] (fallback): {forfeit_str} ({forfeit_value})")
                     except ValueError:
                         continue
 
@@ -374,7 +374,7 @@ class IpExtractionMixin:
             formatted_forfeit = f"{total_forfeit:,.2f}".replace(',', ' ').replace('.', ',')
             fields["forfeit15"] = formatted_forfeit
             fields["forfeit"] = formatted_forfeit
-            logger.info(f"Сумма всех неустоек [15]: {formatted_forfeit} руб. (найдено {len(forfeit15_values)} значений)")
+            logger.debug(f"Сумма всех неустоек [15]: {formatted_forfeit} руб. (найдено {len(forfeit15_values)} значений)")
         else:
             # Если не нашли через суммирование, используем старый метод
             self._set_field(fields, normalized_text, 
@@ -509,13 +509,13 @@ class IpExtractionMixin:
                 # Формируем значение периода
                 value = f"с {date_start} по {date_end}"
                 fields["debtSnapshotDate"] = value
-                logger.info(f" Extracted debtSnapshotDate from period: {value} (start: {date_start}, end: {date_end})")
+                logger.debug(f" Extracted debtSnapshotDate from period: {value} (start: {date_start}, end: {date_end})")
                 debt_snapshot_date_found = True
                 break
 
         # Если период не найден, используем обычные паттерны
         if not debt_snapshot_date_found:
-            logger.info(" Период не найден, ищем debtSnapshotDate по обычным паттернам...")
+            logger.debug(" Период не найден, ищем debtSnapshotDate по обычным паттернам...")
             self._set_field(fields, normalized_text, 
                 "debtSnapshotDate",
                 [
@@ -528,7 +528,7 @@ class IpExtractionMixin:
                 ]
             )
         else:
-            logger.info(f" debtSnapshotDate успешно извлечена из периода: {fields.get('debtSnapshotDate')}")
+            logger.debug(f" debtSnapshotDate успешно извлечена из периода: {fields.get('debtSnapshotDate')}")
 
         # Дополнительные сведения
         def clean_court_name(value: str) -> str:
@@ -617,7 +617,7 @@ class IpExtractionMixin:
             fields["debtAmount"] = fields["totalDebt"]
         has_collateral_markers = bool(re.search(r"договор\w*\s+залога|ипотек|предмет\s+залога|\[1221\]", text, re.IGNORECASE))
         if has_collateral_markers and "mortgageCollateralDescription1221" not in fields:
-            logger.info(f" Ищем mortgageCollateralDescription1221 для ИП с залогом...")
+            logger.debug(f" Ищем mortgageCollateralDescription1221 для ИП с залогом...")
             collateral_patterns = [
                 r"что\s+подтверждается\s+договором\s+залога\s+№\s*[А-ЯЁ0-9/-]+(?:\s+от|от)\s+\d{1,2}[.,]\d{1,2}[.,]\d{4}\s*:\s*([\s\S]+?)(?=Наличие\s+заложенного\s+имущества\s+подтверждается\s+выпиской\s+из\s+ЕГРН|Наличие\s+заложенного|\[1221\]|\.\s+[А-ЯЁ]|\n\s*\n|ПРОСИТ|По\s+состоянию|Сумма\s+к|В\s+результате|$)",
                 # Без "что", с учетом отсутствия пробела
@@ -634,7 +634,7 @@ class IpExtractionMixin:
             self._set_field(fields, normalized_text, "mortgageCollateralDescription1221", collateral_patterns)
             if "mortgageCollateralDescription1221" in fields:
                 extracted_value = fields['mortgageCollateralDescription1221']
-                logger.info(f" Извлечено mortgageCollateralDescription1221 ({len(extracted_value)} символов): {extracted_value[:150]}...")
+                logger.debug(f" Извлечено mortgageCollateralDescription1221 ({len(extracted_value)} символов): {extracted_value[:150]}...")
             else:
                 logger.warning(f" mortgageCollateralDescription1221 НЕ найдено! Проверяю текст документа...")
                 # Попробуем найти фрагмент текста для отладки
@@ -642,7 +642,7 @@ class IpExtractionMixin:
                     start_idx = text.lower().find("подтверждается договором залога")
                     if start_idx >= 0:
                         snippet = text[max(0, start_idx-50):start_idx+500]
-                        logger.info(f" Найден фрагмент текста: ...{snippet}...")
+                        logger.debug(f" Найден фрагмент текста: ...{snippet}...")
 
     def _set_field(self, fields, normalized_text, key: str, patterns, postprocess=None, flags=re.IGNORECASE | re.MULTILINE):
         for pattern in patterns:
@@ -657,7 +657,7 @@ class IpExtractionMixin:
                     value = postprocess(value)
                 if value:
                     fields[key] = value
-                    logger.info(f"Extracted {key}: {value}")
+                    logger.debug(f"Extracted {key}: {value}")
                     break
 
     def _clean_numeric(self, value: str) -> str:

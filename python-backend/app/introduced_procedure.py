@@ -150,14 +150,14 @@ def procedure_from_court_act(text: str, entity_type: str) -> Optional[str]:
     if исход:
         процедура = _ПО_ПРИЗНАНИЮ.get((исход, лицо))
         if процедура:
-            logger.info("Процедура по исходу дела: %s (%s, %s)", процедура, исход, лицо)
+            logger.debug("Процедура по исходу дела: %s (%s, %s)", процедура, исход, лицо)
             return процедура
     вид = court_act_kind(text)
     if not вид:
         return None
     процедура = _ПО_ВИДУ_АКТА.get((вид, лицо))
     if процедура:
-        logger.info("Процедура по виду акта: %s (%s, %s)", процедура, вид, лицо)
+        logger.debug("Процедура по виду акта: %s (%s, %s)", процедура, вид, лицо)
     return процедура
 
 
@@ -181,7 +181,7 @@ def detect_introduced_procedure(text: str) -> Optional[str]:
         if найденные:
             найденные.sort()
             процедура = найденные[0][1]
-            logger.info("Введённая процедура: %s («%s»)", процедура,
+            logger.debug("Введённая процедура: %s («%s»)", процедура,
                         гладкий[триггер.start():триггер.end() + 60].strip())
             return процедура
     return None

@@ -185,7 +185,7 @@ class ObligationsMixin:
 
         if len(obligations) == 1:
             self._set_card_amount(obligations[0], total)
-            logger.info(f"Сумма единственной карточки взята из итога: {total}")
+            logger.debug(f"Сумма единственной карточки взята из итога: {total}")
             return
 
         duty = _decimal(fields.get("loanStateDuty17")) or _decimal(fields.get("stateDuty"))
@@ -201,11 +201,11 @@ class ObligationsMixin:
                    if any(abs(sum(combo) - target) <= _KOPECK for target in targets)]
         if len(choices) != 1:
             if choices:
-                logger.info(f"Суммы карточек неоднозначны: сочетаний {len(choices)}")
+                logger.debug(f"Суммы карточек неоднозначны: сочетаний {len(choices)}")
             return
         for card, value in zip(obligations, choices[0], strict=True):
             self._set_card_amount(card, value)
-        logger.info(f"Суммы карточек приняты по сходимости с итогом: {choices[0]}")
+        logger.debug(f"Суммы карточек приняты по сходимости с итогом: {choices[0]}")
 
     def _set_card_amount(self, card: Dict[str, Any], value: "Decimal") -> None:
         card["amount"] = self.normalize_amount_value(str(value))
@@ -274,7 +274,7 @@ class ObligationsMixin:
                 logger.warning(f"Пустой блок текста для обязательства {obligation_num}")
                 continue
 
-            logger.info(f"Обрабатываем блок обязательства {obligation_num}: {block_text[:100] if len(block_text) > 100 else block_text}...")
+            logger.debug(f"Обрабатываем блок обязательства {obligation_num}: {block_text[:100] if len(block_text) > 100 else block_text}...")
 
             # Извлекаем дату из начала блока (первая дата в формате ДД.ММ.ГГГГ)
             date_match = re.search(r'(\d{1,2}[.,]\d{1,2}[.,]\d{4})', block_text)
@@ -326,7 +326,7 @@ class ObligationsMixin:
                 # доступ к огрызкам вроде «Д» из «(далее – «Договор»)». Заглушка
                 # честнее выдуманного номера — её видно и на форме, и в отчётах.
                 if найденный and not self._is_valid_contract_number(найденный):
-                    logger.info(f"Номер блока отброшен как непохожий на номер: {найденный!r}")
+                    logger.debug(f"Номер блока отброшен как непохожий на номер: {найденный!r}")
                     найденный = None
                 contract_number = найденный or f'Договор_{obligation_num}'
                 num_for_type = contract_number
@@ -376,7 +376,7 @@ class ObligationsMixin:
             for keyword in collateral_keywords:
                 if re.search(keyword, block_text, re.IGNORECASE):
                     is_collateral_obligation = True
-                    logger.info(f"Обязательство {obligation_num} определено как залоговое")
+                    logger.debug(f"Обязательство {obligation_num} определено как залоговое")
                     break
 
             # Если обязательство залоговое, извлекаем и суммируем неустойки
@@ -410,7 +410,7 @@ class ObligationsMixin:
                                 try:
                                     penalty_value = float(normalized)
                                     penalties.append(penalty_value)
-                                    logger.info(f"Найдена неустойка в обязательстве {obligation_num}: {penalty_str} ({penalty_value})")
+                                    logger.debug(f"Найдена неустойка в обязательстве {obligation_num}: {penalty_str} ({penalty_value})")
                                 except ValueError:
                                     logger.warning(f"Не удалось преобразовать неустойку в число: {penalty_str}")
 
@@ -421,7 +421,7 @@ class ObligationsMixin:
                     formatted_penalty = f"{total_penalty:,.2f}".replace(',', ' ').replace('.', ',')
                     penalty0071 = formatted_penalty
                     penalty0071_value = total_penalty
-                    logger.info(f"Сумма неустоек в залоговом обязательстве {obligation_num}: {penalty0071} руб.")
+                    logger.debug(f"Сумма неустоек в залоговом обязательстве {obligation_num}: {penalty0071} руб.")
 
             detected_type = self.detect_obligation_type(block_text, num_for_type)
             obligation = {
@@ -439,11 +439,11 @@ class ObligationsMixin:
             }
 
             obligations.append(obligation)
-            logger.info(f"Создано обязательство {obligation_num}: {obligation}")
+            logger.debug(f"Создано обязательство {obligation_num}: {obligation}")
 
     def _parse_obligations_fallback(self, extracted_fields, text, obligations):
         """Фолбэк-разбор обязательств гибкими паттернами, когда блоки «Обязательство N:» не найдены. Аппендит в obligations (по ссылке). Вынесено из extract_obligations."""
-        logger.info("Блоки 'Обязательство X:' не найдены, используем альтернативные паттерны")
+        logger.debug("Блоки 'Обязательство X:' не найдены, используем альтернативные паттерны")
 
         # Ищем паттерны для обязательств - более гибкие
         obligation_patterns = [
@@ -507,11 +507,11 @@ class ObligationsMixin:
             general_obligation_pattern(),
         ]
 
-        logger.info(f"Ищем обязательства в тексте: {text[:500]}...")
+        logger.debug(f"Ищем обязательства в тексте: {text[:500]}...")
 
         for i, pattern in enumerate(obligation_patterns):
             matches = re.findall(pattern, text, re.IGNORECASE | re.DOTALL)
-            logger.info(f"Паттерн {i+1} найден {len(matches)} совпадений")
+            logger.debug(f"Паттерн {i+1} найден {len(matches)} совпадений")
 
             for j, match in enumerate(matches):
                 # Обобщённо: что похоже на дату -> contract_date, остальное -> contract_number
@@ -545,24 +545,24 @@ class ObligationsMixin:
                     if сумма:
                         obligation['amount'] = сумма
                     obligations.append(obligation)
-                    logger.info(f"Найдено обязательство: {obligation}")
+                    logger.debug(f"Найдено обязательство: {obligation}")
 
     def _regenerate_obligations_from_blocks(self, extracted_fields, text, obligations):
         """Доп. поиск обязательств по блокам «Обязательство N:» гибкими паттернами, когда их мало (<5). Аппендит в obligations (по ссылке). Вынесено из extract_obligations."""
         # Ищем блоки "Обязательство X:" в тексте - более гибкий паттерн
         obligation_blocks = re.findall(r'обязательство\s+(\d+)[:\s]*(.*?)(?=обязательство\s+\d+|$)', text, re.IGNORECASE | re.DOTALL)
-        logger.info(f"Найдено блоков обязательств (паттерн 1): {len(obligation_blocks)}")
+        logger.debug(f"Найдено блоков обязательств (паттерн 1): {len(obligation_blocks)}")
 
         # Если не нашли, пробуем другой паттерн
         if not obligation_blocks:
             obligation_blocks = re.findall(r'обязательство\s+(\d+)[:\s]*(.*?)(?=\n\n|\nобязательство|\n[А-Я]|$)', text, re.IGNORECASE | re.DOTALL)
-            logger.info(f"Найдено блоков обязательств (паттерн 2): {len(obligation_blocks)}")
+            logger.debug(f"Найдено блоков обязательств (паттерн 2): {len(obligation_blocks)}")
 
         # Если все еще не нашли, пробуем найти по номерам
         if not obligation_blocks:
             # Ищем все вхождения "Обязательство" в тексте
             obligation_matches = re.findall(r'обязательство\s+(\d+)', text, re.IGNORECASE)
-            logger.info(f"Найдено упоминаний 'Обязательство': {obligation_matches}")
+            logger.debug(f"Найдено упоминаний 'Обязательство': {obligation_matches}")
 
             # Создаем блоки вручную
             for i, num in enumerate(obligation_matches):
@@ -571,12 +571,12 @@ class ObligationsMixin:
                 match = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
                 if match:
                     obligation_blocks.append((num, match.group(1)))
-                    logger.info(f"Создан блок обязательства {num}: {match.group(1)[:100]}...")
+                    logger.debug(f"Создан блок обязательства {num}: {match.group(1)[:100]}...")
 
-        logger.info(f"Итого найдено блоков обязательств: {len(obligation_blocks)}")
+        logger.debug(f"Итого найдено блоков обязательств: {len(obligation_blocks)}")
 
         for i, (num, block_text) in enumerate(obligation_blocks):
-            logger.info(f"Обрабатываем блок обязательства {num}: {block_text[:200]}...")
+            logger.debug(f"Обрабатываем блок обязательства {num}: {block_text[:200]}...")
 
             # Ищем номер договора в блоке. Ключевые слова — регистронезависимо
             # (scoped (?i:…)), а КЛАСС НОМЕРА — только заглавные (латиница+кириллица)
@@ -596,7 +596,7 @@ class ObligationsMixin:
                 match = re.search(pattern, block_text)
                 if match:
                     contract_number = match.group(1).strip()
-                    logger.info(f"Найден номер договора в блоке {num}: {contract_number}")
+                    logger.debug(f"Найден номер договора в блоке {num}: {contract_number}")
                     break
 
             if not contract_number:
@@ -622,7 +622,7 @@ class ObligationsMixin:
                 match = re.search(pattern, block_text, re.IGNORECASE)
                 if match:
                     contract_date = match.group(1).strip()
-                    logger.info(f"Найдена дата в блоке {num}: {contract_date}")
+                    logger.debug(f"Найдена дата в блоке {num}: {contract_date}")
                     break
 
             # Определяем тип обязательства
@@ -643,7 +643,7 @@ class ObligationsMixin:
                 'obligationType': obligation_type
             }
             obligations.append(obligation)
-            logger.info(f"Найдено обязательство из блока {num}: {obligation}")
+            logger.debug(f"Найдено обязательство из блока {num}: {obligation}")
 
     _RU_MONTHS = {
         "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "ма": 5, "июн": 6,
@@ -1052,6 +1052,7 @@ class ObligationsMixin:
             if not self._detect_self_bankruptcy(detect_text or text):
                 return []
         except Exception:  # детектор не должен ронять извлечение
+            logger.warning("Детектор самобанкротства отказал", exc_info=True)
             return []
 
         res = []
@@ -1077,7 +1078,7 @@ class ObligationsMixin:
                 obj["amount"] = amount
             res.append(obj)
         if res:
-            logger.info("Самобанкротство: обязательств из перечня долгов — %d", len(res))
+            logger.debug("Самобанкротство: обязательств из перечня долгов — %d", len(res))
         return res
 
     def extract_obligations(self, text: str, extracted_fields: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
@@ -1112,7 +1113,7 @@ class ObligationsMixin:
             match = re.search(keyword, text, re.IGNORECASE)
             if match:
                 statement_start_pos = match.end()
-                logger.info(f"Найдено начало заявления после '{match.group(0)}' на позиции {statement_start_pos}")
+                logger.debug(f"Найдено начало заявления после '{match.group(0)}' на позиции {statement_start_pos}")
                 break
 
         # Если нашли начало заявления, обрезаем текст до этой позиции
@@ -1127,9 +1128,9 @@ class ObligationsMixin:
         # обязательства. Порог 40% — вдвое от худшего законного.
         if statement_start_pos > 0 and statement_start_pos <= len(text) * _TITLE_MAX_OFFSET:
             text = text[statement_start_pos:]
-            logger.info(f"Текст обрезан до позиции {statement_start_pos}, длина нового текста: {len(text)}")
+            logger.debug(f"Текст обрезан до позиции {statement_start_pos}, длина нового текста: {len(text)}")
         elif statement_start_pos > 0:
-            logger.info(
+            logger.debug(
                 f"Обрезка ОТМЕНЕНА: слово-якорь на позиции {statement_start_pos} "
                 f"из {len(text)} — это не заголовок, а текст по существу")
 
@@ -1148,7 +1149,7 @@ class ObligationsMixin:
             # Если не нашли с №, ищем без №
             obligation_blocks = re.findall(r'Обязательство\s+(\d+)[:\s]*(.*?)(?=Обязательство\s+\d+[:\s]*|$)', text, re.DOTALL | re.IGNORECASE)
 
-        logger.info(f"Найдено блоков обязательств: {len(obligation_blocks)}")
+        logger.debug(f"Найдено блоков обязательств: {len(obligation_blocks)}")
 
         # Разбор блоков «Обязательство N:»
         self._parse_obligation_blocks(extracted_fields, text, obligations, obligation_blocks)
@@ -1197,7 +1198,7 @@ class ObligationsMixin:
                 if (prev.get("contractDate") in (None, "", "Не указана")
                         and obligation.get("contractDate") not in (None, "", "Не указана")):
                     prev["contractDate"] = obligation["contractDate"]
-                logger.info(f"Пропускаем дубль-вариант: {obligation['contractNumber']}")
+                logger.debug(f"Пропускаем дубль-вариант: {obligation['contractNumber']}")
 
         obligations = unique_obligations
 
@@ -1260,14 +1261,14 @@ class ObligationsMixin:
                 if num_clean.isdigit():
                     date = num_to_date.get(num) or 'Не указана'
                     valid_contracts.append((num_clean, date))
-                    logger.info(f"Валидный номер договора: {num_clean} (дата: {date})")
+                    logger.debug(f"Валидный номер договора: {num_clean} (дата: {date})")
 
             # Ограничиваем до 5 обязательств
             for i, (num, date) in enumerate(valid_contracts[:5]):
                 obl_type = self.detect_obligation_type(text, num)
 
                 if obl_type == "Договор":
-                    logger.info(f"Отсев fallback-обязательства №{num}: тип «Договор» без кредитного контекста")
+                    logger.debug(f"Отсев fallback-обязательства №{num}: тип «Договор» без кредитного контекста")
                     continue
                 obligation = {
                     'id': f"obligation_fallback_{i}",
@@ -1276,7 +1277,7 @@ class ObligationsMixin:
                     'obligationType': obl_type
                 }
                 obligations.append(obligation)
-                logger.info(f"Создано обязательство из полей: {obligation}")
+                logger.debug(f"Создано обязательство из полей: {obligation}")
 
         # Дополнительно ищем обязательства по блокам "Обязательство X:"
         if not obligations or len(obligations) < 5:
@@ -1285,7 +1286,7 @@ class ObligationsMixin:
         obligations = self._dedupe_obligations(obligations)
         obligations = self._drop_tail_only_numbers(text, obligations)
         obligations = self._drop_judicial_about_contract(text, obligations)
-        logger.info(f"Всего найдено обязательств: {len(obligations)}")
+        logger.debug(f"Всего найдено обязательств: {len(obligations)}")
         return obligations
 
     def _drop_tail_only_numbers(self, text: str,
@@ -1318,7 +1319,7 @@ class ObligationsMixin:
         for о in obligations:
             ном = (о.get("contractNumber") or "").strip()
             if ном and not ном.startswith("Договор_") and ном not in тело and ном in хвост:
-                logger.info(f"Отсев обязательства №{ном}: номер есть только в хвосте, "
+                logger.debug(f"Отсев обязательства №{ном}: номер есть только в хвосте, "
                             f"а тело объявило свой договор")
                 continue
             оставить.append(о)
@@ -1349,7 +1350,7 @@ class ObligationsMixin:
         for о in obligations:
             ном = (о.get("contractNumber") or "").strip()
             if ном and self._is_judicial_about_known_contract(text, ном, номера):
-                logger.info(f"Отсев обязательства №{ном}: судебный акт о взыскании "
+                logger.debug(f"Отсев обязательства №{ном}: судебный акт о взыскании "
                             f"по договору, который уже стал карточкой")
                 continue
             оставить.append(о)

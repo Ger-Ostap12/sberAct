@@ -184,7 +184,7 @@ def extract_debtor_name(text: str):
             )[0].strip()
             if _looks_like_fio(candidate):
                 name = _normalize_fio(candidate)
-                logger.info(f"ФИО должника (позиционно): {name}")
+                logger.debug(f"ФИО должника (позиционно): {name}")
                 return name
 
     # Natasha-фолбэк по окну после первого заголовка блока.
@@ -193,7 +193,7 @@ def extract_debtor_name(text: str):
         window = text[header_match.end(): header_match.end() + 300]
         name = _natasha_person(window)
         if name:
-            logger.info(f"ФИО должника (Natasha-фолбэк): {name}")
+            logger.debug(f"ФИО должника (Natasha-фолбэк): {name}")
             return name
 
     return None

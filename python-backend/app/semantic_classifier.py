@@ -536,6 +536,7 @@ def _lemma_surname(surname: str) -> str:
         best = next((p for p in parses if "Surn" in p.tag), parses[0] if parses else None)
         return best.normal_form if best else surname
     except Exception:
+        logger.debug("Лемматизация фамилии не удалась", exc_info=True)
         return surname
 
 

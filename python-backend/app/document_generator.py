@@ -47,7 +47,6 @@ from org_normalizer import abbreviate_org_name, has_own_legal_form, is_org_name
 from templates_resolver_mixin import TemplatesResolverMixin
 from text_case import normalize_address_case, normalize_name_case
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOpsMixin, ObligationsRenderMixin, FormattingMixin):
@@ -157,7 +156,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             rel = path.relative_to(root)
             legacy = proj / rel
             if legacy.exists():
-                logger.info(f"Шаблон взят из корня проекта (fallback): {rel}")
+                logger.debug(f"Шаблон взят из корня проекта (fallback): {rel}")
                 return legacy
         except ValueError:
             pass
@@ -185,14 +184,14 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             for name in target_names:
                 candidate = search_dir / name
                 if candidate.exists():
-                    logger.info(f"Используем шаблон (fallback): {candidate}")
+                    logger.debug(f"Используем шаблон (fallback): {candidate}")
                     return candidate
             # Любой .docx в папке — только когда подмена произвольным актом допустима
             if not allow_any_docx_fallback:
                 continue
             try:
                 for f in sorted(search_dir.glob("*.docx")):
-                    logger.info(f"Используем шаблон из папки {search_dir.name}: {f.name}")
+                    logger.debug(f"Используем шаблон из папки {search_dir.name}: {f.name}")
                     return f
             except Exception:
                 # Без лога сбой обхода каталога неотличим от «шаблонов нет»,
@@ -301,8 +300,8 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         поля промежуточных актов и третьих лиц. Возвращает cleaned_data.
         Вынесено из replace_document_data без изменения поведения (gen-golden).
         """
-        logger.info("Заменяем данные в документе")
-        logger.info("Заменяем %d полей", len(data or {}))
+        logger.debug("Заменяем данные в документе")
+        logger.debug("Заменяем %d полей", len(data or {}))
 
         cleaned_data = {}
         for key, value in data.items():
@@ -329,7 +328,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
         # В журнал идут ИМЕНА полей и признак заполненности: значения — ПДн.
         пусто = [имя for имя, знач in cleaned_data.items() if not знач]
-        logger.info("Очищено полей: %d, из них пустых: %d", len(cleaned_data), len(пусто))
+        logger.debug("Очищено полей: %d, из них пустых: %d", len(cleaned_data), len(пусто))
 
         # ЮЛ-должник в [2]/[2.x] — полное наименование с правовой формой, длинная
         # форма сокращается («ООО «Ромашка»»): сокращение не склоняется, поэтому
@@ -347,7 +346,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 cleaned_data["applicantNameInstrumental"] = legal_name
                 cleaned_data["applicantNameAccusative"] = legal_name
                 cleaned_data["legalShortName"] = legal_name
-                logger.info(f" Для ЮЛ нормализовано имя должника: {legal_name}")
+                logger.debug(f" Для ЮЛ нормализовано имя должника: {legal_name}")
 
 
         creditor_name = str(cleaned_data.get("creditorName") or "").strip()
@@ -363,12 +362,12 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 if m:
                     inspection = re.sub(r'\s+', ' ', m.group(1)).strip(' ,.')
                     cleaned_data["creditorName"] = inspection
-                    logger.info(f"ФНС: в [989] подставим инспекцию: {inspection}")
+                    logger.debug(f"ФНС: в [989] подставим инспекцию: {inspection}")
             else:
                 normalized_creditor_name = abbreviate_org_name(creditor_name)
                 if normalized_creditor_name and normalized_creditor_name != creditor_name:
                     cleaned_data["creditorName"] = normalized_creditor_name
-                    logger.info(f"Название кредитора сокращено: {normalized_creditor_name}")
+                    logger.debug(f"Название кредитора сокращено: {normalized_creditor_name}")
 
         # Адрес должника/заявителя не должен совпадать с адресом кредитора (частая ошибка извлечения)
         applicant_addr = (cleaned_data.get("applicantAddress") or "").strip()
@@ -385,7 +384,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 value = cleaned_data.get(field)
                 if value:
                     cleaned_data["efirsbPublicationDate"] = value
-                    logger.info("Используем %s как efirsbPublicationDate для плейсхолдера [11]", field)
+                    logger.debug("Используем %s как efirsbPublicationDate для плейсхолдера [11]", field)
                     break
 
         entity_type = (cleaned_data.get("entityType") or "").lower()
@@ -398,7 +397,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             kfh_head_name = cleaned_data.get("kfhHeadName", "")
             if kfh_head_name:
                 cleaned_data["applicantName"] = kfh_head_name
-                logger.info(f"Используем kfhHeadName для КФХ: '{kfh_head_name}'")
+                logger.debug(f"Используем kfhHeadName для КФХ: '{kfh_head_name}'")
             else:
                 applicant_name = cleaned_data.get("applicantName", "")
                 if applicant_name:
@@ -410,7 +409,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     ).strip()
                     if cleaned_name:
                         cleaned_data["applicantName"] = cleaned_name
-                        logger.info(f"Очищено имя КФХ: '{applicant_name}' -> '{cleaned_name}'")
+                        logger.debug(f"Очищено имя КФХ: '{applicant_name}' -> '{cleaned_name}'")
 
                 debtor_name = cleaned_data.get("debtorName", "")
                 if debtor_name:
@@ -422,7 +421,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     ).strip()
                     if cleaned_debtor_name:
                         cleaned_data["debtorName"] = cleaned_debtor_name
-                        logger.info(f"Очищено debtorName КФХ: '{debtor_name}' -> '{cleaned_debtor_name}'")
+                        logger.debug(f"Очищено debtorName КФХ: '{debtor_name}' -> '{cleaned_debtor_name}'")
 
             kfh_head_name = cleaned_data.get("kfhHeadName", "")
             if kfh_head_name:
@@ -431,17 +430,17 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 genitive = analyzer._convert_name_to_genitive(kfh_head_name)
                 if genitive:
                     cleaned_data["applicantNameGenitive"] = genitive
-                    logger.info(f"КФХ: пересоздан applicantNameGenitive из kfhHeadName: '{genitive}'")
+                    logger.debug(f"КФХ: пересоздан applicantNameGenitive из kfhHeadName: '{genitive}'")
 
                 instrumental = analyzer._convert_name_to_instrumental(kfh_head_name)
                 if instrumental:
                     cleaned_data["applicantNameInstrumental"] = instrumental
-                    logger.info(f"КФХ: пересоздан applicantNameInstrumental из kfhHeadName: '{instrumental}'")
+                    logger.debug(f"КФХ: пересоздан applicantNameInstrumental из kfhHeadName: '{instrumental}'")
 
                 accusative = analyzer._convert_name_to_accusative(kfh_head_name)
                 if accusative:
                     cleaned_data["applicantNameAccusative"] = accusative
-                    logger.info(f"КФХ: пересоздан applicantNameAccusative из kfhHeadName: '{accusative}'")
+                    logger.debug(f"КФХ: пересоздан applicantNameAccusative из kfhHeadName: '{accusative}'")
             else:
                 # Если kfhHeadName нет, просто очищаем префиксы
                 for field_name in ["applicantNameGenitive", "applicantNameInstrumental", "applicantNameAccusative"]:
@@ -455,7 +454,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         ).strip()
                         if cleaned_field_value:
                             cleaned_data[field_name] = cleaned_field_value
-                            logger.info(f" Очищено {field_name} КФХ: '{field_value}' -> '{cleaned_field_value}'")
+                            logger.debug(f" Очищено {field_name} КФХ: '{field_value}' -> '{cleaned_field_value}'")
 
         if entity_type == "legal" and not is_ip:
             ogrn_value = re.sub(r"\D", "", str(cleaned_data.get("ogrn") or ""))
@@ -473,23 +472,23 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
         # Для ИП сохраняем все поля, включая birthDate, snils, ipCollateralContractNumber
         if is_ip:
-            logger.info(f" Проверка полей для ИП: birthDate={cleaned_data.get('birthDate')}, snils={cleaned_data.get('snils')}, ipCollateralContractNumber={cleaned_data.get('ipCollateralContractNumber')}")
+            logger.debug(f" Проверка полей для ИП: birthDate={cleaned_data.get('birthDate')}, snils={cleaned_data.get('snils')}, ipCollateralContractNumber={cleaned_data.get('ipCollateralContractNumber')}")
 
         # Проверяем наличие новых полей
         new_fields = ['principalDebt13', 'interest14', 'forfeit15', 'stateDuty16']
         for field in new_fields:
             if field in cleaned_data:
-                logger.info(f"Найдено поле {field}: {cleaned_data[field]}")
+                logger.debug(f"Найдено поле {field}: {cleaned_data[field]}")
             else:
-                logger.info(f"Поле {field} НЕ НАЙДЕНО в cleaned_data")
+                logger.debug(f"Поле {field} НЕ НАЙДЕНО в cleaned_data")
 
         # Проверяем наличие полей для ИП
         ip_fields = ['birthDate', 'snils', 'ipCollateralContractNumber', 'ipCollateralContractDate', 'ipCollateralClaimAmount']
         for field in ip_fields:
             if field in cleaned_data:
-                logger.info(f"Найдено поле ИП {field}: {cleaned_data[field]}")
+                logger.debug(f"Найдено поле ИП {field}: {cleaned_data[field]}")
             else:
-                logger.info(f"Поле ИП {field} НЕ НАЙДЕНО в cleaned_data")
+                logger.debug(f"Поле ИП {field} НЕ НАЙДЕНО в cleaned_data")
 
         # Очистка адреса от маркера [6] для процедуры "умерший"
         procedure_type = (cleaned_data.get('procedureType') or '').lower()
@@ -500,11 +499,11 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 cleaned_address = re.sub(r'\s*\[6\]\s*', ' ', applicant_address, flags=re.IGNORECASE).strip()
                 if cleaned_address != applicant_address:
                     cleaned_data["applicantAddress"] = cleaned_address
-                    logger.info(f"Очищен адрес для умершего: '{applicant_address}' -> '{cleaned_address}'")
+                    logger.debug(f"Очищен адрес для умершего: '{applicant_address}' -> '{cleaned_address}'")
 
         current_date = datetime.now().strftime("%d.%m.%Y")
         cleaned_data["currentDate"] = current_date
-        logger.info(f"Текущая дата формирования акта: {current_date}")
+        logger.debug(f"Текущая дата формирования акта: {current_date}")
 
         # Обработка пользовательской даты: YYYY-MM-DD (из input type="date") -> DD.MM.YYYY
         date_value = cleaned_data.get("date")
@@ -513,7 +512,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 try:
                     date_obj = datetime.strptime(date_value, "%Y-%m-%d")
                     cleaned_data["date"] = date_obj.strftime("%d.%m.%Y")
-                    logger.info(f"Конвертирована дата: {date_value} -> {cleaned_data['date']}")
+                    logger.debug(f"Конвертирована дата: {date_value} -> {cleaned_data['date']}")
                 except ValueError:
                     logger.warning(f"Не удалось распарсить дату: {date_value}")
 
@@ -608,13 +607,13 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
                 try:
                     number = float(tmp) if tmp else None
-                except Exception:
+                except (ValueError, TypeError):
                     number = None
 
                 if number is not None:
                     formatted = self._format_amount_value(number)
                     cleaned_data[field] = formatted
-                    logger.info(f"Форматирована сумма {field}: {formatted}")
+                    logger.debug(f"Форматирована сумма {field}: {formatted}")
 
         self._fill_fns_arrears(cleaned_data)
 
@@ -641,10 +640,10 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
             # Для ip_collection, ip_collection_collateral и ip_collection_collateral_auto проверяем наличие полей [1000], [1001], [1004]
             if source_document_type in ("ip_collection", "ip_collection_collateral", "ip_collection_collateral_auto"):
-                logger.info(f"Проверка полей для ip_collection:")
-                logger.info(f"  creditAmount [1000]: {cleaned_data.get('creditAmount')}")
-                logger.info(f"  creditTermMonths [1001]: {cleaned_data.get('creditTermMonths')}")
-                logger.info(f"  debtSnapshotDate [1004]: {cleaned_data.get('debtSnapshotDate')}")
+                logger.debug(f"Проверка полей для ip_collection:")
+                logger.debug(f"  creditAmount [1000]: {cleaned_data.get('creditAmount')}")
+                logger.debug(f"  creditTermMonths [1001]: {cleaned_data.get('creditTermMonths')}")
+                logger.debug(f"  debtSnapshotDate [1004]: {cleaned_data.get('debtSnapshotDate')}")
                 if not cleaned_data.get('creditAmount'):
                     logger.warning(f"Поле creditAmount [1000] не найдено для ip_collection")
                 if not cleaned_data.get('creditTermMonths'):
@@ -696,10 +695,10 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
         if reason:
             cleaned_data['reason86'] = reason
-            logger.info(f"Установлено поле reason86 (маркер [86]): {reason[:100]}...")
+            logger.debug(f"Установлено поле reason86 (маркер [86]): {reason[:100]}...")
         if for_parties:
             cleaned_data['forParties87'] = for_parties
-            logger.info(f"Установлено поле forParties87 (маркер [87]): {for_parties[:100]}...")
+            logger.debug(f"Установлено поле forParties87 (маркер [87]): {for_parties[:100]}...")
 
         # Заполняем поле [85] (запросы суда) для актов "Отложение", "Определение о принятии", "Принятие после Б/Д"
         court_requests = (
@@ -711,19 +710,19 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         )
         if court_requests:
             cleaned_data['courtRequests85'] = court_requests
-            logger.info(f"Установлено поле courtRequests85 (маркер [85]): {court_requests[:100]}...")
+            logger.debug(f"Установлено поле courtRequests85 (маркер [85]): {court_requests[:100]}...")
 
         
         interested = self._collect_interested_persons(cleaned_data)
         if interested:
             cleaned_data['thirdPartyName25'] = interested[0]['name']
-            logger.info(f"Установлено поле thirdPartyName25 (маркер [25]): {interested[0]['name'][:100]}")
+            logger.debug(f"Установлено поле thirdPartyName25 (маркер [25]): {interested[0]['name'][:100]}")
 
             for idx, person in enumerate(interested[:self.MAX_INTERESTED_SLOTS], start=1):
                 cleaned_data[f'interestedName25_{idx}'] = person['name']
                 cleaned_data[f'interestedBirthDate52_{idx}'] = person['birthDate']
                 cleaned_data[f'interestedAddress54_{idx}'] = person['address']
-            logger.info(f"Заинтересованных лиц в пуле: {len(interested)}")
+            logger.debug(f"Заинтересованных лиц в пуле: {len(interested)}")
 
         # [19.1] — тот же срок, что [19], но прописью: в шапке резолютивки
         # печатают «19 мая 2025 года», а не «19.05.25».
@@ -790,7 +789,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             if cleaned_data.get("applicantNameDative"):
                 field_mapping["applicantNameDative"] = "2.2"
                 field_mapping.pop("mortgageRepresentative22", None)
-                logger.info(f"Используем applicantNameDative для [2.2]: {cleaned_data.get('applicantNameDative')}")
+                logger.debug(f"Используем applicantNameDative для [2.2]: {cleaned_data.get('applicantNameDative')}")
 
         if is_mortgage_document:
             field_mapping = dict(field_mapping)
@@ -856,7 +855,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             else:
                 field_mapping["contractDate"] = "100"
                 field_mapping["contractNumber"] = "110"
-                logger.info("Ипотека без массива обязательств — [100]/[110] из contractDate/contractNumber")
+                logger.debug("Ипотека без массива обязательств — [100]/[110] из contractDate/contractNumber")
 
             # [1360] «а всего взыскать» = общая сумма долга + госпошлина.
             if not cleaned_data.get("totalWithDuty1360"):
@@ -885,7 +884,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             if court_gen:
                 cleaned_data["mortgageCourtNameGenitive"] = court_gen
                 field_mapping["mortgageCourtNameGenitive"] = "002.1"
-                logger.info(f"Родительный падеж названия суда для [002.1]: {court_gen}")
+                logger.debug(f"Родительный падеж названия суда для [002.1]: {court_gen}")
             # Новые маркеры суда/извещения (спека §2, §3.2): эл. почта, сайт, дата
             # исходящего письма. Поля приходят с формы плоскими editedFields.
             field_mapping["courtEmail"] = "1300"
@@ -905,7 +904,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             # с собой «г.» перед городом («14.08.2026 г. Новороссийск» → «Новороссийск»).
             if not cleaned_data.get("courtDecisionDate") and cleaned_data.get("date"):
                 cleaned_data["courtDecisionDate"] = cleaned_data["date"]
-                logger.info(f"[7] дата решения из поля date: {cleaned_data['date']}")
+                logger.debug(f"[7] дата решения из поля date: {cleaned_data['date']}")
             # Маркеры, которые есть в шаблонах, но до сих пор не были заведены. Пустой
             # маркер не просто не заполняется — зачистка уносит вместе с ним соседнюю
             # фразу, поэтому дыры в маппинге дороже, чем кажутся.
@@ -918,7 +917,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 city = self._city_from_court_name(cleaned_data.get("courtName"))
                 if city:
                     cleaned_data["actCity1307"] = city
-                    logger.info(f"Город вынесения акта [1307] из названия суда: {city}")
+                    logger.debug(f"Город вынесения акта [1307] из названия суда: {city}")
             # [001] адрес суда: форма шлёт courtAddress, маркер завязан на
             # mortgageCourtAddress001 — бэкфилл, чтобы шапка извещения заполнялась.
             if not cleaned_data.get("mortgageCourtAddress001") and cleaned_data.get("courtAddress"):
@@ -986,9 +985,9 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
             if mortgage_debtor_name and "," in mortgage_debtor_name:
                 # Несколько должников: имя и падежи уже склеены, пословное склонение не делаем.
-                logger.info("Несколько должников (mortgage) — пропускаем пословное склонение")
+                logger.debug("Несколько должников (mortgage) — пропускаем пословное склонение")
             elif mortgage_debtor_name and "суд" not in mortgage_debtor_name.lower():
-                logger.info(f"Используем mortgageDebtorName для [2]: {mortgage_debtor_name}")
+                logger.debug(f"Используем mortgageDebtorName для [2]: {mortgage_debtor_name}")
                 # Используем pymorphy для преобразования в разные падежи
                 try:
                     # Родительный [2.1] — только при спец-условии (сохраняем поведение).
@@ -996,7 +995,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         genitive_name = self._decline_person_name(mortgage_debtor_name, "gent")
                         cleaned_data["applicantNameGenitive"] = genitive_name
                         field_mapping["applicantNameGenitive"] = "2.1"
-                        logger.info(f"Преобразовано mortgageDebtorName в родительный падеж для [2.1]: {genitive_name}")
+                        logger.debug(f"Преобразовано mortgageDebtorName в родительный падеж для [2.1]: {genitive_name}")
 
                     # Дательный [2.2] — с учётом женского рода (Нуриева -> Нуриевой).
                     dative_name = self._decline_person_name(mortgage_debtor_name, "datv")
@@ -1006,17 +1005,17 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     # это ДОЛЖНИК, а не ЮЛ/суд из applicantNameInstrumental — перезаписываем.
                     cleaned_data["applicantNameInstrumental"] = self._decline_person_name(mortgage_debtor_name, "ablt")
                     # Представитель истца теперь [1440], ответчику [2.2] он больше не мешает.
-                    logger.info(f"Преобразовано mortgageDebtorName в дательный падеж для [2.2]: {dative_name}")
+                    logger.debug(f"Преобразовано mortgageDebtorName в дательный падеж для [2.2]: {dative_name}")
                 except Exception as e:
                     logger.warning(f"Не удалось преобразовать mortgageDebtorName в падежи: {e}")
             elif debtor_name and "," in debtor_name:
                 # Несколько должников: имя и падежи уже склеены, пословное склонение не делаем.
                 cleaned_data["mortgageDebtorName"] = debtor_name
-                logger.info("Несколько должников (debtorName) — пропускаем пословное склонение")
+                logger.debug("Несколько должников (debtorName) — пропускаем пословное склонение")
             elif debtor_name and "суд" not in debtor_name.lower() and len(debtor_name) < 100:
                 # Если mortgageDebtorName не найден, но есть подходящий debtorName, используем его
                 cleaned_data["mortgageDebtorName"] = debtor_name
-                logger.info(f"Используем debtorName для [2]: {debtor_name}")
+                logger.debug(f"Используем debtorName для [2]: {debtor_name}")
                 # Преобразуем в разные падежи
                 try:
                     # Родительный [2.1] — только при спец-условии (сохраняем поведение).
@@ -1024,7 +1023,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         genitive_name = self._decline_person_name(debtor_name, "gent")
                         cleaned_data["applicantNameGenitive"] = genitive_name
                         field_mapping["applicantNameGenitive"] = "2.1"
-                        logger.info(f"Преобразовано debtorName в родительный падеж для [2.1]: {genitive_name}")
+                        logger.debug(f"Преобразовано debtorName в родительный падеж для [2.1]: {genitive_name}")
 
                     # Дательный [2.2] — с учётом женского рода (Нуриева -> Нуриевой).
                     dative_name = self._decline_person_name(debtor_name, "datv")
@@ -1032,7 +1031,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     field_mapping["mortgageDebtorNameDative"] = "2.2"
                     # Творительный [2.3] «заключённый между … и <должник>».
                     cleaned_data["applicantNameInstrumental"] = self._decline_person_name(debtor_name, "ablt")
-                    logger.info(f"Преобразовано debtorName в дательный падеж для [2.2]: {dative_name}")
+                    logger.debug(f"Преобразовано debtorName в дательный падеж для [2.2]: {dative_name}")
                 except Exception as e:
                     logger.warning(f"Не удалось преобразовать debtorName в падежи: {e}")
             elif current_applicant_name and "суд" in current_applicant_name.lower():
@@ -1214,7 +1213,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             normalized = функция(value, **опции)
             if normalized != value:
                 cleaned_data[field_name] = normalized
-                logger.info(f" Нормализован регистр {field_name}: '{value}' -> '{normalized}'")
+                logger.debug(f" Нормализован регистр {field_name}: '{value}' -> '{normalized}'")
 
     def _base_field_mapping(self) -> Dict[str, str]:
         """Базовый маппинг полей данных на номера маркеров шаблона
@@ -1617,13 +1616,13 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         if resolution == DENY and self._is_award_mortgage_decision(cleaned_data):
             text = CIVIL_DENIAL_TEXT
         cleaned_data["claimResolutionText"] = text
-        logger.info(f" Исход по иску [888]: {text}")
+        logger.debug(f" Исход по иску [888]: {text}")
 
         if resolution != PARTIAL:
             return
 
         cleaned_data["claimPartialDenialText"] = build_partial_denial(cleaned_data.get("creditorName"))
-        logger.info(" Частичное удовлетворение — заполнен абзац [889]")
+        logger.debug(" Частичное удовлетворение — заполнен абзац [889]")
 
     def _apply_field_mapping_replacements(self, doc: DocxDocument, cleaned_data: Dict[str, Any], field_mapping: Dict[str, str], is_mortgage_document: bool, is_ip: bool, is_physical_collateral: bool) -> None:
         """Подставляет значения полей в маркеры [N] согласно field_mapping.
@@ -1661,7 +1660,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
                     formatted_value = str(field_value)
                     if self._replace_placeholder_in_doc(doc, placeholder, formatted_value):
-                        logger.info(f"Заменено {placeholder} на {formatted_value} (поле: {field_key})")
+                        logger.debug(f"Заменено {placeholder} на {formatted_value} (поле: {field_key})")
 
             # Затем заменяем остальные поля, но пропускаем те, которые уже были заменены приоритетными
             replaced_placeholders = set()
@@ -1695,7 +1694,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     formatted_value = str(field_value)
 
                 if self._replace_placeholder_in_doc(doc, placeholder, formatted_value):
-                    logger.info(f"Заменено {placeholder} на {formatted_value} (поле: {field_key})")
+                    logger.debug(f"Заменено {placeholder} на {formatted_value} (поле: {field_key})")
         else:
             # Для не-ипотечных документов - обычная замена
             # Сначала принудительно заменяем важные поля для ИП и ФЛ с залогом
@@ -1720,7 +1719,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         placeholder = f"[{field_number}]"
                         formatted_value = value_str
                         if self._replace_placeholder_in_doc(doc, placeholder, formatted_value):
-                            logger.info(f"Заменено {placeholder} на {formatted_value[:100]}... (поле {entity_type_label}: {field_key})")
+                            logger.debug(f"Заменено {placeholder} на {formatted_value[:100]}... (поле {entity_type_label}: {field_key})")
                     else:
                         logger.warning(f"Поле {entity_type_label} {field_key} отсутствует или пустое в cleaned_data")
 
@@ -1743,7 +1742,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     formatted_value = str(field_value)
 
                 if self._replace_placeholder_in_doc(doc, placeholder, formatted_value):
-                    logger.info(f"Заменено {placeholder} на {formatted_value} (поле: {field_key})")
+                    logger.debug(f"Заменено {placeholder} на {formatted_value} (поле: {field_key})")
 
     def replace_document_data(self, doc: DocxDocument, data: Dict[str, Any]):
         """
@@ -1835,7 +1834,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             sole_respondent = (cleaned_data.get("mortgageRespNom1400_1") or "").strip()
             if sole_respondent:
                 cleaned_data["mortgageRespNom1400_2"] = sole_respondent
-                logger.info("Один ответчик — слот [1400.2] заполнен из [1400.1]")
+                logger.debug("Один ответчик — слот [1400.2] заполнен из [1400.1]")
 
         # Сырые падежные поля могут принадлежать суду или другому участнику.
         self._correct_applicant_cases(cleaned_data)
@@ -1845,7 +1844,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         self._normalize_value_cases(cleaned_data)
 
         # Заменяем данные в параграфах
-        logger.info("Начинаем замену данных в документе...")
+        logger.debug("Начинаем замену данных в документе...")
 
         # Нормализация номера дела: убираем лишний суффикс после года (А44-1233-4/2025-4 -> А44-1233-4/2025)
         case_number = cleaned_data.get("caseNumber", "")
@@ -1854,7 +1853,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             if trailing_suffix:
                 normalized = trailing_suffix.group(1)
                 cleaned_data["caseNumber"] = normalized
-                logger.info(f"Убран лишний суффикс в номере дела: {case_number} -> {normalized}")
+                logger.debug(f"Убран лишний суффикс в номере дела: {case_number} -> {normalized}")
                 case_number = normalized
 
             # Паттерн для поиска дублирования: номер-номер/год-номер/год (А53-2345-4/2025-4/2025 -> А53-2345-4/2025)
@@ -1867,7 +1866,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 year2 = match.group(4)
                 if year1 == year2 and suffix in prefix:
                     cleaned_data["caseNumber"] = f"{prefix}/{year1}"
-                    logger.info(f" Исправлено дублирование номера дела: {case_number} -> {cleaned_data['caseNumber']}")
+                    logger.debug(f" Исправлено дублирование номера дела: {case_number} -> {cleaned_data['caseNumber']}")
                     case_number = cleaned_data["caseNumber"]
 
         # Модифицируем номер дела, если есть номер обособленного спора (только если его ещё нет в номере)
@@ -1882,18 +1881,18 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     prefix = match.group(1)
                     year = match.group(2)
                     if prefix.endswith(f"-{separate_dispute_number}"):
-                        logger.info(f" Номер дела уже содержит обособленный спор: {case_number}")
+                        logger.debug(f" Номер дела уже содержит обособленный спор: {case_number}")
                     else:
                         modified_case_number = f"{prefix}-{separate_dispute_number}/{year}"
                         cleaned_data["caseNumber"] = modified_case_number
-                        logger.info(f" Номер дела модифицирован с учетом обособленного спора: {case_number} -> {modified_case_number}")
+                        logger.debug(f" Номер дела модифицирован с учетом обособленного спора: {case_number} -> {modified_case_number}")
                 else:
                     if '/' in case_number:
                         parts = case_number.rsplit('/', 1)
                         if len(parts) == 2 and parts[1].isdigit():
                             modified_case_number = f"{parts[0]}-{separate_dispute_number}/{parts[1]}"
                             cleaned_data["caseNumber"] = modified_case_number
-                            logger.info(f"Номер дела модифицирован (альтернативный формат): {case_number} -> {modified_case_number}")
+                            logger.debug(f"Номер дела модифицирован (альтернативный формат): {case_number} -> {modified_case_number}")
                         else:
                             logger.warning(f"Не удалось модифицировать номер дела: {case_number} (нестандартный формат)")
                     else:
@@ -1933,16 +1932,16 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         date_value = cleaned_data.get("date")
         if date_value:
             if self._replace_placeholder_in_doc(doc, "[DATE]", date_value):
-                logger.info(f"Заменено [DATE] на {date_value}")
+                logger.debug(f"Заменено [DATE] на {date_value}")
             # [66] — дата определения о принятии заявления к производству в формате «___» __________ 20__ года
             date_66 = self._format_date_66(date_value)
             if date_66 and self._replace_placeholder_in_doc(doc, "[66]", date_66):
-                logger.info(f"Заменено [66] на {date_66}")
+                logger.debug(f"Заменено [66] на {date_66}")
 
         judge_value = cleaned_data.get("judge")
         if judge_value:
             if self._replace_placeholder_in_doc(doc, "[415]", judge_value):
-                logger.info(f"Заменено [415] на {judge_value}")
+                logger.debug(f"Заменено [415] на {judge_value}")
 
         # Удаляем все пустые маркеры, для которых нет значений
         self._remove_empty_placeholders(doc, cleaned_data, field_mapping, doc_type=data.get("_current_doc_type"))
@@ -1963,7 +1962,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             self._apply_secretary_wording(doc, str(cleaned_data.get("authorRole") or "").strip().lower())
             dropped = self._drop_emptied_paragraphs(doc, filled_paragraphs)
             if dropped:
-                logger.info(f"Удалено абзацев, опустевших при генерации: {dropped}")
+                logger.debug(f"Удалено абзацев, опустевших при генерации: {dropped}")
 
 
         self._postprocess_document_formatting(doc, cleaned_data)
@@ -1972,7 +1971,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         self._highlight_empty_markers(doc)
         inserted = self._highlight_inserted_values(doc, self.INSERTED_MARK_COLOR)
         if inserted:
-            logger.info(f"Подсвечено вставленных значений: {inserted}")
+            logger.debug(f"Подсвечено вставленных значений: {inserted}")
 
         from judge_substitution import finalize_judge_substitution
         finalize_judge_substitution(doc, data)
@@ -2604,7 +2603,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 for cell in row.cells:
                     process(cell.paragraphs)
 
-        logger.info(
+        logger.debug(
             f"Дописано заинтересованных лиц сверх слотов ({max_slot}): {len(persons) - max_slot}"
         )
 
@@ -2922,7 +2921,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
     def _highlight_empty_markers(self, doc: DocxDocument) -> None:
         count = self._highlight_sentinel(doc, self.EMPTY_MARK_SENTINEL, self.EMPTY_MARK_TEXT, self.EMPTY_MARK_COLOR)
         if count:
-            logger.info(f"Пустых маркеров помечено звёздочками: {count}")
+            logger.debug(f"Пустых маркеров помечено звёздочками: {count}")
 
     def _remove_empty_placeholders(self, doc: DocxDocument, cleaned_data: Dict[str, Any], field_mapping: Dict[str, str], doc_type: Optional[str] = None):
         """
@@ -2934,7 +2933,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             cleaned_data: Данные с заполненными полями
             field_mapping: Маппинг полей на номера маркеров
         """
-        logger.info(" Удаляем пустые маркеры из документа")
+        logger.debug(" Удаляем пустые маркеры из документа")
 
         all_placeholders = self._collect_placeholders(doc)
 
@@ -3019,7 +3018,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     # Удаляем пустой специальный маркер с контекстом
                     drop_placeholder(doc, placeholder)
                     removed_count += 1
-                    logger.info(f" Удален пустой специальный маркер с контекстом: {placeholder}")
+                    logger.debug(f" Удален пустой специальный маркер с контекстом: {placeholder}")
                 # Если значение есть, маркер уже был заменен в предыдущих шагах, пропускаем
                 continue
 
@@ -3035,7 +3034,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     # Удаляем пустой маркер с контекстом
                     drop_placeholder(doc, placeholder)
                     removed_count += 1
-                    logger.info(f" Удален пустой маркер с контекстом: {placeholder} (поля: {', '.join(marker_to_fields[placeholder])})")
+                    logger.debug(f" Удален пустой маркер с контекстом: {placeholder} (поля: {', '.join(marker_to_fields[placeholder])})")
             else:
                 # Маркер не найден в маппинге - возможно, это неизвестный маркер
                 marker_num = placeholder.strip('[]')
@@ -3050,7 +3049,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     # Удаляем его с контекстом, чтобы не было видно в финальном документе
                     drop_placeholder(doc, placeholder)
                     removed_count += 1
-                    logger.info(f" Удален неизвестный маркер с контекстом: {placeholder}")
+                    logger.debug(f" Удален неизвестный маркер с контекстом: {placeholder}")
 
         # После общей очистки отдельно обрабатываем госпошлины:
         # - если для [16] нет суммы — удаляем только её строку
@@ -3061,9 +3060,9 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             drop_placeholder(doc, "[17]")
 
         if removed_count > 0:
-            logger.info(f"Удалено {removed_count} пустых маркеров из документа")
+            logger.debug(f"Удалено {removed_count} пустых маркеров из документа")
         else:
-            logger.info("ℹПустых маркеров не найдено")
+            logger.debug("ℹПустых маркеров не найдено")
 
     def replace_contextual_fields(self, doc: DocxDocument, data: Dict[str, Any]):
         """
@@ -3073,7 +3072,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             doc: Документ
             data: Данные для замены
         """
-        logger.info("Заменяем поля без нумерации по контексту")
+        logger.debug("Заменяем поля без нумерации по контексту")
 
         manager_fields = {
             'managerBirthDate': 'финансовый управляющий',
@@ -3103,7 +3102,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     if new_text != text:
                         paragraph.text = new_text
                         text = new_text
-                        logger.info(
+                        logger.debug(
                             " Удалено дублирование номера обособленного спора рядом с номером дела"
                         )
 
@@ -3119,17 +3118,17 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         pattern = r'(\d{1,2}[.,]\d{1,2}[.,]\d{4})[^,]*?финансовый\s+управляющий'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'{field_value} финансовый управляющий', text)
-                            logger.info(f"Заменена дата рождения финансового управляющего: {field_value}")
+                            logger.debug(f"Заменена дата рождения финансового управляющего: {field_value}")
                     elif field_key == 'managerAddress':
                         pattern = r'финансовый\s+управляющий[^,]*?адрес[:\s]+([^,\n]+)'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'финансовый управляющий адрес: {field_value}', text)
-                            logger.info(f"Заменен адрес финансового управляющего: {field_value}")
+                            logger.debug(f"Заменен адрес финансового управляющего: {field_value}")
                     elif field_key == 'managerInn':
                         pattern = r'финансовый\s+управляющий[^,]*?ИНН[:\s]*([0-9]{10,12})'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'финансовый управляющий ИНН: {field_value}', text)
-                            logger.info(f"Заменен ИНН финансового управляющего: {field_value}")
+                            logger.debug(f"Заменен ИНН финансового управляющего: {field_value}")
 
             for field_key, context in third_party_fields.items():
                 field_value = data.get(field_key, '')
@@ -3138,27 +3137,27 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         pattern = r'поручитель[:\s]+([А-ЯЁ][а-яё\s]+)'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'поручитель: {field_value}', text)
-                            logger.info(f"Заменено ФИО поручителя: {field_value}")
+                            logger.debug(f"Заменено ФИО поручителя: {field_value}")
                     elif field_key == 'thirdPartyBirthDate':
                         pattern = r'поручитель[^,]*?(\d{1,2}[.,]\d{1,2}[.,]\d{4})'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'поручитель {field_value}', text)
-                            logger.info(f"Заменена дата рождения поручителя: {field_value}")
+                            logger.debug(f"Заменена дата рождения поручителя: {field_value}")
                     elif field_key == 'thirdPartyAddress':
                         pattern = r'поручитель[^,]*?адрес[:\s]+([^,\n]+)'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'поручитель адрес: {field_value}', text)
-                            logger.info(f"Заменен адрес поручителя: {field_value}")
+                            logger.debug(f"Заменен адрес поручителя: {field_value}")
                     elif field_key == 'thirdPartyInn':
                         pattern = r'поручитель[^,]*?ИНН[:\s]*([0-9]{10,12})'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'поручитель ИНН: {field_value}', text)
-                            logger.info(f"Заменен ИНН поручителя: {field_value}")
+                            logger.debug(f"Заменен ИНН поручителя: {field_value}")
                     elif field_key == 'thirdPartySnils':
                         pattern = r'поручитель[^,]*?СНИЛС[:\s]*([0-9-]{11,14})'
                         if re.search(pattern, text):
                             paragraph.text = re.sub(pattern, f'поручитель СНИЛС: {field_value}', text)
-                            logger.info(f"Заменен СНИЛС поручителя: {field_value}")
+                            logger.debug(f"Заменен СНИЛС поручителя: {field_value}")
 
     def _resolve_standard_templates(self, data: Dict[str, Any], normalized_template: str, source_document_type: str, source_document_type_for_routing: str, is_kfh: bool):
         """Стандартный комплект по типу документа и признакам дела."""
@@ -3178,17 +3177,17 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
         if normalized_template == "deceased" or source_document_type == "deceased" or (data.get('procedureType') or '').lower() == "deceased" or any(keyword in (data.get('procedureTypeRaw') or '').lower() for keyword in ["умер", "умерший", "смерть", "смерти"]):
             templates = self._get_templates_for_procedure("deceased")
             procedure_type = "deceased"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для процедуры: умерший")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для процедуры: умерший")
         elif normalized_template == "physical_restructuring_collateral" or source_document_type_for_routing == "physical_restructuring_collateral":
             templates = self._get_physical_restructuring_collateral_templates()
             procedure_type = "physical_restructuring_collateral"
-            logger.info(
+            logger.debug(
                 f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для заявления ФЛ с залогом в реструктуризации"
             )
         elif normalized_template == "physical_realization_collateral" or source_document_type_for_routing == "physical_realization_collateral":
             templates = self._get_physical_collateral_templates()
             procedure_type = "physical_realization_collateral"
-            logger.info(
+            logger.debug(
                 f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для заявления ФЛ с залогом в реализации"
             )
         elif normalized_template in ["kfh_observation", "kfh_observation_collateral"] or \
@@ -3216,36 +3215,36 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 )
             templates = self._get_kfh_observation_templates(has_collateral=has_collateral)
             procedure_type = "kfh_observation_collateral" if has_collateral else "kfh_observation"
-            logger.info(
+            logger.debug(
                 f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для КФХ "
                 f"({'наблюдение с залогом' if has_collateral else 'наблюдение, без залога'})"
             )
         elif normalized_template == "ip_collection_collateral" or source_document_type_for_routing == "ip_collection_collateral":
             templates = self._get_ip_collection_collateral_templates()
             procedure_type = "ip_collection_collateral"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ИП с залогом")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ИП с залогом")
         elif normalized_template == "ip_collection_collateral_auto" or source_document_type_for_routing == "ip_collection_collateral_auto":
             # [1221] — описание авто
             templates = self._get_ip_collection_collateral_auto_templates()
             procedure_type = "ip_collection_collateral_auto"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ИП залог авто")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ИП залог авто")
         elif normalized_template == "legal_collection" or source_document_type_for_routing == "legal_collection":
             templates = self._get_legal_collection_templates()
             procedure_type = "legal_collection"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ЮЛ")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ЮЛ")
         elif normalized_template == "legal_collection_collateral" or source_document_type_for_routing == "legal_collection_collateral":
             templates = self._get_legal_collection_collateral_templates()
             procedure_type = "legal_collection_collateral"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ЮЛ с залогом")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ЮЛ с залогом")
         elif normalized_template == "legal_collection_collateral_auto" or source_document_type_for_routing == "legal_collection_collateral_auto":
             # [1221] — описание авто
             templates = self._get_legal_collection_collateral_auto_templates()
             procedure_type = "legal_collection_collateral_auto"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ЮЛ залог авто")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ЮЛ залог авто")
         elif normalized_template == "ip_collection" or source_document_type_for_routing == "ip_collection":
             templates = self._get_ip_collection_templates()
             procedure_type = "ip_collection"
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ИП")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для искового заявления о взыскании с ИП")
         elif normalized_template in ["ip_enforcement", "ip_enforcement_realization", "ip_enforcement_realization_collateral",
                                      "ip_enforcement_restructuring", "ip_enforcement_restructuring_collateral"] or \
              source_document_type_for_routing in ["ip_enforcement_statement", "ip_enforcement_statement_collateral",
@@ -3267,7 +3266,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
             templates = self._get_ip_enforcement_templates(has_collateral_flag, ip_procedure_type)
             procedure_type = source_document_type_for_routing or normalized_template or "ip_enforcement"
-            logger.info(
+            logger.debug(
                 f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для заявления ИП "
                 f"({ip_procedure_type}, залог: {'есть' if has_collateral_flag else 'нет'})"
             )
@@ -3275,41 +3274,41 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             templates = self._get_initiation_physical_templates()
             procedure_type = "initiation_physical"
             data["_skip_obligation_blocks"] = True
-            logger.info(" НАЧИНАЕМ ГЕНЕРАЦИЮ 3 ДОКУМЕНТОВ для инициирования банкротства физического лица")
+            logger.debug(" НАЧИНАЕМ ГЕНЕРАЦИЮ 3 ДОКУМЕНТОВ для инициирования банкротства физического лица")
         elif normalized_template == "initiation_legal" or source_document_type_for_routing == "initiation_legal":
             templates = self._get_initiation_legal_templates()
             procedure_type = "initiation_legal"
-            logger.info(" НАЧИНАЕМ ГЕНЕРАЦИЮ 2 ДОКУМЕНТОВ для инициирования банкротства юридического лица")
+            logger.debug(" НАЧИНАЕМ ГЕНЕРАЦИЮ 2 ДОКУМЕНТОВ для инициирования банкротства юридического лица")
         elif normalized_template == "initiation_legal_competition_absent":
             templates = self._get_initiation_legal_templates(contest_type="absent")
             procedure_type = "initiation_legal_competition_absent"
-            logger.info(" НАЧИНАЕМ ГЕНЕРАЦИЮ 2 ДОКУМЕНТОВ для инициирования ЮЛ (конкурсное, отсутствующий должник)")
+            logger.debug(" НАЧИНАЕМ ГЕНЕРАЦИЮ 2 ДОКУМЕНТОВ для инициирования ЮЛ (конкурсное, отсутствующий должник)")
         elif normalized_template == "initiation_legal_competition_liquidation":
             templates = self._get_initiation_legal_templates(contest_type="liquidation")
             procedure_type = "initiation_legal_competition_liquidation"
-            logger.info(" НАЧИНАЕМ ГЕНЕРАЦИЮ 2 ДОКУМЕНТОВ для инициирования ЮЛ (конкурсное, ликвидируемый должник)")
+            logger.debug(" НАЧИНАЕМ ГЕНЕРАЦИЮ 2 ДОКУМЕНТОВ для инициирования ЮЛ (конкурсное, ликвидируемый должник)")
         elif normalized_template == "mortgage" or source_document_type_for_routing == "mortgage_claim":
             templates = self._get_mortgage_templates(data)
             procedure_type = "mortgage"
             data["_skip_obligation_blocks"] = True
-            logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для ипотечного иска")
+            logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для ипотечного иска")
         elif normalized_template == "observation_collateral" or source_document_type_for_routing == "observation_collateral":
             if is_kfh:
                 templates = self._get_kfh_observation_templates(has_collateral=True)
                 procedure_type = "kfh_observation_collateral"
-                logger.info(
+                logger.debug(
                     f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для КФХ (наблюдение с залогом)"
                 )
             else:
                 templates = self._get_templates_for_procedure("observation_collateral")
                 procedure_type = "observation_collateral"
-                logger.info(
+                logger.debug(
                     f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для наблюдения с залогом"
                 )
         elif normalized_template == "competition_collateral" or source_document_type_for_routing == "competition_collateral":
             templates = self._get_templates_for_procedure("competition_collateral")
             procedure_type = "competition_collateral"
-            logger.info(
+            logger.debug(
                 f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для конкурсного производства с залогом"
             )
         else:
@@ -3321,7 +3320,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             if procedure_type == "deceased" or any(keyword in raw for keyword in ["умер", "умерший", "смерть", "смерти"]):
                 procedure_type = 'deceased'
                 templates = self._get_templates_for_procedure("deceased")
-                logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для процедуры: умерший")
+                logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для процедуры: умерший")
             else:
                 if entity_type in {"legal", "юридическое лицо", "юрлицо"} or is_kfh:
                     # Для КФХ процедуры такие же, как у юрлица (наблюдение),
@@ -3341,13 +3340,13 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
                 if is_kfh and procedure_type == "observation":
                     templates = self._get_kfh_observation_templates(has_collateral=False)
-                    logger.info(
+                    logger.debug(
                         f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для КФХ (наблюдение, без залога)"
                     )
                     procedure_type = "kfh_observation"
                 else:
                     templates = self._get_templates_for_procedure(procedure_type)
-                    logger.info(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для процедуры: {procedure_type}")
+                    logger.debug(f" НАЧИНАЕМ ГЕНЕРАЦИЮ {len(templates)} ДОКУМЕНТОВ для процедуры: {procedure_type}")
         return templates, procedure_type
 
     def generate(self, template_type: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -3389,7 +3388,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     data["fields"] = fields
                     for k, v in combined.items():
                         data[k] = v
-                    logger.info(f"Склеено {len(valid_debtors)} должников: {combined.get('applicantName')}")
+                    logger.debug(f"Склеено {len(valid_debtors)} должников: {combined.get('applicantName')}")
                 except Exception as exc:
                     logger.warning(f"Не удалось склеить должников при генерации: {exc}")
             elif len(valid_debtors) == 1:
@@ -3401,7 +3400,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     data["inn"] = own_inn
                     fields["inn"] = own_inn
                     data["fields"] = fields
-                    logger.info(f"Ипотека: ИНН [4] взят из записи должника: {own_inn}")
+                    logger.debug(f"Ипотека: ИНН [4] взят из записи должника: {own_inn}")
                 # Дата рождения [3] из записи должника — иначе пустой [3] в военной
                 # строке взыскания уносит контекстом соседний [1377] (нет запятых).
                 own_bd = (valid_debtors[0].get("birthDate") or "").strip()
@@ -3505,8 +3504,8 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
             # Если пользователь выбрал акты в интерфейсе (старый режим "выбор актов"),
             # и при этом нет явного template_type — используем их.
             if can_use_selected_acts:
-                logger.info(f" Используем выбранные пользователем акты: {selected_acts_ids}")
-                logger.info(f" Тип лица: {selected_entity_type}, Залог: {selected_collateral_option}")
+                logger.debug(f" Используем выбранные пользователем акты: {selected_acts_ids}")
+                logger.debug(f" Тип лица: {selected_entity_type}, Залог: {selected_collateral_option}")
 
                 # Извлекаем дополнительные поля из selectedActsData (JSON строка)
                 if selected_acts_data_str:
@@ -3523,7 +3522,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
                             if act_id == "final_rtk_inclusion" and rtk_variant:
                                 data["final_rtk_inclusion_variant"] = rtk_variant
-                                logger.info(f" Вариант для final_rtk_inclusion: {rtk_variant}")
+                                logger.debug(f" Вариант для final_rtk_inclusion: {rtk_variant}")
 
                             if additional_fields:
                                 reason = additional_fields.get("reason", "")
@@ -3541,15 +3540,15 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                                     data[f"{act_id}_reason"] = reason
                                     data[f"{act_id}_forParties"] = for_parties
                                     data[f"{act_id}_courtRequests"] = court_requests
-                                    logger.info(f" Дополнительные поля для {act_id}: reason={reason[:50]}..., forParties={for_parties[:50]}..., courtRequests={court_requests[:50]}...")
+                                    logger.debug(f" Дополнительные поля для {act_id}: reason={reason[:50]}..., forParties={for_parties[:50]}..., courtRequests={court_requests[:50]}...")
                                 elif act_id == "acceptance_definition":
                                     data["acceptance_definition_courtRequests"] = court_requests
-                                    logger.info(f" Дополнительные поля для {act_id}: courtRequests={court_requests[:50]}...")
+                                    logger.debug(f" Дополнительные поля для {act_id}: courtRequests={court_requests[:50]}...")
                                 elif act_id == "acceptance_after_no_motion":
                                     data["acceptance_after_no_motion_courtRequests"] = court_requests
-                                    logger.info(f" Дополнительные поля для {act_id}: courtRequests={court_requests[:50]}...")
+                                    logger.debug(f" Дополнительные поля для {act_id}: courtRequests={court_requests[:50]}...")
                                 else:
-                                    logger.info(f" Дополнительные поля для {act_id}: reason={reason[:50]}..., forParties={for_parties[:50]}...")
+                                    logger.debug(f" Дополнительные поля для {act_id}: reason={reason[:50]}..., forParties={for_parties[:50]}...")
                     except Exception as e:
                         logger.warning(f" Не удалось распарсить selectedActsData: {e}")
 
@@ -3572,7 +3571,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     return {"success": False, "error": error_message, "error_code": "templates_unavailable",
                             "unresolved_act_ids": unresolved_act_ids}
 
-                logger.info(f" Найдено {len(templates)} шаблонов для выбранных актов")
+                logger.debug(f" Найдено {len(templates)} шаблонов для выбранных актов")
                 procedure_type = "custom_selected_acts"
 
             use_standard_logic = not can_use_selected_acts
@@ -3598,7 +3597,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                     "error": "Не удалось определить шаблоны для генерации документов"
                 }
 
-            logger.info(f" Полученные данные: {data}")
+            logger.debug(f" Полученные данные: {data}")
             logger.info(f" Будет сгенерировано {len(templates)} документов")
 
             generated_documents = {}
@@ -3624,15 +3623,15 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                 isolated_short = (doc_type == "mortgage_decision"
                                   and self._mortgage_selection(data)["kind"] in ("civil", "military"))
                 isolated_mortgage_act = doc_type == "mortgage_full_decision" or isolated_short
-                logger.info(f" Генерируем документ: {template_info['name']}")
+                logger.debug(f" Генерируем документ: {template_info['name']}")
 
                 # Акт выбран пользователем — резолвим строго, без подмены произвольным .docx
                 template_path = self._resolve_template_path(
                     template_info['path'],
                     allow_any_docx_fallback=not can_use_selected_acts and not isolated_mortgage_act
                 )
-                logger.info(f"Путь к шаблону: {template_path.absolute()}")
-                logger.info(f"Шаблон существует: {template_path.exists()}")
+                logger.debug(f"Путь к шаблону: {template_path.absolute()}")
+                logger.debug(f"Шаблон существует: {template_path.exists()}")
 
                 if not template_path.exists():
                     logger.error(f"Шаблон не найден: {template_path.absolute()}")
@@ -3643,7 +3642,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
                 try:
                     doc = Document(str(template_path))
-                    logger.info(f"Загружен шаблон: {template_path}")
+                    logger.debug(f"Загружен шаблон: {template_path}")
                     self.set_times_new_roman_11(doc)
                     data["_current_doc_type"] = doc_type
                     from judge_substitution import is_initial_bankruptcy_template
@@ -3691,7 +3690,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
                         f"Для исхода «{outcome}» вручную исправьте его мотивировку, требования и суммы."
                     )
 
-            logger.info(f" Сгенерировано документов: {len(generated_documents)}")
+            logger.debug(f" Сгенерировано документов: {len(generated_documents)}")
 
             if len(generated_documents) == 0:
                 missing_templates = []
@@ -3780,7 +3779,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
                 del self.documents[document_id]
 
-                logger.info(f"Документ {document_id} успешно удален")
+                logger.debug(f"Документ {document_id} успешно удален")
                 return True
             else:
                 logger.warning(f"Документ {document_id} не найден")
@@ -3821,7 +3820,7 @@ class DocumentGenerator(TemplatesResolverMixin, GeneratorInflectionMixin, DocxOp
 
             removed += self._sweep_orphaned_files(max_age_hours)
             if removed:
-                logger.info(f"Уборка: удалено {removed} устаревших файлов")
+                logger.debug(f"Уборка: удалено {removed} устаревших файлов")
 
         except Exception as e:
             logger.error(f"Ошибка при очистке старых документов: {str(e)}")

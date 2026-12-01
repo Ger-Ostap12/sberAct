@@ -316,7 +316,7 @@ class ObligationsRenderMixin:
             doc: Документ
             data: Данные с обязательствами
         """
-        logger.info("Заменяем данные об обязательствах")
+        logger.debug("Заменяем данные об обязательствах")
 
         obligations = data.get('obligations', [])
         if not obligations or not isinstance(obligations, list):
@@ -328,7 +328,7 @@ class ObligationsRenderMixin:
             )
             return
 
-        logger.info(f"Найдено {len(obligations)} обязательств")
+        logger.debug(f"Найдено {len(obligations)} обязательств")
         obligations = [ob for ob in obligations if isinstance(ob, dict)]
         # ⚠️ ЗДЕСЬ БЫЛ ОТБОР «вид содержит „залог“ -> карточку выбросить».
         # Он был обходом отсутствующей поддержки вида: пока в акт из любого
@@ -337,7 +337,7 @@ class ObligationsRenderMixin:
         # ИСЧЕЗАЛО из акта вместе с куском фразы — замер на живом шаблоне дал
         # «…заключили: .». Теперь вид печатается свой, обход не нужен.
         self._apply_obligation_type_wording(doc, obligations)
-        logger.info(f"Обязательств для шаблонного перечня: {len(obligations)}")
+        logger.debug(f"Обязательств для шаблонного перечня: {len(obligations)}")
 
         # Номера полей для обязательств (динамические):
         # [100], [101], [102], [103], [104], [105], ... - даты договоров
@@ -476,19 +476,19 @@ class ObligationsRenderMixin:
                 if contract_date:
                     placeholder = f"[{100 + i}]"
                     if self._replace_placeholder_in_doc(doc, placeholder, str(contract_date)):
-                        logger.info(f"Заменено {placeholder} на {contract_date}")
+                        logger.debug(f"Заменено {placeholder} на {contract_date}")
 
                 if contract_number:
                     placeholder = f"[{110 + i}]"
                     if self._replace_placeholder_in_doc(doc, placeholder, str(contract_number)):
-                        logger.info(f"Заменено {placeholder} на {contract_number}")
+                        logger.debug(f"Заменено {placeholder} на {contract_number}")
             else:
                 # Для остальных: [100] - дата договора, [110] - номер договора
                 if contract_date:
                     date_number = 100 + i  # 100, 101, 102, 103, 104, 105, ...
                     placeholder = f"[{date_number}]"
                     if self._replace_placeholder_in_doc(doc, placeholder, str(contract_date)):
-                        logger.info(f"Заменено {placeholder} на {contract_date}")
+                        logger.debug(f"Заменено {placeholder} на {contract_date}")
 
                 if contract_number:
                     number_number = 110 + i  # 110, 111, 112, 113, 114, 115, ...
@@ -502,7 +502,7 @@ class ObligationsRenderMixin:
                     # (_apply_obligation_type_wording), а в маркер номера идёт
                     # только номер.
                     if self._replace_placeholder_in_doc(doc, placeholder, str(contract_number)):
-                        logger.info(f"Заменено {placeholder} на {contract_number}")
+                        logger.debug(f"Заменено {placeholder} на {contract_number}")
 
                 # ⚠️ ЗДЕСЬ БЫЛА ЗАМЕНА ШАБЛОННОГО СЛОВА — МЁРТВАЯ. Она искала
                 # «кредитный договор от [100] № [110]» ВМЕСТЕ С КВАДРАТНЫМИ
@@ -640,9 +640,9 @@ class ObligationsRenderMixin:
             doc: Документ
             obligations: Список обязательств
         """
-        logger.info(f"Добавляем {len(obligations)} обязательств в документ")
-        logger.info(f"Тип obligations: {type(obligations)}")
-        logger.info(f"Содержимое obligations: {obligations}")
+        logger.debug(f"Добавляем {len(obligations)} обязательств в документ")
+        logger.debug(f"Тип obligations: {type(obligations)}")
+        logger.debug(f"Содержимое obligations: {obligations}")
 
         # Проверяем, что obligations - это список
         if not isinstance(obligations, list):
@@ -669,7 +669,7 @@ class ObligationsRenderMixin:
                         row_cells[0].text = obligation.get('contractNumber', '')
                         row_cells[1].text = obligation.get('contractDate', '')
                         row_cells[2].text = obligation.get('obligationType', '')
-                        logger.info(f"Добавлено обязательство: {obligation}")
+                        logger.debug(f"Добавлено обязательство: {obligation}")
                     else:
                         logger.warning(f"obligation не является словарем: {type(obligation)}")
 

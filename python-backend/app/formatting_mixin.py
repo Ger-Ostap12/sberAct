@@ -125,14 +125,14 @@ class FormattingMixin:
         """
         Устанавливает шрифт Times New Roman 11 для всего документа
         """
-        logger.info(" Устанавливаем шрифт Times New Roman 11 для всего документа")
+        logger.debug(" Устанавливаем шрифт Times New Roman 11 для всего документа")
 
         # Устанавливаем шрифт для всех стилей
         for style in doc.styles:
             if isinstance(style, CharacterStyle):
                 style.font.name = 'Times New Roman'
                 style.font.size = Pt(11)
-                logger.info(f"Установлен шрифт для стиля: {style.name}")
+                logger.debug(f"Установлен шрифт для стиля: {style.name}")
 
         # Устанавливаем шрифт для всех параграфов
         for paragraph in doc.paragraphs:
@@ -149,7 +149,7 @@ class FormattingMixin:
                             run.font.name = 'Times New Roman'
                             run.font.size = Pt(11)
 
-        logger.info(" Шрифт Times New Roman 11 установлен для всего документа")
+        logger.debug(" Шрифт Times New Roman 11 установлен для всего документа")
 
     def apply_document_styles(self, doc: Document):
         """

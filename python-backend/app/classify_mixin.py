@@ -241,7 +241,7 @@ class ClassifyMixin:
         for rx in _SELF_BK_VETO_RES:
             m = rx.search(text)
             if m:
-                logger.info(
+                logger.debug(
                     f"Самобанкротство: вето по кредиторскому признаку «{m.group(0)[:60]}»"
                 )
                 return False
@@ -266,7 +266,7 @@ class ClassifyMixin:
             return False
 
         support = [name for name, rx in _SELF_BK_SUPPORT_RES if rx.search(text)]
-        logger.info(f" Самобанкротство: сильные сигналы {strong}, поддерживающие {support}")
+        logger.debug(f" Самобанкротство: сильные сигналы {strong}, поддерживающие {support}")
         return True
 
     def _initiation_petition_window(self, text: str) -> str:
@@ -337,7 +337,7 @@ class ClassifyMixin:
             )
             if ip_in_context:
                 has_ip_name = True
-                logger.info("Найдено 'ИП' в контексте должника/ответчика")
+                logger.debug("Найдено 'ИП' в контексте должника/ответчика")
 
         return has_ip_name
 
@@ -362,10 +362,10 @@ class ClassifyMixin:
             ip_in_context = re.search(r"(?:должник|ответчик|заемщик)[^.]{0,200}?\bИП\s+[А-ЯЁ][А-ЯЁа-яё\s]{5,50}", text, re.IGNORECASE | re.MULTILINE)
             if ip_in_context:
                 has_ip_name = True
-                logger.info(f"Найдено 'ИП' в контексте должника/ответчика")
+                logger.debug(f"Найдено 'ИП' в контексте должника/ответчика")
 
         if not has_ip_name:
-            logger.info("Не найдено явного указания 'ИП' в имени должника - это НЕ документ ИП")
+            logger.debug("Не найдено явного указания 'ИП' в имени должника - это НЕ документ ИП")
 
             is_collection = any(keyword in text_lower for keyword in [
                 "исковое заявление",
@@ -407,7 +407,7 @@ class ClassifyMixin:
                         collateral_phrase = _PLEDGE_PHRASE
                         if re.search(collateral_phrase, block_text, re.IGNORECASE | re.DOTALL):
                             has_legal_collateral = True
-                            logger.info(f"Найден залог для ЮЛ в обязательстве №{obligation_num}")
+                            logger.debug(f"Найден залог для ЮЛ в обязательстве №{obligation_num}")
                             break
 
                     if not has_legal_collateral:
@@ -421,16 +421,16 @@ class ClassifyMixin:
 
                 if has_legal_collateral:
                     if self._is_car_collateral_document(text):
-                        logger.info("Определен тип документа: legal_collection_collateral_auto (Исковое заявление о взыскании с ЮЛ залог авто)")
+                        logger.debug("Определен тип документа: legal_collection_collateral_auto (Исковое заявление о взыскании с ЮЛ залог авто)")
                         return "legal_collection_collateral_auto"
-                    logger.info("Определен тип документа: legal_collection_collateral (Исковое заявление о взыскании с ЮЛ с залогом)")
+                    logger.debug("Определен тип документа: legal_collection_collateral (Исковое заявление о взыскании с ЮЛ с залогом)")
                     return "legal_collection_collateral"
                 else:
-                    logger.info("Определен тип документа: legal_collection (Исковое заявление о взыскании с ЮЛ)")
+                    logger.debug("Определен тип документа: legal_collection (Исковое заявление о взыскании с ЮЛ)")
                     return "legal_collection"
 
         else:
-            logger.info(f"Найдено имя должника с 'ИП' - это документ ИП")
+            logger.debug(f"Найдено имя должника с 'ИП' - это документ ИП")
             ip_score = 5  # Высокий балл, так как есть явное указание на ИП
 
         required_collateral_phrases = [
@@ -452,7 +452,7 @@ class ClassifyMixin:
                 collateral_phrase = _PLEDGE_PHRASE
                 if re.search(collateral_phrase, block_text, re.IGNORECASE | re.DOTALL):
                     has_ip_collateral = True
-                    logger.info(f"Найден залог для ИП в обязательстве №{obligation_num}")
+                    logger.debug(f"Найден залог для ИП в обязательстве №{obligation_num}")
                     break
 
             if not has_ip_collateral:
@@ -478,35 +478,35 @@ class ClassifyMixin:
             if is_collection and not is_realization and not is_restructuring:
                 if has_ip_collateral:
                     if self._is_car_collateral_document(text):
-                        logger.info("Определен тип документа: ip_collection_collateral_auto (Исковое заявление о взыскании с ИП залог авто)")
+                        logger.debug("Определен тип документа: ip_collection_collateral_auto (Исковое заявление о взыскании с ИП залог авто)")
                         return "ip_collection_collateral_auto"
-                    logger.info("Определен тип документа: ip_collection_collateral (Исковое заявление о взыскании с ИП с залогом)")
+                    logger.debug("Определен тип документа: ip_collection_collateral (Исковое заявление о взыскании с ИП с залогом)")
                     return "ip_collection_collateral"
                 else:
-                    logger.info("Определен тип документа: ip_collection (Исковое заявление о взыскании с ИП)")
+                    logger.debug("Определен тип документа: ip_collection (Исковое заявление о взыскании с ИП)")
                     return "ip_collection"
 
             if has_ip_collateral:
                 if is_restructuring:
-                    logger.info("Определен тип документа: ip_enforcement_restructuring_collateral (ИП реструктуризация с залогом)")
+                    logger.debug("Определен тип документа: ip_enforcement_restructuring_collateral (ИП реструктуризация с залогом)")
                     return "ip_enforcement_restructuring_collateral"
                 elif is_realization:
-                    logger.info("Определен тип документа: ip_enforcement_realization_collateral (ИП реализация с залогом)")
+                    logger.debug("Определен тип документа: ip_enforcement_realization_collateral (ИП реализация с залогом)")
                     return "ip_enforcement_realization_collateral"
                 else:
                     # По умолчанию реализация, если не указано явно
-                    logger.info("Определен тип документа: ip_enforcement_realization_collateral (ИП с залогом, по умолчанию реализация)")
+                    logger.debug("Определен тип документа: ip_enforcement_realization_collateral (ИП с залогом, по умолчанию реализация)")
                     return "ip_enforcement_realization_collateral"
             else:
                 if is_restructuring:
-                    logger.info("Определен тип документа: ip_enforcement_restructuring (ИП реструктуризация без залога)")
+                    logger.debug("Определен тип документа: ip_enforcement_restructuring (ИП реструктуризация без залога)")
                     return "ip_enforcement_restructuring"
                 elif is_realization:
-                    logger.info("Определен тип документа: ip_enforcement_realization (ИП реализация без залога)")
+                    logger.debug("Определен тип документа: ip_enforcement_realization (ИП реализация без залога)")
                     return "ip_enforcement_realization"
                 else:
                     # По умолчанию реализация, если не указано явно
-                    logger.info("Определен тип документа: ip_enforcement_realization (ИП без залога, по умолчанию реализация)")
+                    logger.debug("Определен тип документа: ip_enforcement_realization (ИП без залога, по умолчанию реализация)")
                     return "ip_enforcement_realization"
 
         return self._classify_by_scoring(text, has_ip_name, text_lower)
@@ -555,22 +555,22 @@ class ClassifyMixin:
                 is_competition = any(keyword in text_lower for keyword in ["конкурсн", "конкурсное производство", "конкурсного производства"])
 
                 if is_competition:
-                    logger.info("Определен тип документа: competition_collateral (Конкурсное производство с залогом)")
+                    logger.debug("Определен тип документа: competition_collateral (Конкурсное производство с залогом)")
                     return "competition_collateral"
                 elif is_restructuring:
-                    logger.info("Определен тип документа: physical_restructuring_collateral (ФЛ с залогом в реструктуризации)")
+                    logger.debug("Определен тип документа: physical_restructuring_collateral (ФЛ с залогом в реструктуризации)")
                     return "physical_restructuring_collateral"
                 elif is_realization:
-                    logger.info("Определен тип документа: physical_realization_collateral (ФЛ с залогом в реализации)")
+                    logger.debug("Определен тип документа: physical_realization_collateral (ФЛ с залогом в реализации)")
                     return "physical_realization_collateral"
                 elif is_observation:
-                    logger.info("Определен тип документа: observation_collateral (Наблюдение с залогом)")
+                    logger.debug("Определен тип документа: observation_collateral (Наблюдение с залогом)")
                     return "observation_collateral"
 
 
             if self._is_initiation_petition(text) and not self._detect_self_bankruptcy(text):
                 itype = self._initiation_type_by_entity(text, has_ip_name, text_lower)
-                logger.info(f"Определен тип документа: {itype} (инициирующая просьба, не ВКЛ-в-РТК)")
+                logger.debug(f"Определен тип документа: {itype} (инициирующая просьба, не ВКЛ-в-РТК)")
                 return itype
 
             return "rtk_application"
@@ -596,7 +596,7 @@ class ClassifyMixin:
         if self._is_initiation_petition(text) and not self._detect_self_bankruptcy(text):
             itype = self._initiation_type_by_entity(text, has_ip_name, text_lower)
             if itype != "initiation_physical":
-                logger.info(f"Определен тип документа: {itype} (инициирующая просьба, залоговые слова не мешают)")
+                logger.debug(f"Определен тип документа: {itype} (инициирующая просьба, залоговые слова не мешают)")
                 return itype
 
         mortgage_keywords = [
@@ -752,7 +752,7 @@ class ClassifyMixin:
         # Приоритет: процедура "умерший" проверяется первой
         deceased_keywords = ["умер", "умерший", "смерть", "смерти"]
         if any(keyword in text_lower for keyword in deceased_keywords):
-            logger.info("Определена процедура: умерший (по ключевым словам)")
+            logger.debug("Определена процедура: умерший (по ключевым словам)")
             return "deceased", "умерший"
 
         # Берем окно вокруг фразы "признан ... банкротом" чтобы гарантировать корректный контекст
@@ -772,7 +772,7 @@ class ClassifyMixin:
             )
 
         if not window_match:
-            logger.info("Не удалось определить тип процедуры - паттерн не найден")
+            logger.debug("Не удалось определить тип процедуры - паттерн не найден")
             return None, None
 
         raw_procedure = window_match.group(1).strip()
@@ -784,6 +784,6 @@ class ClassifyMixin:
         if "реализац" in raw_lower:
             return "realization", raw_procedure
 
-        logger.info(f"Не удалось нормализовать тип процедуры по тексту: {raw_procedure}")
+        logger.debug(f"Не удалось нормализовать тип процедуры по тексту: {raw_procedure}")
         return None, raw_procedure
 

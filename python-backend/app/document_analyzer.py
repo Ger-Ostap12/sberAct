@@ -74,8 +74,6 @@ from prior_collection_mixin import PriorCollectionMixin
 from requisites_validation import is_valid_inn
 from semantic_classifier import classify_debtor_name, classify_procedure_family, debtor_names_match
 
-# Настройка логирования (должно быть до использования logger)
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Абзацев на страницу — грубая оценка для metadata.pageCount: настоящего числа
@@ -189,10 +187,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # её не находит. Грузим через сам пакет — он знает свой data-путь.
                 import ru_core_news_sm
                 self.nlp = ru_core_news_sm.load()
-                logger.info("Модель spaCy загружена из bundle (exe)")
+                logger.debug("Модель spaCy загружена из bundle (exe)")
             else:
                 self.nlp = spacy.load("ru_core_news_sm")
-                logger.info("Модель spaCy загружена успешно")
+                logger.debug("Модель spaCy загружена успешно")
         except OSError as e:
             logger.warning("Русская модель spaCy не найдена, используем базовую модель: %s", e)
             try:
@@ -218,7 +216,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             Словарь с результатами анализа
         """
         try:
-            logger.info(f"Начинаем анализ документа: {file_path}")
+            logger.debug(f"Начинаем анализ документа: {file_path}")
 
             # DOCX открываем ОДИН раз на весь анализ и передаём дальше: раньше
             # его разбирали трижды (текст, число страниц, таблица расчёта) —
@@ -397,7 +395,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 continue
             fields[name] = clean
             self._drop_stale_issue(result, name)
-            logger.info(f"Шапка стопкой: {name} = {clean[:60]}")
+            logger.debug(f"Шапка стопкой: {name} = {clean[:60]}")
             # Карточка должника строится РАНЬШЕ этого шага и своим путём
             # (`extract_debtors`), поэтому её адрес надо досинхронизировать.
             # Только когда должник ОДИН: при нескольких неизвестно, чей это
@@ -456,10 +454,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if isinstance(fields, dict):
             split = finance_checks.prefer_itemised_breakdown(result, text)
             if split:
-                logger.info(f"Основной долг взят из раздельной разбивки: {split}")
+                logger.debug(f"Основной долг взят из раздельной разбивки: {split}")
             declared = finance_checks.apply_declared_total(fields, text)
             if declared:
-                logger.info(f"Итог взят из объявленного размера требования: {declared}")
+                logger.debug(f"Итог взят из объявленного размера требования: {declared}")
                 self._drop_stale_issue(result, "totalDebt")
             # Сумма карточки, названная документом только в итоге. Здесь, а не
             # при сборе карточек: там итог ещё промежуточный.
@@ -556,7 +554,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         total = _num("totalDebt")
         parts = _num("loanDebt") + _num("interest") + _num("forfeit") + _num("loanStateDuty17")
         if total <= 0 or abs(total - parts) > 0.05:
-            logger.info(
+            logger.debug(
                 "Таблица расчёта: ИТОГО %.2f не сходится с суммой строк %.2f — суммы из "
                 "таблицы не применяем", total, parts,
             )
@@ -583,7 +581,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 if fields.get(key) == loan_duty:
                     fields.pop(key, None)
 
-        logger.info("Суммы взяты из %s: %s", source, found)
+        logger.debug("Суммы взяты из %s: %s", source, found)
 
     def _debt_rows_from_text(self, text: str) -> List[Tuple[str, str]]:
         """Пары «метка → значение» таблицы расчёта, восстановленные из ПЛОСКОГО текста.
@@ -683,7 +681,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if not text:
                 raise ValueError("Не удалось извлечь текст из документа")
 
-            logger.info("Извлечено символов текста: %d", len(text))
+            logger.debug("Извлечено символов текста: %d", len(text))
 
 
             raw_text = text
@@ -719,7 +717,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # используем rtk_application как базовый шаблон, чтобы всё равно извлекать поля.
                 effective_type = document_type
                 if document_type not in self.patterns:
-                    logger.info(
+                    logger.debug(
                         f"Тип документа '{document_type}' не имеет собственных паттернов, "
                         f"используем 'rtk_application' как базовый тип для извлечения полей"
                     )
@@ -740,7 +738,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 extracted_fields["isKfh"] = True
                 if kfh_head_name:
                     extracted_fields["kfhHeadName"] = kfh_head_name
-                logger.info(f" Установлен флаг isKfh=True, глава КФХ: {kfh_head_name}")
+                logger.debug(f" Установлен флаг isKfh=True, глава КФХ: {kfh_head_name}")
 
             if document_type:
                 extracted_fields["sourceDocumentType"] = document_type
@@ -769,7 +767,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             # Отбрасываем нереальные «иное» (шаблонные «Предметом залога является …»).
             collaterals_list = [c for c in collaterals_list if self._collateral_has_substance(c)]
             if collaterals_list:
-                logger.info(f" Создано {len(collaterals_list)} предметов залога: {[c['collateralType'] for c in collaterals_list]}")
+                logger.debug(f" Создано {len(collaterals_list)} предметов залога: {[c['collateralType'] for c in collaterals_list]}")
 
 
             self._fix_debtor_name(text, extracted_fields)
@@ -1000,7 +998,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     if _prior_substantiated:
                         extracted_fields.pop("caseNumber", None)
                     else:
-                        logger.info(
+                        logger.debug(
                             f"«Ранее вынесенное решение» — один голый номер {pc}; "
                             "это номер текущего дела, оставляем его")
                         extracted_fields.pop("priorCaseNumber", None)
@@ -1278,7 +1276,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             self._finalize_contract(result)
 
             logger.info(f"Анализ завершен. Тип: {document_type}, уверенность: {confidence:.2f}")
-            logger.info(f"Рекомендуемые акты: {recommended_acts}")
+            logger.debug(f"Рекомендуемые акты: {recommended_acts}")
             return result
 
         except Exception as e:
@@ -2297,7 +2295,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         fields["applicantName"] = cleaned_name
                         fields["debtorName"] = cleaned_name
                         fields["mortgageDebtorName"] = cleaned_name
-                        logger.info(f"Извлечено название должника для competition_collateral: {cleaned_name}")
+                        logger.debug(f"Извлечено название должника для competition_collateral: {cleaned_name}")
 
         fields["mortgageDebtorName"] = _strip_procedure_phrase(self._strip_ooo_prefix(fields.get("mortgageDebtorName")))
         fields["debtorName"] = _strip_procedure_phrase(self._strip_ooo_prefix(fields.get("debtorName")))
@@ -2610,9 +2608,9 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if cleaned and len(cleaned) >= 10:
                 items = [cleaned]
 
-        logger.info(f"Разделено предметов залога (по строкам): {len(items)}")
+        logger.debug(f"Разделено предметов залога (по строкам): {len(items)}")
         for i, item in enumerate(items):
-            logger.info(f"  Предмет {i + 1}: {item[:100]}...")
+            logger.debug(f"  Предмет {i + 1}: {item[:100]}...")
 
         return items
 
@@ -2834,7 +2832,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         else:
             # Иначе остаётся мусор от общего разбора («…609391, ИНН 7702070139»).
             fields.pop("managerAddress", None)
-        logger.info(
+        logger.debug(
             "Раскладка ВТБ (метки стопкой): должник=%s, кредитор=%s, управляющий=%s"
             % (fields.get("applicantName"), fields.get("creditorName"), fields.get("managerName"))
         )
@@ -3050,7 +3048,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             duty = self._fin_fmt(self._fin_amount(gm.group(1)))
             fields["stateDuty16"] = duty
             fields["stateDuty"] = duty
-        logger.info(
+        logger.debug(
             "Финансы из таблицы: осн=%s проц=%s неуст=%s ссуд.гп=%s итог=%s"
             % (fields["principalDebt"], fields["interest"], fields["forfeit"],
                fields.get("loanStateDuty17"), fields["totalDebt"])
@@ -3068,7 +3066,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if (total > 0 and abs(bankr - total) < 1) or (principal > 0 and abs(bankr - principal) < 1):
             fields.pop("stateDuty16", None)
             fields.pop("stateDuty", None)
-            logger.info("Удалена мусорная банкротная госпошлина (совпала с итогом/осн.долгом)")
+            logger.debug("Удалена мусорная банкротная госпошлина (совпала с итогом/осн.долгом)")
 
     def _fill_creditor_nlp(self, fields: Dict[str, Any], text: str) -> None:
         """Второстепенная NLP-сеть для кредитора: срабатывает ТОЛЬКО когда основной
@@ -3251,6 +3249,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             try:
                 fields[case_key] = conv(base) or fio
             except Exception:
+                logger.debug("Падеж %s не построен, беру именительный", case_key, exc_info=True)
                 fields[case_key] = fio
 
 
@@ -3347,7 +3346,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                   "thirdPartyBirthDate", "thirdPartySnils"):
             fields.pop(k, None)
 
-        logger.info(f" Самобанкротство: должник из шапки «{fio}», реквизиты строго из его блока")
+        logger.debug(f" Самобанкротство: должник из шапки «{fio}», реквизиты строго из его блока")
         return self._extract_sb_third_parties(text, title_pos)
 
     # --- Блок «Кредиторы:» в заявлении самобанкрота -------------------------
@@ -3868,6 +3867,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 try:
                     fields[case_key] = conv(base) or debt_name
                 except Exception:
+                    logger.debug("Падеж %s не построен, беру именительный", case_key, exc_info=True)
                     fields[case_key] = debt_name
         # Паспорт должника ФНС печатает НЕ в шапке, а в теле — внутри описания
         # должника («…место рождения: …, зарегистрирован по адресу: …; паспортные
@@ -4074,7 +4074,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         entity = self.detect_entity_type(fields)
         if entity:
             fields["entityType"] = entity
-        logger.info(f"ФНС против ЮЛ: должник={org}, тип лица={fields.get('entityType')}")
+        logger.debug(f"ФНС против ЮЛ: должник={org}, тип лица={fields.get('entityType')}")
         return True
 
 
@@ -4481,7 +4481,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if candidates:
             адрес = max(candidates, key=len)
             fields["managerAddress"] = адрес
-            logger.info(f"Адрес управляющего собран по истинному порядку: {адрес}")
+            logger.debug(f"Адрес управляющего собран по истинному порядку: {адрес}")
 
     def _manager_address_from_parts(self, хвост) -> Optional[str]:
         """Адрес из частей, идущих ЗА меткой управляющего в истинном порядке.
@@ -4987,7 +4987,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 fields[field] = value
             else:
                 fields.pop(field, None)
-        logger.info(
+        logger.debug(
             "Управляющих названо несколько (%s) — взят из шапки: %s",
             ", ".join(sorted(rivals)), header["managerName"],
         )
@@ -5118,7 +5118,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             duty = self._fin_fmt(self._fin_amount(gm.group(1)))
             fields["stateDuty16"] = duty
             fields["stateDuty"] = duty
-        logger.info(
+        logger.debug(
             "Финансы ВТБ (стопка): осн=%s проц=%s неуст=%s итог=%s пошлина=%s"
             % (fields["principalDebt"], fields["interest"], fields["forfeit"],
                fields["totalDebt"], fields.get("stateDuty16"))
@@ -5138,15 +5138,15 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         Извлекает поля на основе паттернов
         """
         extracted_fields = {}
-        logger.info(f"Начинаем извлечение полей для типа документа: {document_type}")
-        logger.info(f"Длина текста: {len(text)} символов")
+        logger.debug(f"Начинаем извлечение полей для типа документа: {document_type}")
+        logger.debug(f"Длина текста: {len(text)} символов")
 
         if document_type not in self.patterns:
             logger.warning(f"Тип документа {document_type} не найден в паттернах")
             return extracted_fields
 
         patterns = self.patterns[document_type]
-        logger.info(f"Найдено {len(patterns)} паттернов для извлечения")
+        logger.debug(f"Найдено {len(patterns)} паттернов для извлечения")
 
         summable_fields = ['principalDebt', 'loanDebt', 'interest', 'penalties', 'forfeit', 'totalDebt']
         multiple_fields = ['contractNumber', 'contractDate', 'obligationType']
@@ -5155,7 +5155,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         for pattern_info in patterns:
             field_name = pattern_info["name"]
             field_patterns = pattern_info["patterns"]
-            logger.info(f"Обрабатываем поле: {field_name} с {len(field_patterns)} паттернами")
+            logger.debug(f"Обрабатываем поле: {field_name} с {len(field_patterns)} паттернами")
 
             if field_name in summable_fields:
                 if self._extract_summable_field(extracted_fields, text, field_name, field_patterns):
@@ -5182,7 +5182,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 text_header = text[:2500] if field_name == "courtName" else None
 
                 for i, pattern in enumerate(field_patterns):
-                    logger.info(f"  Паттерн {i+1} для {field_name}: {pattern}")
+                    logger.debug(f"  Паттерн {i+1} для {field_name}: {pattern}")
 
                     # Специальная обработка для courtName: приоритетно ищем в шапке (первые 2500 символов),
                     # чтобы не подхватить фрагмент из тела документа (юрлицо/ФЛ)
@@ -5213,7 +5213,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             if not any(r in cl for r in region_words):
                                 continue
                             extracted_fields[field_name] = cleaned_value
-                            logger.info(f"Extracted {field_name}: {cleaned_value}")
+                            logger.debug(f"Extracted {field_name}: {cleaned_value}")
                             break
 
                         if field_name in extracted_fields:
@@ -5225,7 +5225,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             value = match.group(1).strip()
                         else:
                             value = match.group(0).strip()
-                        logger.info(f"  Найдено совпадение: '{value}'")
+                        logger.debug(f"  Найдено совпадение: '{value}'")
                         
                         cleaned_value = None
                      
@@ -5354,7 +5354,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
                         # Не сохраняем creditorName, если подставился мусор ("кредиторов принимаются в установленном законом порядке")
                         if field_name == "creditorName" and cleaned_value and ("принимаются" in cleaned_value or "установленном законом" in cleaned_value):
-                            logger.info(f"  Пропуск creditorName (мусорное значение): {cleaned_value[:60]}...")
+                            logger.debug(f"  Пропуск creditorName (мусорное значение): {cleaned_value[:60]}...")
                             continue
                         if not cleaned_value:
                             # Захват пустой или отбракован очисткой — пробуем следующий
@@ -5365,26 +5365,26 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         # Денежное поле обязано содержать денежный токен: иначе в
                         # сумму уезжают номера дел, ИНН и даты (см. money_token_from_capture).
                         if pattern_info.get("type") == "amount" and not self.money_token_from_capture(cleaned_value):
-                            logger.info(f"  Пропуск {field_name}: '{cleaned_value[:40]}' не денежная сумма")
+                            logger.debug(f"  Пропуск {field_name}: '{cleaned_value[:40]}' не денежная сумма")
                             continue
                         extracted_fields[field_name] = cleaned_value
-                        logger.info(f"Extracted {field_name}: {cleaned_value}")
+                        logger.debug(f"Extracted {field_name}: {cleaned_value}")
                         break
                     else:
-                        logger.info(f"  Совпадений не найдено")
+                        logger.debug(f"  Совпадений не найдено")
 
         if "mortgageCollateralDescription1221" not in extracted_fields or not extracted_fields.get("mortgageCollateralDescription1221"):
-            logger.info("Предмет залога [1221] не найден в основных паттернах, пробуем fallback метод...")
+            logger.debug("Предмет залога [1221] не найден в основных паттернах, пробуем fallback метод...")
             collateral_block = self._extract_mortgage_collateral_block(text)
             if collateral_block:
                 extracted_fields["mortgageCollateralDescription1221"] = collateral_block
-                logger.info(f"Извлечено mortgageCollateralDescription1221 через fallback метод: {collateral_block[:150]}...")
+                logger.debug(f"Извлечено mortgageCollateralDescription1221 через fallback метод: {collateral_block[:150]}...")
 
         collateral_description = extracted_fields.get("mortgageCollateralDescription1221")
         if _is_false_collateral_description(collateral_description):
             del extracted_fields["mortgageCollateralDescription1221"]
             collateral_description = None
-            logger.info("Удалено ложное описание залога (получатель закладной или сумма)")
+            logger.debug("Удалено ложное описание залога (получатель закладной или сумма)")
         collaterals_list: List[Dict[str, Any]] = []
         if collateral_description:
             collateral_items = self._split_collateral_items(collateral_description)
@@ -5408,12 +5408,12 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if collaterals_list:
             # Сохраняем массив в extracted_fields для передачи во frontend
             extracted_fields["collaterals"] = collaterals_list
-            logger.info(f"Создано {len(collaterals_list)} предметов залога")
+            logger.debug(f"Создано {len(collaterals_list)} предметов залога")
 
         obligations = self.extract_obligations(text, extracted_fields)
         if obligations:
             extracted_fields['obligations'] = obligations
-            logger.info(f"Добавлено {len(obligations)} обязательств")
+            logger.debug(f"Добавлено {len(obligations)} обязательств")
 
             def _fmt_sum(value: float) -> str:
                 return f"{value:,.2f}".replace(",", " ").replace(".", ",")
@@ -5424,24 +5424,24 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 if document_type == "rtk_application":
                     # Для РТК не переопределяем totalDebt, чтобы не ломать сумму из блока "ПРОСИТ СУД".
                     extracted_fields["obligationsTotalDebt"] = _fmt_sum(total_obligation_sum)
-                    logger.info(
+                    logger.debug(
                         f"Сумма всех обязательств (obligationsTotalDebt, только для справки): {extracted_fields['obligationsTotalDebt']}"
                     )
                 else:
                     extracted_fields['totalDebt'] = _fmt_sum(total_obligation_sum)
-                    logger.info(f"Сумма всех обязательств (totalDebt/[12]): {extracted_fields['totalDebt']}")
+                    logger.debug(f"Сумма всех обязательств (totalDebt/[12]): {extracted_fields['totalDebt']}")
 
             # Сумма залоговых обязательств -> [0007]
             collateral_sum = sum(o.get('amountValue', 0.0) or 0.0 for o in obligations if o.get('isCollateral'))
             if collateral_sum > 0:
                 extracted_fields['ipCollateralClaimAmount'] = _fmt_sum(collateral_sum)
-                logger.info(f"Сумма залоговых обязательств ([0007]): {extracted_fields['ipCollateralClaimAmount']}")
+                logger.debug(f"Сумма залоговых обязательств ([0007]): {extracted_fields['ipCollateralClaimAmount']}")
 
             # Сумма неустоек залоговых обязательств -> [0071]
             collateral_penalty_sum = sum(o.get('penalty0071Value', 0.0) or 0.0 for o in obligations if o.get('isCollateral'))
             if collateral_penalty_sum > 0:
                 extracted_fields['penalty0071'] = _fmt_sum(collateral_penalty_sum)
-                logger.info(f"Сумма неустоек залоговых обязательств ([0071]): {extracted_fields['penalty0071']}")
+                logger.debug(f"Сумма неустоек залоговых обязательств ([0071]): {extracted_fields['penalty0071']}")
 
             ordered_contract_numbers = []
             ordered_contract_dates = []
@@ -5475,18 +5475,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
                 if all_obligation_numbers_are_substrings or not ordered_contract_numbers:
                     extracted_fields['contractNumber'] = original_contract_number
-                    logger.info(f"Используем исходный полный номер договора: {extracted_fields['contractNumber']}")
+                    logger.debug(f"Используем исходный полный номер договора: {extracted_fields['contractNumber']}")
                 else:
                     all_numbers = [original_contract_number] + [n for n in ordered_contract_numbers if n not in original_contract_number]
                     extracted_fields['contractNumber'] = ", ".join(all_numbers)
-                    logger.info(f"Сводный список номеров договоров (с приоритетом исходного): {extracted_fields['contractNumber']}")
+                    logger.debug(f"Сводный список номеров договоров (с приоритетом исходного): {extracted_fields['contractNumber']}")
             elif ordered_contract_numbers:
                 extracted_fields['contractNumber'] = ", ".join(ordered_contract_numbers)
-                logger.info(f"Сводный список номеров договоров: {extracted_fields['contractNumber']}")
+                logger.debug(f"Сводный список номеров договоров: {extracted_fields['contractNumber']}")
 
             if ordered_contract_dates:
                 extracted_fields['contractDate'] = ", ".join(ordered_contract_dates)
-                logger.info(f"Сводный список дат договоров: {extracted_fields['contractDate']}")
+                logger.debug(f"Сводный список дат договоров: {extracted_fields['contractDate']}")
 
             # Подставляем реальные номера договоров в обязательства с плейсхолдером "Договор_1", "Договор_2" и т.д.
             contract_number_raw = extracted_fields.get('contractNumber', '')
@@ -5504,14 +5504,14 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     current = (obl.get('contractNumber') or '').strip()
                     if re.match(r'^Договор_\d+$', current, re.IGNORECASE) and idx < len(real_numbers):
                         obl['contractNumber'] = real_numbers[idx]
-                        logger.info(f"Подставлен реальный номер договора в обязательство {idx + 1}: {real_numbers[idx]}")
+                        logger.debug(f"Подставлен реальный номер договора в обязательство {idx + 1}: {real_numbers[idx]}")
 
         if 'requirementsSum' in extracted_fields and extracted_fields['requirementsSum']:
             requirements_sum_value = str(extracted_fields['requirementsSum']).strip()
             if requirements_sum_value and requirements_sum_value not in ["0", "0,00", "0.00", ""]:
                 if 'totalDebt' not in extracted_fields or not extracted_fields['totalDebt'] or str(extracted_fields['totalDebt']).strip() in ["0", "0,00", "0.00", ""]:
                     extracted_fields['totalDebt'] = extracted_fields['requirementsSum']
-                    logger.info(f"Используем сумму требований как общую сумму долга: {extracted_fields['requirementsSum']}")
+                    logger.debug(f"Используем сумму требований как общую сумму долга: {extracted_fields['requirementsSum']}")
         try:
             breakdown_pattern = re.compile(
                 with_money_class(
@@ -5540,7 +5540,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     extracted_fields["stateDuty"] = duty_b
                 if total_b:
                     extracted_fields["totalDebt"] = self.normalize_amount_value(total_b)
-                logger.info(
+                logger.debug(
                     f"Разобрана сложная формулировка сумм: principal={principal_b}, interest={interest_b}, "
                     f"overdue={overdue_b}, duty={duty_b}, total={extracted_fields.get('totalDebt')}"
                 )
@@ -5588,7 +5588,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         # Молчание тут стоило поля с ИТОГО: сумма просто не
                         # проставлялась, и понять почему было невозможно.
                         logger.debug("Не удалось сложить итог с госпошлиной", exc_info=True)
-                logger.info(
+                logger.debug(
                     f"Разобрана сложная формулировка сумм: principal={principal_b}, interest={interest_b}, "
                     f"overdue={overdue_b}, duty={duty_b}, total={extracted_fields.get('totalDebt')}"
                 )
@@ -5631,7 +5631,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             val = _extract_amount_near_index(idx)
                             if val:
                                 extracted_fields["principalDebt"] = val
-                                logger.info(f"principalDebt извлечён из табличного блока: {val}")
+                                logger.debug(f"principalDebt извлечён из табличного блока: {val}")
                                 break
 
                 if not extracted_fields.get("interest"):
@@ -5656,7 +5656,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             val = _extract_amount_near_index(idx)
                             if val:
                                 extracted_fields["interest"] = val
-                                logger.info(f"interest извлечён из табличного блока: {val}")
+                                logger.debug(f"interest извлечён из табличного блока: {val}")
                                 break
 
                 if not extracted_fields.get("forfeit"):
@@ -5666,7 +5666,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             val = _extract_amount_near_index(idx)
                             if val:
                                 extracted_fields["forfeit"] = val
-                                logger.info(f"forfeit извлечён из табличного блока: {val}")
+                                logger.debug(f"forfeit извлечён из табличного блока: {val}")
                                 break
 
                 # Штрафы читаются ЗДЕСЬ, а не только в `_normalize_financial_block`:
@@ -5680,7 +5680,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             val = _extract_amount_near_index(idx)
                             if val:
                                 extracted_fields["penalties"] = val
-                                logger.info(f"penalties извлечены из табличного блока: {val}")
+                                logger.debug(f"penalties извлечены из табличного блока: {val}")
                                 break
 
                 if not extracted_fields.get("stateDuty"):
@@ -5690,7 +5690,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             val = _extract_amount_near_index(idx)
                             if val:
                                 extracted_fields["stateDuty"] = val
-                                logger.info(f"stateDuty извлечена из табличного блока: {val}")
+                                logger.debug(f"stateDuty извлечена из табличного блока: {val}")
                                 break
         except Exception as e:
             logger.debug(f"Ошибка при попытке извлечь суммы из табличного формата: {e}")
@@ -5715,10 +5715,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if composite_total > 0:
                 formatted_total = f"{composite_total:,.2f}".replace(',', ' ').replace('.', ',')
                 extracted_fields['totalDebt'] = formatted_total
-                logger.info(f"Собрана общая сумма долга из частей: {formatted_total}")
+                logger.debug(f"Собрана общая сумма долга из частей: {formatted_total}")
             elif 'debtAmount' in extracted_fields and extracted_fields['debtAmount']:
                 extracted_fields['totalDebt'] = extracted_fields['debtAmount']
-                logger.info(f"Используем debtAmount как общую сумму долга: {extracted_fields['debtAmount']}")
+                logger.debug(f"Используем debtAmount как общую сумму долга: {extracted_fields['debtAmount']}")
 
         # Для rtk_application: если debtAmount явно равен только основному долгу,
         # а проценты и просроченные проценты уже найдены — корректируем суммы.
@@ -5740,7 +5740,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         total_val = self._safe_amount_field(total_str) if total_str else 0.0
                         if not total_val or abs(total_val - self._safe_amount_field(old_debt)) < 1:
                             extracted_fields["totalDebt"] = formatted
-                        logger.info(f"Скорректирована сумма требований: debtAmount/totalDebt = {formatted} (principal+interest+forfeit)")
+                        logger.debug(f"Скорректирована сумма требований: debtAmount/totalDebt = {formatted} (principal+interest+forfeit)")
             except Exception as e:
                 logger.debug(f"Ошибка при корректировке суммы требований: {e}")
 
@@ -5769,10 +5769,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         procedure_type, procedure_raw = self.determine_procedure_type(text)
         if procedure_type:
             extracted_fields['procedureType'] = procedure_type
-            logger.info(f"Определен тип процедуры: {procedure_type}")
+            logger.debug(f"Определен тип процедуры: {procedure_type}")
         if procedure_raw:
             extracted_fields['procedureTypeRaw'] = procedure_raw
-            logger.info(f"Оригинальное описание процедуры: {procedure_raw}")
+            logger.debug(f"Оригинальное описание процедуры: {procedure_raw}")
 
         # Процедура, уже ВВЕДЁННАЯ судом: по ней фронт подставляет вид акта
         # включения в РТК. Отдельна от procedureType, который берётся и из просьбы.
@@ -5893,7 +5893,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         apply_publication_fields(extracted_fields, text)
         apply_filing_dates(extracted_fields, text)
 
-        logger.info(f"Итоговые извлеченные поля: {extracted_fields}")
+        logger.debug(f"Итоговые извлеченные поля: {extracted_fields}")
         return extracted_fields
 
     _LAW_DATE_FIELDS = ("contractDate", "courtDecisionDate", "priorDecisionDate")
@@ -5939,7 +5939,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 continue
             форма = org_case_form(имя, падеж)
             if форма and форма != текущее:
-                logger.info("Падеж %s для ЮЛ пересобран: %r -> %r", ключ, текущее, форма)
+                logger.debug("Падеж %s для ЮЛ пересобран: %r -> %r", ключ, текущее, форма)
                 fields[ключ] = форма
 
     def _generate_debtor_case_forms(self, extracted_fields, text, applicant_clean, is_kfh, applicant_name_instrumental_raw):
@@ -5950,7 +5950,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if is_kfh and kfh_head_name:
             # Для КФХ используем только ФИО без префиксов
             name_for_inflection = kfh_head_name
-            logger.info(f" КФХ: используем kfhHeadName '{kfh_head_name}' для генерации падежных форм")
+            logger.debug(f" КФХ: используем kfhHeadName '{kfh_head_name}' для генерации падежных форм")
 
         if "applicantNameGenitive" not in extracted_fields and name_for_inflection:
             genitive_auto = self._convert_name_to_genitive(name_for_inflection)
@@ -6027,7 +6027,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 dative_auto = self._convert_name_to_dative(name_for_dative)
                 if dative_auto:
                     extracted_fields["applicantNameDative"] = dative_auto
-                    logger.info(f"Сгенерирован дательный падеж для [2.2]: {dative_auto}")
+                    logger.debug(f"Сгенерирован дательный падеж для [2.2]: {dative_auto}")
             else:
                 logger.warning(f"Пропущена генерация дательного падежа - name_for_inflection содержит 'суд': {name_for_inflection}")
 
@@ -6038,7 +6038,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             cleaned_court_name = self._clean_court_name_deceased(court_name)
             if cleaned_court_name != court_name:
                 extracted_fields['courtName'] = cleaned_court_name
-                logger.info(f"Очищено название суда для процедуры 'умерший': '{court_name}' -> '{cleaned_court_name}'")
+                logger.debug(f"Очищено название суда для процедуры 'умерший': '{court_name}' -> '{cleaned_court_name}'")
 
         # Фолбэк: если тип процедуры явно не нормализовался, но по "сырому" описанию видно "наблюдение" —
         # считаем, что это процедура наблюдения.
@@ -6046,7 +6046,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             raw_lower = (extracted_fields.get("procedureTypeRaw") or "").lower()
             if any(token in raw_lower for token in ["наблюден", "наблюдения", "наблюдение"]):
                 extracted_fields["procedureType"] = "observation"
-                logger.info("Процедура по умолчанию установлена как 'observation' на основании procedureTypeRaw")
+                logger.debug("Процедура по умолчанию установлена как 'observation' на основании procedureTypeRaw")
 
         manager_inn = extracted_fields.get("managerInn")
         if manager_inn:
@@ -6080,17 +6080,17 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     if field_name == 'contractNumber':
                         # Защита C: «№ 353-ФЗ» — ссылка на закон, не номер договора.
                         if looks_like_law_ref(cleaned_value):
-                            logger.info(f"Пропуск contractNumber (ссылка на закон): {cleaned_value}")
+                            logger.debug(f"Пропуск contractNumber (ссылка на закон): {cleaned_value}")
                         elif not any(word in cleaned_value.lower() for word in ['считается', 'поручительства', 'возникшим', 'которые', 'согласно', 'установленную', 'принятые', 'договор', 'кредитный', 'путем', 'подписания', 'далее']) and len(cleaned_value.strip()) >= 2:
                             found_values.append(cleaned_value)
-                            logger.info(f"Found {field_name}: {cleaned_value}")
+                            logger.debug(f"Found {field_name}: {cleaned_value}")
                     elif field_name == 'obligationType':
                         if not any(word in cleaned_value.lower() for word in ['возникшим', 'которые', 'согласно', 'установленную', 'принятые']):
                             found_values.append(cleaned_value)
-                            logger.info(f"Found {field_name}: {cleaned_value}")
+                            logger.debug(f"Found {field_name}: {cleaned_value}")
                     else:
                         found_values.append(cleaned_value)
-                        logger.info(f"Found {field_name}: {cleaned_value}")
+                        logger.debug(f"Found {field_name}: {cleaned_value}")
 
         if found_values:
             unique_values = []
@@ -6104,7 +6104,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
             if unique_values:
                 extracted_fields[field_name] = ", ".join(unique_values)
-                logger.info(f"All {field_name}: {extracted_fields[field_name]}")
+                logger.debug(f"All {field_name}: {extracted_fields[field_name]}")
 
     def _detect_kfh_head(self, text):
         """Ранняя детекция КФХ по тексту («ГЛАВА КФХ ИП ФИО»). Возвращает (is_kfh_detected, kfh_head_name). Вынесено из analyze."""
@@ -6123,7 +6123,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             if kfh_match:
                 is_kfh_detected = True
                 kfh_head_name = kfh_match.group(1).strip()
-                logger.info(f"КФХ обнаружено по паттерну '{pattern}': глава КФХ - {kfh_head_name}")
+                logger.debug(f"КФХ обнаружено по паттерну '{pattern}': глава КФХ - {kfh_head_name}")
                 break
         return is_kfh_detected, kfh_head_name
 
@@ -6147,22 +6147,22 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         # Приоритет 1: applicantName из ip_specific_fields
         if ip_specific_fields.get("applicantName") and is_valid_name(ip_specific_fields.get("applicantName")):
             correct_name_for_dative = ip_specific_fields.get("applicantName")
-            logger.info(f"Используем applicantName из ip_specific_fields для [2.2]: {correct_name_for_dative}")
+            logger.debug(f"Используем applicantName из ip_specific_fields для [2.2]: {correct_name_for_dative}")
 
         # Приоритет 2: debtorName из ip_specific_fields
         if not correct_name_for_dative and ip_specific_fields.get("debtorName") and is_valid_name(ip_specific_fields.get("debtorName")):
             correct_name_for_dative = ip_specific_fields.get("debtorName")
-            logger.info(f"Используем debtorName из ip_specific_fields для [2.2]: {correct_name_for_dative}")
+            logger.debug(f"Используем debtorName из ip_specific_fields для [2.2]: {correct_name_for_dative}")
 
         # Приоритет 3: applicantName из extracted_fields
         if not correct_name_for_dative and extracted_fields.get("applicantName") and is_valid_name(extracted_fields.get("applicantName")):
             correct_name_for_dative = extracted_fields.get("applicantName")
-            logger.info(f"Используем applicantName из extracted_fields для [2.2]: {correct_name_for_dative}")
+            logger.debug(f"Используем applicantName из extracted_fields для [2.2]: {correct_name_for_dative}")
 
         # Приоритет 4: debtorName из extracted_fields
         if not correct_name_for_dative and extracted_fields.get("debtorName") and is_valid_name(extracted_fields.get("debtorName")):
             correct_name_for_dative = extracted_fields.get("debtorName")
-            logger.info(f"Используем debtorName из extracted_fields для [2.2]: {correct_name_for_dative}")
+            logger.debug(f"Используем debtorName из extracted_fields для [2.2]: {correct_name_for_dative}")
 
         if correct_name_for_dative:
             # Убираем префикс "ИП" перед склонением
@@ -6176,7 +6176,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 dative_auto = self._convert_name_to_dative(name_for_dative)
                 if dative_auto:
                     extracted_fields["applicantNameDative"] = dative_auto
-                    logger.info(f"Перегенерирован дательный падеж для [2.2]: {dative_auto} (из имени: {correct_name_for_dative})")
+                    logger.debug(f"Перегенерирован дательный падеж для [2.2]: {dative_auto} (из имени: {correct_name_for_dative})")
                 else:
                     logger.warning(f"Не удалось сгенерировать дательный падеж для: {name_for_dative}")
             else:
@@ -6223,18 +6223,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
             if entity_type == "legal" and has_collateral and is_observation and not has_ip_name:
                 document_type = "observation_collateral"
-                logger.info("Определен тип документа: observation_collateral (Наблюдение с залогом для ЮЛ после извлечения полей)")
+                logger.debug("Определен тип документа: observation_collateral (Наблюдение с залогом для ЮЛ после извлечения полей)")
                 collateral_fields = self.extract_physical_collateral_fields(text)
                 for key, value in collateral_fields.items():
                     if value:
                         extracted_fields[key] = value
 
                 if "mortgageCollateralDescription1221" not in extracted_fields or not extracted_fields.get("mortgageCollateralDescription1221"):
-                    logger.info("Предмет залога [1221] не найден для observation_collateral, пробуем fallback метод...")
+                    logger.debug("Предмет залога [1221] не найден для observation_collateral, пробуем fallback метод...")
                     collateral_block = self._extract_mortgage_collateral_block(text)
                     if collateral_block:
                         extracted_fields["mortgageCollateralDescription1221"] = collateral_block
-                        logger.info(f"Извлечено mortgageCollateralDescription1221 через fallback метод: {collateral_block[:150]}...")
+                        logger.debug(f"Извлечено mortgageCollateralDescription1221 через fallback метод: {collateral_block[:150]}...")
 
                 extracted_fields["observationHasCollateral"] = "true"
         return document_type
@@ -6275,7 +6275,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         имя = extract_representative(text)
         if имя:
             fields["representativeName"] = имя
-            logger.info(f"Представитель истца: {имя!r}")
+            logger.debug(f"Представитель истца: {имя!r}")
 
     def _postprocess_mortgage_and_case_number(self, extracted_fields, text, document_type):
         """Постобработка ипотеки/залога (корректировка интерфейсных значений) и валидация номера дела («/ГОД» в конце, отсев доверенностей/договоров). Вынесено из analyze."""
@@ -6302,7 +6302,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if _cn and document_type != "mortgage_claim":
             _cn_flat = re.sub(r"\s+", "", str(_cn)).upper().replace("Ё", "Е")
             if not re.match(r"^[А-ЯA-Z]", _cn_flat):
-                logger.info(f"Номер дела '{_cn}' не арбитражный — это чужое дело, очищено")
+                logger.debug(f"Номер дела '{_cn}' не арбитражный — это чужое дело, очищено")
                 extracted_fields.pop("caseNumber", None)
                 _cn = None
 
@@ -6338,18 +6338,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         extracted_fields = self.extract_fields(text, "rtk_application")  # Используем rtk_application как базовый тип
 
         ip_specific_fields = self.extract_ip_enforcement_fields(text)
-        logger.info(f"Извлеченные специфичные поля для ИП (взыскание): {list(ip_specific_fields.keys())}")
-        logger.info(f" Значения полей [1000], [1001], [1004]:")
-        logger.info(f"  creditAmount [1000]: {ip_specific_fields.get('creditAmount')}")
-        logger.info(f"  creditTermMonths [1001]: {ip_specific_fields.get('creditTermMonths')}")
-        logger.info(f"  debtSnapshotDate [1004]: {ip_specific_fields.get('debtSnapshotDate')}")
+        logger.debug(f"Извлеченные специфичные поля для ИП (взыскание): {list(ip_specific_fields.keys())}")
+        logger.debug(f" Значения полей [1000], [1001], [1004]:")
+        logger.debug(f"  creditAmount [1000]: {ip_specific_fields.get('creditAmount')}")
+        logger.debug(f"  creditTermMonths [1001]: {ip_specific_fields.get('creditTermMonths')}")
+        logger.debug(f"  debtSnapshotDate [1004]: {ip_specific_fields.get('debtSnapshotDate')}")
 
         for key, value in ip_specific_fields.items():
             if value:
                 # ВАЖНО: Не перезаписываем ИНН и ОГРН, если они уже были извлечены из блока "Ответчик:" в основном цикле
                 if key in ["inn", "ogrnip", "ogrn"]:
                     if key in extracted_fields and extracted_fields[key]:
-                        logger.info(f"Пропускаем перезапись {key} из ip_specific_fields (уже извлечен из блока Ответчик: {extracted_fields[key]})")
+                        logger.debug(f"Пропускаем перезапись {key} из ip_specific_fields (уже извлечен из блока Ответчик: {extracted_fields[key]})")
                         continue
                 # Не перезаписываем уже найденные денежные поля основного извлечения,
                 # чтобы не заносить шум из fallback-паттернов ip_specific_fields.
@@ -6360,31 +6360,31 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                             existing_amount = self._safe_amount_field(extracted_fields.get(key))
                             incoming_amount = self._safe_amount_field(value)
                             if existing_amount <= 0 < incoming_amount:
-                                logger.info(
+                                logger.debug(
                                     f"Обновляем {key}: текущее значение {extracted_fields[key]} заменяется на ненулевое {value}"
                                 )
                             else:
-                                logger.info(f"Пропускаем перезапись {key} из ip_specific_fields (уже есть корректное значение: {extracted_fields[key]})")
+                                logger.debug(f"Пропускаем перезапись {key} из ip_specific_fields (уже есть корректное значение: {extracted_fields[key]})")
                                 continue
                         else:
-                            logger.info(f"Пропускаем перезапись {key} из ip_specific_fields (уже есть корректное значение: {extracted_fields[key]})")
+                            logger.debug(f"Пропускаем перезапись {key} из ip_specific_fields (уже есть корректное значение: {extracted_fields[key]})")
                             continue
                 extracted_fields[key] = value
-                logger.info(f"Установлено поле ИП {key}: {value}")
+                logger.debug(f"Установлено поле ИП {key}: {value}")
 
         # Для «Взыскание ИП залог авто» [1221] — описание авто (марка, модель, год, VIN и т.д.)
         if document_type == "ip_collection_collateral_auto":
             car_1221 = self._extract_car_collateral_1221(text)
             if car_1221:
                 extracted_fields["mortgageCollateralDescription1221"] = car_1221
-                logger.info(f"Установлено mortgageCollateralDescription1221 (залог авто): {car_1221[:80]}...")
+                logger.debug(f"Установлено mortgageCollateralDescription1221 (залог авто): {car_1221[:80]}...")
 
         self._regenerate_ip_dative(extracted_fields, text, ip_specific_fields)
 
         obligations = self.extract_obligations(text, extracted_fields)
         if obligations:
             extracted_fields['obligations'] = obligations
-            logger.info(f"Добавлено {len(obligations)} обязательств для ИП (взыскание)")
+            logger.debug(f"Добавлено {len(obligations)} обязательств для ИП (взыскание)")
         return extracted_fields
 
     def _analyze_legal_collection(self, text, document_type):
@@ -6396,7 +6396,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         if document_type in ("legal_collection_collateral", "legal_collection_collateral_auto"):
             # Извлекаем данные о залоге (аналогично ИП), но используем только нужные поля
             ip_specific_fields = self.extract_ip_enforcement_fields(text)
-            logger.info(f"Извлеченные специфичные поля для ЮЛ с залогом: {list(ip_specific_fields.keys())}")
+            logger.debug(f"Извлеченные специфичные поля для ЮЛ с залогом: {list(ip_specific_fields.keys())}")
 
             # Только поля, связанные с залогом, которые нужно добавить для ЮЛ
             collateral_fields = [
@@ -6422,18 +6422,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                                 existing_amount = self._safe_amount_field(extracted_fields.get(key))
                                 incoming_amount = self._safe_amount_field(value)
                                 if existing_amount <= 0 < incoming_amount:
-                                    logger.info(
+                                    logger.debug(
                                         f" Обновляем {key} для ЮЛ с залогом: текущее значение "
                                         f"{extracted_fields[key]} заменяется на ненулевое {value}"
                                     )
                                 else:
-                                    logger.info(
+                                    logger.debug(
                                         f"Пропускаем перезапись {key} из ip_specific_fields "
                                         f"(уже извлечен в основном цикле: {extracted_fields[key]})"
                                     )
                                     continue
                             else:
-                                logger.info(f"Пропускаем перезапись {key} из ip_specific_fields (уже извлечен в основном цикле: {extracted_fields[key]})")
+                                logger.debug(f"Пропускаем перезапись {key} из ip_specific_fields (уже извлечен в основном цикле: {extracted_fields[key]})")
                                 continue
                     # Госпошлину для ЮЛ с залогом сохраняем отдельно (может приходить из ip_specific_fields
                     # как корректное ненулевое значение, даже если в основном цикле было 0,00).
@@ -6441,10 +6441,10 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         extracted_fields["stateDuty16"] = value
                         # Синхронизируем общее поле госпошлины с [16], чтобы генератор не получил 0,00.
                         extracted_fields["stateDuty"] = value
-                        logger.info(f"Установлено поле ЮЛ с залогом {key}: {value}")
+                        logger.debug(f"Установлено поле ЮЛ с залогом {key}: {value}")
                     elif key in collateral_fields:
                         extracted_fields[key] = value
-                        logger.info(f"Установлено поле ЮЛ с залогом {key}: {value}")
+                        logger.debug(f"Установлено поле ЮЛ с залогом {key}: {value}")
                     else:
                         logger.debug(f"Пропущено поле {key} (не относится к залогу для ЮЛ)")
 
@@ -6453,7 +6453,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 car_1221 = self._extract_car_collateral_1221(text)
                 if car_1221:
                     extracted_fields["mortgageCollateralDescription1221"] = car_1221
-                    logger.info(f"Установлено mortgageCollateralDescription1221 (залог авто): {car_1221[:80]}...")
+                    logger.debug(f"Установлено mortgageCollateralDescription1221 (залог авто): {car_1221[:80]}...")
 
             # Специальное извлечение процентов для ЮЛ с залогом: "просроченные проценты" или "проценты" после тире или без него
             interest_patterns = [
@@ -6473,13 +6473,13 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                     if interest_value:
                         extracted_fields["interest14"] = interest_value
                         extracted_fields["interest"] = interest_value
-                        logger.info(f"Перезаписано interest14 для ЮЛ с залогом из паттерна '{pattern[:50]}...': {interest_value}")
+                        logger.debug(f"Перезаписано interest14 для ЮЛ с залогом из паттерна '{pattern[:50]}...': {interest_value}")
                         break
 
         obligations = self.extract_obligations(text, extracted_fields)
         if obligations:
             extracted_fields['obligations'] = obligations
-            logger.info(f"Добавлено {len(obligations)} обязательств для ЮЛ (взыскание)")
+            logger.debug(f"Добавлено {len(obligations)} обязательств для ЮЛ (взыскание)")
         return extracted_fields
 
     def _analyze_ip_enforcement(self, text, document_type):
@@ -6487,7 +6487,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         extracted_fields = self.extract_fields(text, "rtk_application")  # Используем rtk_application как базовый тип
 
         ip_specific_fields = self.extract_ip_enforcement_fields(text)
-        logger.info(f"Извлеченные специфичные поля для ИП: {list(ip_specific_fields.keys())}")
+        logger.debug(f"Извлеченные специфичные поля для ИП: {list(ip_specific_fields.keys())}")
 
         text_lower = text.lower()
         is_deceased = any(keyword in text_lower for keyword in ["умер", "умерший", "смерть", "смерти"])
@@ -6497,19 +6497,19 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 # ВАЖНО: Не перезаписываем ИНН и ОГРН, если они уже были извлечены из блока "Ответчик:" в основном цикле
                 if key in ["inn", "ogrnip", "ogrn"]:
                     if key in extracted_fields and extracted_fields[key]:
-                        logger.info(f"Пропускаем перезапись {key} из ip_specific_fields (уже извлечен из блока Ответчик: {extracted_fields[key]})")
+                        logger.debug(f"Пропускаем перезапись {key} из ip_specific_fields (уже извлечен из блока Ответчик: {extracted_fields[key]})")
                         continue
                 if key == 'courtName' and is_deceased:
                     cleaned_value = self._clean_court_name_deceased(value)
                     if cleaned_value:
                         extracted_fields[key] = cleaned_value
-                        logger.info(f"Установлено поле ИП {key} (очищено для умершего): {cleaned_value}")
+                        logger.debug(f"Установлено поле ИП {key} (очищено для умершего): {cleaned_value}")
                     else:
-                        logger.info(f"Поле ИП {key} очищено до пустого значения, пропускаем")
+                        logger.debug(f"Поле ИП {key} очищено до пустого значения, пропускаем")
                 else:
                     # Всегда перезаписываем специфичные поля для ИП, даже если они уже есть
                     extracted_fields[key] = value
-                    logger.info(f"Установлено поле ИП {key}: {value}")
+                    logger.debug(f"Установлено поле ИП {key}: {value}")
 
         if document_type in ["ip_enforcement_statement_collateral", "ip_enforcement_realization_collateral",
                              "ip_enforcement_restructuring_collateral"]:
@@ -6521,7 +6521,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         obligations = self.extract_obligations(text, extracted_fields)
         if obligations:
             extracted_fields['obligations'] = obligations
-            logger.info(f"Добавлено {len(obligations)} обязательств для ИП")
+            logger.debug(f"Добавлено {len(obligations)} обязательств для ИП")
         return extracted_fields
 
     def _analyze_physical_collateral(self, text, document_type):
@@ -6530,18 +6530,18 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
         # Извлекаем поля залога (аналогично ИП, но без префикса ИП)
         collateral_fields = self.extract_physical_collateral_fields(text)
-        logger.info(f"Извлеченные поля залога: {list(collateral_fields.keys())}")
+        logger.debug(f"Извлеченные поля залога: {list(collateral_fields.keys())}")
         for key, value in collateral_fields.items():
             if value:
                 extracted_fields[key] = value
-                logger.info(f"Установлено поле залога {key}: {value}")
+                logger.debug(f"Установлено поле залога {key}: {value}")
 
         if "mortgageCollateralDescription1221" not in extracted_fields or not extracted_fields.get("mortgageCollateralDescription1221"):
-            logger.info(" Предмет залога [1221] не найден в extract_physical_collateral_fields, пробуем fallback метод...")
+            logger.debug(" Предмет залога [1221] не найден в extract_physical_collateral_fields, пробуем fallback метод...")
             collateral_block = self._extract_mortgage_collateral_block(text)
             if collateral_block:
                 extracted_fields["mortgageCollateralDescription1221"] = collateral_block
-                logger.info(f"Извлечено mortgageCollateralDescription1221 через fallback метод: {collateral_block[:150]}...")
+                logger.debug(f"Извлечено mortgageCollateralDescription1221 через fallback метод: {collateral_block[:150]}...")
 
         if document_type == "observation_collateral":
             extracted_fields["observationHasCollateral"] = "true"
@@ -6551,7 +6551,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         obligations = self.extract_obligations(text, extracted_fields)
         if obligations:
             extracted_fields['obligations'] = obligations
-            logger.info(f"Добавлено {len(obligations)} обязательств для {document_type}")
+            logger.debug(f"Добавлено {len(obligations)} обязательств для {document_type}")
         return extracted_fields
 
 
@@ -6574,7 +6574,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             for d in dates:
                 occ = [m.start() for m in re.finditer(re.escape(d), text)]
                 if occ and all(date_in_law_context(text, s, s + len(d)) for s in occ):
-                    logger.info(f"Пропуск {fname} (дата в ссылке на закон): {d}")
+                    logger.debug(f"Пропуск {fname} (дата в ссылке на закон): {d}")
                     continue
                 kept.append(d)
             if kept:
@@ -7458,7 +7458,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                         value = postprocess(value)
                     if value:
                         fields[key] = value
-                        logger.info(f"Extracted {key}: {value}")
+                        logger.debug(f"Extracted {key}: {value}")
                         break
 
         def filter_contract_number(value):
@@ -7519,7 +7519,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         # Только при наличии признаков залога — иначе ложный warning.
         has_collateral_markers = bool(re.search(r"договор\w*\s+залога|ипотек|предмет\s+залога|\[1221\]", text, re.IGNORECASE))
         if has_collateral_markers and "mortgageCollateralDescription1221" not in fields:
-            logger.info(f" Ищем mortgageCollateralDescription1221 для ФЛ с залогом...")
+            logger.debug(f" Ищем mortgageCollateralDescription1221 для ФЛ с залогом...")
             collateral_patterns = [
                 r"что\s+подтверждается\s+договором\s+залога\s+№\s*[А-ЯЁ0-9/-]+(?:\s+от|от)\s+\d{1,2}[.,]\d{1,2}[.,]\d{4}\s*:\s*([\s\S]+?)(?=Наличие\s+заложенного\s+имущества\s+подтверждается\s+выпиской\s+из\s+ЕГРН|Наличие\s+заложенного|\[1221\]|\.\s+[А-ЯЁ]|\n\s*\n|ПРОСИТ|По\s+состоянию|Сумма\s+к|В\s+результате|$)",
                 r"подтверждается\s+договором\s+залога\s+№\s*[А-ЯЁ0-9/-]+(?:\s+от|от)\s+\d{1,2}[.,]\d{1,2}[.,]\d{4}\s*:\s*([\s\S]+?)(?=Наличие\s+заложенного\s+имущества\s+подтверждается\s+выпиской\s+из\s+ЕГРН|Наличие\s+заложенного|\[1221\]|\.\s+[А-ЯЁ]|\n\s*\n|ПРОСИТ|По\s+состоянию|Сумма\s+к|В\s+результате|$)",
@@ -7531,7 +7531,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
             set_field("mortgageCollateralDescription1221", collateral_patterns)
             if "mortgageCollateralDescription1221" in fields:
                 extracted_value = fields['mortgageCollateralDescription1221']
-                logger.info(f"Извлечено mortgageCollateralDescription1221 ({len(extracted_value)} символов): {extracted_value[:150]}...")
+                logger.debug(f"Извлечено mortgageCollateralDescription1221 ({len(extracted_value)} символов): {extracted_value[:150]}...")
             else:
                 logger.warning(f"mortgageCollateralDescription1221 НЕ найдено!")
 
@@ -7605,7 +7605,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
         has_required_collateral_phrase = any(re.search(pattern, text, re.IGNORECASE | re.DOTALL) for pattern in required_collateral_phrases)
 
         if not has_required_collateral_phrase:
-            logger.info("Документ НЕ содержит обязательной формулировки 'обеспеченное залогом' - залог не определяется")
+            logger.debug("Документ НЕ содержит обязательной формулировки 'обеспеченное залогом' - залог не определяется")
             has_collateral = False
             has_collateral_fields = False
             has_collateral_text = False
@@ -7753,7 +7753,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
 
         recommended_act_ids = list(dict.fromkeys(recommended_act_ids))
 
-        logger.info(f"Рекомендации: entityType={recommended_entity_type}, collateralOption={recommended_collateral_option}, acts={recommended_act_ids}")
+        logger.debug(f"Рекомендации: entityType={recommended_entity_type}, collateralOption={recommended_collateral_option}, acts={recommended_act_ids}")
 
         return {
             "entityType": recommended_entity_type,
@@ -7984,6 +7984,7 @@ class DocumentAnalyzer(ClassifyMixin, PartiesMixin, AmountsMixin, IpExtractionMi
                 doc = Document(file_path)
             return max(1, len(doc.paragraphs) // _DOCX_PARAGRAPHS_PER_PAGE)
         except Exception:
+            logger.debug("Число страниц не определено, беру 1", exc_info=True)
             return 1
 
     def validate_field(self, field_name: str, value: str, field_type: str) -> bool:

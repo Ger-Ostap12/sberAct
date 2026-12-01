@@ -130,7 +130,7 @@ class AmountsMixin:
 
         try:
             number = float(tmp)
-        except Exception:
+        except (ValueError, TypeError):
             return cleaned
 
         formatted = f"{number:,.2f}".replace(",", " ").replace(".", ",")
@@ -216,9 +216,9 @@ class AmountsMixin:
                         interest_candidate = interest_amount
 
         if principal_candidate:
-            logger.info(f"Найден основной долг [13] по строке: {principal_candidate}")
+            logger.debug(f"Найден основной долг [13] по строке: {principal_candidate}")
         if interest_candidate:
-            logger.info(f"Найдены проценты [14] по строке: {interest_candidate}")
+            logger.debug(f"Найдены проценты [14] по строке: {interest_candidate}")
 
         if principal_candidate:
             extracted_fields["principalDebt13"] = principal_candidate
@@ -263,7 +263,7 @@ class AmountsMixin:
                         continue
                     seen_amounts.add(normalized)
                     forfeit15_sum_values.append(value)
-                    logger.info(
+                    logger.debug(
                         f"Найдена неустойка в блоке ПРОСИТ СУД по строке: '{line[:80]}...' -> {num_str} ({value})"
                     )
 
@@ -272,7 +272,7 @@ class AmountsMixin:
             formatted_forfeit = f"{total_forfeit:,.2f}".replace(",", " ").replace(".", ",")
             extracted_fields["forfeit15"] = formatted_forfeit
             extracted_fields["forfeit"] = formatted_forfeit
-            logger.info(
+            logger.debug(
                 f"Сумма всех неустоек [15]: {formatted_forfeit} руб. (найдено {len(forfeit15_sum_values)} значений)"
             )
 
@@ -340,7 +340,7 @@ class AmountsMixin:
                 formatted_state_duty = f"{best_value:,.2f}".replace(",", " ").replace(".", ",")
                 state_duty_values.append(formatted_state_duty)
                 seen_state_duty_raw.add(best_raw_norm)
-                logger.info(
+                logger.debug(
                     f"Госпошлина из блока ПРОСИТ СУД: {formatted_state_duty} (строка: '{line[:80]}...')"
                 )
 
@@ -353,7 +353,7 @@ class AmountsMixin:
 
         has_nonzero_from_claim = any(self._safe_amount_field(v) > 0 for v in state_duty_values)
         if existing_state_duty_nonzero > 0 and not has_nonzero_from_claim:
-            logger.info(
+            logger.debug(
                 "Госпошлина из блока ПРОСИТ СУД равна 0,00; сохраняем ранее извлеченную ненулевую госпошлину"
             )
             state_duty_values = []
@@ -370,7 +370,7 @@ class AmountsMixin:
                 best_nonzero = max(nonzero_duties, key=lambda x: self._safe_amount_field(x))
                 best_val = self._safe_amount_field(best_nonzero)
                 if existing_nonzero_any > 0 and best_val > 0 and best_val < existing_nonzero_any / 5:
-                    logger.info(
+                    logger.debug(
                         f"Госпошлина из блока ПРОСИТ СУД ({best_nonzero}) слишком мала относительно ранее найденной ({extracted_fields.get('stateDuty16') or extracted_fields.get('stateDuty')}); игнорируем"
                     )
                     nonzero_duties = []
@@ -382,18 +382,18 @@ class AmountsMixin:
                     duty = nonzero_duties[0]
                     extracted_fields["stateDuty16"] = duty
                     extracted_fields["stateDuty"] = duty
-                    logger.info(f"Установлена госпошлина (ненулевой приоритет): {duty}")
+                    logger.debug(f"Установлена госпошлина (ненулевой приоритет): {duty}")
                 elif len(nonzero_duties) >= 2:
                     bankruptcy_duty = nonzero_duties[0]
                     loan_duty = nonzero_duties[1]
                     extracted_fields["stateDuty16"] = bankruptcy_duty
                     extracted_fields["stateDuty"] = bankruptcy_duty
                     extracted_fields["loanStateDuty17"] = loan_duty
-                    logger.info(f"Госпошлина (банкротная) [16]: {bankruptcy_duty}")
-                    logger.info(f"Госпошлина (ссудная) [17]: {loan_duty}")
+                    logger.debug(f"Госпошлина (банкротная) [16]: {bankruptcy_duty}")
+                    logger.debug(f"Госпошлина (ссудная) [17]: {loan_duty}")
                 else:
                     # После защитных фильтров список мог стать пустым — ничего не перезаписываем.
-                    logger.info("После фильтрации госпошлины в блоке ПРОСИТ СУД значений не осталось")
+                    logger.debug("После фильтрации госпошлины в блоке ПРОСИТ СУД значений не осталось")
             elif len(state_duty_values) == 1:
                 # Все найденные значения нулевые: используем 0,00 только когда ненулевых вариантов нет.
                 duty = state_duty_values[0]
@@ -403,21 +403,21 @@ class AmountsMixin:
                 )
                 # Никогда не даём 0,00 перезатереть ранее найденную ненулевую госпошлину.
                 if existing_nonzero_any > 0 and self._safe_amount_field(duty) <= 0:
-                    logger.info(
+                    logger.debug(
                         "Госпошлина из блока ПРОСИТ СУД равна 0,00; сохраняем ранее извлеченную ненулевую госпошлину"
                     )
                 else:
                     extracted_fields["stateDuty16"] = duty
                     extracted_fields["stateDuty"] = duty
-                    logger.info(f"Установлена банкротная госпошлина (единственная в заявлении): {duty}")
+                    logger.debug(f"Установлена банкротная госпошлина (единственная в заявлении): {duty}")
             else:
                 bankruptcy_duty = state_duty_values[0]
                 loan_duty = state_duty_values[1]
                 extracted_fields["stateDuty16"] = bankruptcy_duty
                 extracted_fields["stateDuty"] = bankruptcy_duty
                 extracted_fields["loanStateDuty17"] = loan_duty
-                logger.info(f"Госпошлина (банкротная) [16]: {bankruptcy_duty}")
-                logger.info(f"Госпошлина (ссудная) [17]: {loan_duty}")
+                logger.debug(f"Госпошлина (банкротная) [16]: {bankruptcy_duty}")
+                logger.debug(f"Госпошлина (ссудная) [17]: {loan_duty}")
 
         # [67]/[68] — газета «Коммерсантъ»
         self._extract_kommersant_publication(extracted_fields, text)
@@ -442,7 +442,7 @@ class AmountsMixin:
                 )
                 if term_match:
                     extracted_fields["creditTermMonths"] = term_match.group(1)
-                    logger.info(
+                    logger.debug(
                         f"Скорректировано creditTermMonths по строгому паттерну: {extracted_fields['creditTermMonths']}"
                     )
                 else:
@@ -460,7 +460,7 @@ class AmountsMixin:
             if rate_match:
                 try:
                     rate_value = float(rate_match.group(1).replace(",", "."))
-                except Exception:
+                except (ValueError, TypeError):
                     rate_value = None
 
             # Процентная ставка в таких документах не должна быть денежной суммой
@@ -474,7 +474,7 @@ class AmountsMixin:
                 if strict_rate_match:
                     corrected_rate = strict_rate_match.group(1).replace(".", ",")
                     extracted_fields["creditInterestRate"] = corrected_rate
-                    logger.info(
+                    logger.debug(
                         f"Скорректировано creditInterestRate по строгому паттерну: {corrected_rate}"
                     )
                 else:
@@ -496,9 +496,9 @@ class AmountsMixin:
         use_first_pattern_only = field_name in ("debtAmount", "totalDebt")
 
         for i, pattern in enumerate(field_patterns):
-            logger.info(f"  Паттерн {i+1} для {field_name}: {pattern}")
+            logger.debug(f"  Паттерн {i+1} для {field_name}: {pattern}")
             matches = patterns_mod.findall(pattern, text)
-            logger.info(f"  Найдено совпадений: {len(matches)}")
+            logger.debug(f"  Найдено совпадений: {len(matches)}")
             pattern_values = []
             for match in matches:
                 if isinstance(match, tuple):
@@ -521,13 +521,13 @@ class AmountsMixin:
                     pattern_values.append(normalized_amount)
                     if not use_first_pattern_only:
                         collected_values.append(normalized_amount)
-                    logger.info(f"Found {field_name} amount: {normalized_amount}")
+                    logger.debug(f"Found {field_name} amount: {normalized_amount}")
 
             if use_first_pattern_only and pattern_values:
                 # Для totalDebt берём последнюю найденную сумму в паттерне (например, "а всего 163 210,00 руб.")
                 chosen_value = pattern_values[-1] if field_name == "totalDebt" else pattern_values[0]
                 extracted_fields[field_name] = chosen_value
-                logger.info(f"Selected {field_name} (первый приоритетный паттерн): {extracted_fields[field_name]}")
+                logger.debug(f"Selected {field_name} (первый приоритетный паттерн): {extracted_fields[field_name]}")
                 break
             elif not use_first_pattern_only:
                 collected_values.extend(pattern_values)
@@ -536,7 +536,7 @@ class AmountsMixin:
                 # Для сумм без строгого приоритета берём первое найденное значение,
                 # чтобы избежать искусственного завышения (особенно для forfeit)
                 extracted_fields[field_name] = collected_values[0]
-                logger.info(f"Selected {field_name}: {extracted_fields[field_name]}")
+                logger.debug(f"Selected {field_name}: {extracted_fields[field_name]}")
         return True
 
     # Итог требования, объявленный в тексте словами «в общем размере»,
@@ -674,8 +674,8 @@ class AmountsMixin:
         if parts and abs(parts - total) > 0.05:
             for key in ("principalDebt", "loanDebt", "interest", "forfeit", "penalties"):
                 fields.pop(key, None)
-            logger.info("Самобанкротство: разбивка долга не сходится с целым — очищена")
-        logger.info("Самобанкротство: общая сумма долга %s", formatted)
+            logger.debug("Самобанкротство: разбивка долга не сходится с целым — очищена")
+        logger.debug("Самобанкротство: общая сумма долга %s", formatted)
 
     def _sb_total_from_text(self, text: str):
         """Итог долга самобанкрота из сводной фразы. None — фразы в тексте нет.
@@ -1062,7 +1062,7 @@ class AmountsMixin:
                 principal, interest, forfeit, penalty, loan_duty = _g
                 addends = _block_addends
                 validated = True
-                logger.info(
+                logger.debug(
                     "PRAYER: подтверждено договорных подблоков %d, общий итог %s",
                     len(numbered_blocks), self._fin_fmt(_aggregate),
                 )
@@ -1106,7 +1106,7 @@ class AmountsMixin:
                 principal, interest, forfeit, penalty, loan_duty = _pr, _it, _fo, _pen, _ld
                 addends = _adds
                 validated = True
-                logger.info("PRAYER: пункт общего размера требований %s принят",
+                logger.debug("PRAYER: пункт общего размера требований %s принят",
                             self._fin_fmt(_subtotal))
                 break
 
@@ -1135,7 +1135,7 @@ class AmountsMixin:
                 # требования, а не добавляет второе (§S.51, корпус-32).
                 if _seen_claims and self._ЗАЛОГ_ПЕРЕКВАЛИФ.search(
                         _match.group(0) + " " + _segment):
-                    logger.info("PRAYER: пункт %s — залоговая переквалификация, не слагаемое",
+                    logger.debug("PRAYER: пункт %s — залоговая переквалификация, не слагаемое",
                                 self._fin_fmt(_subtotal))
                     continue
                 _номер = self._НОМЕР_БЛОКА.search(_match.group(0))
@@ -1145,7 +1145,7 @@ class AmountsMixin:
                 _seen_claims.add(_ключ)
                 _pr, _it, _fo, _pen, _ld, _hits, _adds, _comp = parse_seg(_segment)
                 if not _hits or abs((_pr + _it + _fo + _pen + _ld + _comp) - _subtotal) >= 1.5:
-                    logger.info(
+                    logger.debug(
                         "PRAYER: пункт %s не сошёлся: principal=%s interest=%s "
                         "forfeit=%s penalty=%s duty=%s composite=%s hits=%s",
                         self._fin_fmt(_subtotal), self._fin_fmt(_pr), self._fin_fmt(_it),
@@ -1162,7 +1162,7 @@ class AmountsMixin:
                 principal, interest, forfeit, penalty, loan_duty = _g
                 addends = _claim_addends
                 validated = True
-                logger.info(
+                logger.debug(
                     "PRAYER: подтверждено самостоятельных пунктов %d, общий итог %s",
                     len(numbered_claims), self._fin_fmt(sum(_g)),
                 )
@@ -1253,7 +1253,7 @@ class AmountsMixin:
                     ssum = pr + it + fo + pen + ld + comp
  
                     if nvalid and self._ЗАЛОГ_ПЕРЕКВАЛИФ.search(заголовок + " " + сегмент):
-                        logger.info(
+                        logger.debug(
                             "Блок %s — залоговая переквалификация части требования, "
                             "в сумму не добавляем", self._fin_fmt(подытог))
                         continue
@@ -1293,7 +1293,7 @@ class AmountsMixin:
                 if nvalid:
                     principal, interest, forfeit, penalty, loan_duty = g
                     validated = True
-                    logger.info(
+                    logger.debug(
                         "ФИНАНСЫ ИЗ ТЕЛА: подтверждено коротких договорных блоков %d",
                         nvalid,
                     )
@@ -1335,14 +1335,14 @@ class AmountsMixin:
                     if подтверждён:
                         principal, interest, forfeit, penalty, loan_duty = g
                         validated = True
-                        logger.info(
+                        logger.debug(
                             "РАСЧЁТ В ТЕЛЕ: отрезков %d, итог %s подтверждён текстом",
                             nvalid, self._fin_fmt(итог))
                     else:
                         lumped_sum = 0.0
                         for vals in addends.values():
                             vals.clear()
-                        logger.info(
+                        logger.debug(
                             "РАСЧЁТ В ТЕЛЕ: итог %s текстом НЕ подтверждён — слой молчит",
                             self._fin_fmt(итог))
 
@@ -1406,7 +1406,7 @@ class AmountsMixin:
                 _strip_sp = lambda z: z.replace(" ", "").replace("\u00a0", "").replace("\u202f", "")
                 total_chk = principal + interest + forfeit + penalty + loan_duty + lumped_sum
                 if str(int(total_chk)) not in _strip_sp(text):
-                    logger.info("PRAYER: total not confirmed in text - skip")
+                    logger.debug("PRAYER: total not confirmed in text - skip")
                     return
 
         if (principal + interest + forfeit + penalty + lumped_sum) <= 0:
@@ -1416,7 +1416,7 @@ class AmountsMixin:
         if lumped_sum > 0 and (principal + interest + forfeit + penalty + loan_duty) <= 0:
             fields["totalDebt"] = self._fin_fmt(total)
             fields["debtAmount"] = fields["totalDebt"]
-            logger.info("PRAYER: \u0442\u043e\u043b\u044c\u043a\u043e \u0441\u043b\u0438\u0442\u043d\u044b\u0439 \u0438\u0442\u043e\u0433 %s, \u0440\u0430\u0437\u0431\u0438\u0432\u043a\u0443 \u043d\u0435 \u0442\u0440\u043e\u0433\u0430\u0435\u043c",
+            logger.debug("PRAYER: \u0442\u043e\u043b\u044c\u043a\u043e \u0441\u043b\u0438\u0442\u043d\u044b\u0439 \u0438\u0442\u043e\u0433 %s, \u0440\u0430\u0437\u0431\u0438\u0432\u043a\u0443 \u043d\u0435 \u0442\u0440\u043e\u0433\u0430\u0435\u043c",
                         fields["totalDebt"])
             return True
 
@@ -1477,7 +1477,7 @@ class AmountsMixin:
                 fields.pop("stateDuty16", None)
                 fields.pop("stateDuty", None)
 
-        logger.info(
+        logger.debug(
             "PRAYER finances: pr=%s int=%s fo=%s loanD=%s bankrD=%s total=%s" % (
                 fields.get("principalDebt"), fields["interest"], fields["forfeit"],
                 fields.get("loanStateDuty17"), fields.get("stateDuty16"), fields["totalDebt"],
@@ -1513,7 +1513,7 @@ class AmountsMixin:
 
         value = self._fin_fmt(principal)
         if fields.get("loanDebt") != value:
-            logger.info(
+            logger.debug(
                 "loanDebt приведён к подтверждённому основному долгу: %s -> %s",
                 fields.get("loanDebt"), value,
             )
@@ -1722,7 +1722,7 @@ class AmountsMixin:
             for suf, val in data.items():
                 fields[f"fnsQ{n}{suf}"] = val
 
-        logger.info(
+        logger.debug(
             "FNS queue finances: total=%s queues=%s" % (
                 fields.get("totalDebt"),
                 {n: sorted(d) for n, d in queues.items()},
@@ -1870,7 +1870,7 @@ class AmountsMixin:
             fields.pop("stateDuty16", None)
             fields.pop("stateDuty", None)
             банкротная = 0.0
-            logger.info("ГП: освобождение от пошлины -> банкротная пуста, ссудная %s",
+            logger.debug("ГП: освобождение от пошлины -> банкротная пуста, ссудная %s",
                         fields.get("loanStateDuty17"))
 
         # 2. Пустую банкротную заполняем явно банкротной.
@@ -1879,7 +1879,7 @@ class AmountsMixin:
             if abs(v - ссудная) > 0.01:  # та же пошлина не бывает двух видов
                 fields["stateDuty16"] = self._fin_fmt(v)
                 fields["stateDuty"] = fields["stateDuty16"]
-                logger.info("ГП: банкротная по смыслу = %s", fields["stateDuty16"])
+                logger.debug("ГП: банкротная по смыслу = %s", fields["stateDuty16"])
 
         # 3. Пустую ссудную заполняем явно ссудной.
         #    Кроме слагаемых банкротной: «Госпошлина: 1 490 913 руб.+
@@ -1892,7 +1892,7 @@ class AmountsMixin:
             if (abs(v - self._fin_amount(fields.get("stateDuty16"))) > 0.01
                     and not any(abs(v - p) < 0.01 for p in слагаемые)):
                 fields["loanStateDuty17"] = self._fin_fmt(v)
-                logger.info("ГП: ссудная по смыслу = %s", fields["loanStateDuty17"])
+                logger.debug("ГП: ссудная по смыслу = %s", fields["loanStateDuty17"])
 
     def _normalize_financial_block(self, fields: Dict[str, Any], text: str) -> None:
         """Нормализует поля блока «Финансовые данные» по явным формулировкам.
@@ -2119,6 +2119,7 @@ class AmountsMixin:
             normalized = self.normalize_amount_value(s)
             return float(normalized.replace(" ", "").replace(",", "."))
         except Exception:
+            logger.debug("Сумма не приведена к числу, беру 0", exc_info=True)
             return 0.0
 
     def _reconcile_debt_amounts(self, extracted_fields, text, document_type):
@@ -2126,15 +2127,15 @@ class AmountsMixin:
         # Заменяем старые поля долгов на правильные суммы из блока "ПРОСИТ СУД"
         if 'principalDebt13' in extracted_fields:
             extracted_fields['principalDebt'] = extracted_fields['principalDebt13']
-            logger.info(f"Заменено поле principalDebt на {extracted_fields['principalDebt13']}")
+            logger.debug(f"Заменено поле principalDebt на {extracted_fields['principalDebt13']}")
 
         if 'interest14' in extracted_fields:
             extracted_fields['interest'] = extracted_fields['interest14']
-            logger.info(f"Заменено поле interest на {extracted_fields['interest14']}")
+            logger.debug(f"Заменено поле interest на {extracted_fields['interest14']}")
 
         if 'forfeit15' in extracted_fields:
             extracted_fields['forfeit'] = extracted_fields['forfeit15']
-            logger.info(f"Заменено поле forfeit на {extracted_fields['forfeit15']}")
+            logger.debug(f"Заменено поле forfeit на {extracted_fields['forfeit15']}")
 
         # Если общая сумма долга похожа на сумму выдачи (значительно больше основной+проценты+неустойка),
         # подменяем на сумму principal+interest+forfeit
@@ -2160,7 +2161,7 @@ class AmountsMixin:
                               + self._safe_amount_field(extracted_fields.get("stateDuty")))
                     итог_сходится = abs(total_f - полная) <= 0.01
                     if итог_сходится:
-                        logger.info(
+                        logger.debug(
                             "Общая сумма %s сходится с полной разбивкой — не пересчитываем",
                             total_str)
                     elif total_f > sum_pif * 1.15 or (both_components_known and mismatch):
@@ -2168,7 +2169,7 @@ class AmountsMixin:
                         extracted_fields["totalDebt"] = formatted_sum
                         if extracted_fields.get("debtAmount") == extracted_fields.get("totalDebt") or not extracted_fields.get("debtAmount"):
                             extracted_fields["debtAmount"] = formatted_sum
-                        logger.info(f"Общая сумма долга скорректирована на сумму основного долга+проценты+неустойка: {formatted_sum}")
+                        logger.debug(f"Общая сумма долга скорректирована на сумму основного долга+проценты+неустойка: {formatted_sum}")
         except (ValueError, TypeError) as e:
             logger.debug(f"Проверка суммы долга: {e}")
 
@@ -2196,7 +2197,7 @@ class AmountsMixin:
                                 extracted_fields["stateDuty"] = formatted_duty
                                 formatted_total = f"{itogo_val:,.2f}".replace(",", " ").replace(".", ",")
                                 extracted_fields["totalDebt"] = formatted_total
-                                logger.info(
+                                logger.debug(
                                     f"Определена госпошлина из блока 'ИТОГО': {formatted_duty}, totalDebt={formatted_total}"
                                 )
         except Exception as e:
@@ -2212,12 +2213,12 @@ class AmountsMixin:
                 if self._safe_amount_field(value) > 0 and any(
                         str(extracted_fields.get(графа) or "").strip() == str(value).strip()
                         for графа in ("forfeit", "penalties")):
-                    logger.info(
+                    logger.debug(
                         "loanDebt не заполняем из %s: %s уже стоит в графе пеней/штрафов",
                         source, value)
                     continue
                 extracted_fields["loanDebt"] = value
-                logger.info(f"loanDebt не найден явно, используем {source} как loanDebt: {value}")
+                logger.debug(f"loanDebt не найден явно, используем {source} как loanDebt: {value}")
                 break
 
     def _reconcile_state_duty(self, extracted_fields, text, document_type):
@@ -2237,16 +2238,16 @@ class AmountsMixin:
                 # - если stateDuty16 нулевая НЕ перезатираем уже найденную ненулевую stateDuty
                 if incoming_state_duty16 > 0:
                     extracted_fields["stateDuty"] = extracted_fields["stateDuty16"]
-                    logger.info(f"Заменено поле stateDuty на {extracted_fields['stateDuty16']}")
+                    logger.debug(f"Заменено поле stateDuty на {extracted_fields['stateDuty16']}")
                 elif existing_state_duty > 0 and incoming_state_duty16 <= 0:
                     # Держим корректное ненулевое значение; подхватываем его в [16] для генератора.
                     extracted_fields["stateDuty16"] = extracted_fields.get("stateDuty")
-                    logger.info(
+                    logger.debug(
                         f"stateDuty16=0,00, но stateDuty ненулевая ({extracted_fields.get('stateDuty')}); сохраняем ненулевую госпошлину"
                     )
                 else:
                     extracted_fields["stateDuty"] = extracted_fields["stateDuty16"]
-                    logger.info(f"Заменено поле stateDuty на {extracted_fields['stateDuty16']}")
+                    logger.debug(f"Заменено поле stateDuty на {extracted_fields['stateDuty16']}")
 
         # Если есть totalDebt и debtAmount, но нет stateDuty, а в тексте явно упоминаются
         # расходы по оплате государственной пошлины, пробуем вычислить госпошлину как разницу.
@@ -2260,7 +2261,7 @@ class AmountsMixin:
                     if diff > 0:
                         formatted = f"{diff:,.2f}".replace(",", " ").replace(".", ",")
                         extracted_fields["stateDuty"] = formatted
-                        logger.info(f"Рассчитана государственная пошлина как разница totalDebt - debtAmount: {formatted}")
+                        logger.debug(f"Рассчитана государственная пошлина как разница totalDebt - debtAmount: {formatted}")
         except Exception as e:
             logger.debug(f"Ошибка при попытке вывести госпошлину из разницы сумм: {e}")
 
@@ -2284,13 +2285,13 @@ class AmountsMixin:
                     )
                 if m:
                     extracted_fields["stateDuty"] = self.normalize_amount_value(m.group(1))
-                    logger.info(f"Извлечена государственная пошлина из прямой фразы: {extracted_fields['stateDuty']}")
+                    logger.debug(f"Извлечена государственная пошлина из прямой фразы: {extracted_fields['stateDuty']}")
             except Exception as e:
                 logger.debug(f"Ошибка при прямом поиске госпошлины: {e}")
 
         if 'penalties' in extracted_fields:
             del extracted_fields['penalties']
-            logger.info("Удалено поле penalties - в заявлении нет штрафных санкций")
+            logger.debug("Удалено поле penalties - в заявлении нет штрафных санкций")
 
         amount_keys = [
             "debtAmount",
@@ -2341,7 +2342,7 @@ class AmountsMixin:
                         formatted_req = f"{req_sum_val:,.2f}".replace(",", " ").replace(".", ",")
                         extracted_fields["totalDebt"] = formatted_req
                         extracted_fields["debtAmount"] = formatted_req
-                        logger.info(
+                        logger.debug(
                             f"Для rtk_application totalDebt/debtAmount скорректированы по сумме требований: {formatted_req}"
                         )
             except Exception as e:
@@ -2399,7 +2400,7 @@ class AmountsMixin:
                 if existing and (abs(existing - duty) < 0.01 or abs(existing - total) < 0.01):
                     fields.pop(key, None)
 
-            logger.info(
+            logger.debug(
                 "Пошлина в составе требования: ссудная [17]=%s, итого=%s",
                 fields["loanStateDuty17"], fields["totalDebt"],
             )

@@ -103,7 +103,7 @@ class PartiesMixin:
         if debtor_block_match:
             debtor_block = debtor_block_match.group(1)
             debtor_block = debtor_block.replace('\u202f', ' ').replace('\xa0', ' ')
-            logger.info(f"Найден блок Должник: длина {len(debtor_block)}")
+            logger.debug(f"Найден блок Должник: длина {len(debtor_block)}")
 
         # Для взысканий ИП часто вместо полноценного "Должник:" есть блок "Ответчик(и):"
         # и он содержит ИНН/ОГРНИП. Если "Должник:" слишком короткий, пытаемся взять этот блок.
@@ -116,14 +116,14 @@ class PartiesMixin:
             if respondents_match:
                 debtor_block = respondents_match.group(1)
                 debtor_block = debtor_block.replace("\u202f", " ").replace("\xa0", " ")
-                logger.info(f"Найден блок Ответчик(и): длина {len(debtor_block)}")
+                logger.debug(f"Найден блок Ответчик(и): длина {len(debtor_block)}")
 
         # Если блока "Должник:" нет, ищем блок "Ответчик:"
         if not debtor_block:
             answer_match = re.search(RESPONDENT_BLOCK, text, re.IGNORECASE | re.DOTALL)
             if answer_match:
                 debtor_block = answer_match.group(1)
-                logger.info(f"Найден блок Ответчик: длина {len(debtor_block)}")
+                logger.debug(f"Найден блок Ответчик: длина {len(debtor_block)}")
 
         # Извлекаем ИНН или ОГРН из найденного блока должника/ответчика
         if debtor_block:
@@ -131,7 +131,7 @@ class PartiesMixin:
 
             if field_name == "ogrn" or field_name == "ogrnip":
                 # Извлекаем ОГРН/ОГРНИП (как в реструктуризации)
-                logger.info(f"Ищем {'ОГРНИП' if field_name == 'ogrnip' else 'ОГРН'} в блоке должника/ответчика...")
+                logger.debug(f"Ищем {'ОГРНИП' if field_name == 'ogrnip' else 'ОГРН'} в блоке должника/ответчика...")
                 ogrn_match = None
 
                 # Для ogrnip сначала ищем маркер [4.1] и ОГРНИП
@@ -139,26 +139,26 @@ class PartiesMixin:
                     # Паттерн для маркера [4.1] (ОГРНИП) - проверяем ПЕРВЫМ
                     ogrn_match = re.search(r"\[4\.1\]\s*([0-9\s]{12,15})", debtor_block)
                     if ogrn_match:
-                        logger.info(f"Найден ОГРНИП паттерн [4.1]: {ogrn_match.group(1)}")
+                        logger.debug(f"Найден ОГРНИП паттерн [4.1]: {ogrn_match.group(1)}")
                     if not ogrn_match:
                         ogrn_match = re.search(r"([0-9\s]{12,15})\s*\[4\.1\]", debtor_block)
                         if ogrn_match:
-                            logger.info(f"Найден ОГРНИП паттерн [4.1] (обратный): {ogrn_match.group(1)}")
+                            logger.debug(f"Найден ОГРНИП паттерн [4.1] (обратный): {ogrn_match.group(1)}")
                     if not ogrn_match:
                         # Ищем явное упоминание ОГРНИП с двоеточием
                         ogrn_match = re.search(r"ОГРНИП[:\s]+([0-9\s]{12,15})", debtor_block, re.IGNORECASE)
                         if ogrn_match:
-                            logger.info(f"Найден ОГРНИП паттерн (с двоеточием): {ogrn_match.group(1)}")
+                            logger.debug(f"Найден ОГРНИП паттерн (с двоеточием): {ogrn_match.group(1)}")
                     if not ogrn_match:
                         # Ищем ОГРНИП без двоеточия (пробел или сразу число)
                         ogrn_match = re.search(r"ОГРНИП\s+([0-9\s]{12,15})", debtor_block, re.IGNORECASE)
                         if ogrn_match:
-                            logger.info(f"Найден ОГРНИП паттерн (без двоеточия): {ogrn_match.group(1)}")
+                            logger.debug(f"Найден ОГРНИП паттерн (без двоеточия): {ogrn_match.group(1)}")
                     if not ogrn_match:
                         # Ищем число перед ОГРНИП
                         ogrn_match = re.search(r"([0-9\s]{12,15})\s+ОГРНИП", debtor_block, re.IGNORECASE)
                         if ogrn_match:
-                            logger.info(f"Найден ОГРНИП паттерн (число перед): {ogrn_match.group(1)}")
+                            logger.debug(f"Найден ОГРНИП паттерн (число перед): {ogrn_match.group(1)}")
                     if not ogrn_match:
 
                         for cand in re.finditer(r"ОГРНИП[:\s]*([0-9][0-9\s]{13,20})", text, re.IGNORECASE):
@@ -166,35 +166,35 @@ class PartiesMixin:
                             if len(digits) == 15 and is_valid_ogrnip(digits):
                                 extracted_fields["ogrnip"] = digits
                                 found_value = True
-                                logger.info(f" Extracted ogrnip (фолбэк по тексту, 15 цифр): {digits}")
+                                logger.debug(f" Extracted ogrnip (фолбэк по тексту, 15 цифр): {digits}")
                                 break
 
                 if field_name == "ogrn" and not ogrn_match:
                     ogrn_match = re.search(r"ОГРН[:\s]*([0-9\s]{12,15})", debtor_block, re.IGNORECASE)
                     if ogrn_match:
-                        logger.info(f"Найден ОГРН паттерн 1: {ogrn_match.group(1)}")
+                        logger.debug(f"Найден ОГРН паттерн 1: {ogrn_match.group(1)}")
                 if field_name == "ogrn" and not ogrn_match:
                     ogrn_match = re.search(r"([0-9\s]{12,15})\s*\[3\]", debtor_block)
                     if ogrn_match:
-                        logger.info(f"Найден ОГРН паттерн [3]: {ogrn_match.group(1)}")
+                        logger.debug(f"Найден ОГРН паттерн [3]: {ogrn_match.group(1)}")
                 if ogrn_match:
                     ogrn_value = re.sub(r"\D", "", ogrn_match.group(1))
-                    logger.info(f"Очищенное значение: '{ogrn_value}', длина: {len(ogrn_value) if ogrn_value else 0}")
+                    logger.debug(f"Очищенное значение: '{ogrn_value}', длина: {len(ogrn_value) if ogrn_value else 0}")
                     if field_name == "ogrnip":
                         # ОГРНИП индивидуального предпринимателя — строго 15 цифр.
                         # Если кандидат не 15 цифр — это не ОГРНИП (напр. ОГРН ЮЛ 13 цифр), не пишем.
                         if ogrn_value and len(ogrn_value) == 15:
                             extracted_fields["ogrnip"] = ogrn_value
                             found_value = True
-                            logger.info(f" Extracted ogrnip (15 цифр): {ogrn_value}")
+                            logger.debug(f" Extracted ogrnip (15 цифр): {ogrn_value}")
                         else:
-                            logger.info(f" Кандидат в ОГРНИП не 15 цифр ('{ogrn_value}') — пропускаем (не ОГРНИП)")
+                            logger.debug(f" Кандидат в ОГРНИП не 15 цифр ('{ogrn_value}') — пропускаем (не ОГРНИП)")
                     else:
                         # ОГРН юрлица — 13 цифр (допускаем 12-15 ради совместимости с прежним поведением).
                         if ogrn_value and 12 <= len(ogrn_value) <= 15:
                             extracted_fields["ogrn"] = ogrn_value
                             found_value = True
-                            logger.info(f" Extracted ogrn: {ogrn_value}")
+                            logger.debug(f" Extracted ogrn: {ogrn_value}")
                         else:
                             logger.warning(f" ОГРН не прошёл проверку длины: '{ogrn_value}' (длина: {len(ogrn_value) if ogrn_value else 0})")
                 else:
@@ -202,7 +202,7 @@ class PartiesMixin:
 
             elif field_name == "inn" or field_name == "companyInn":
                 # Извлекаем ИНН (как в реструктуризации)
-                logger.info(f"Ищем {field_name} в блоке должника/ответчика...")
+                logger.debug(f"Ищем {field_name} в блоке должника/ответчика...")
                 # Сначала СТРОГО: ровно 10 или 12 цифр подряд, без цифры следом.
                 # Класс [0-9\s]{9,12} глотал пробел и первую цифру почтового
                 # индекса со следующей строки («ИНН 6162059094 344002, Ростовская
@@ -229,21 +229,21 @@ class PartiesMixin:
                 if inn_value:
                     extracted_fields["inn"] = inn_value
                     extracted_fields["companyInn"] = inn_value
-                    logger.info(f" Extracted {field_name} из блока должника/ответчика: {inn_value}")
+                    logger.debug(f" Extracted {field_name} из блока должника/ответчика: {inn_value}")
                     found_value = True
                 else:
                     logger.warning(f" ИНН не найден в блоке должника/ответчика")
 
             # Если нашли значение в блоке должника/ответчика, пропускаем дальнейший поиск
             if found_value:
-                logger.info(f" {field_name} найден в блоке должника/ответчика: {extracted_fields.get(field_name)}")
+                logger.debug(f" {field_name} найден в блоке должника/ответчика: {extracted_fields.get(field_name)}")
                 return
             else:
-                logger.info(f" {field_name} НЕ найден в блоке должника/ответчика - пробуем заголовок заявления")
+                logger.debug(f" {field_name} НЕ найден в блоке должника/ответчика - пробуем заголовок заявления")
                 self._apply_title_inn(extracted_fields, text, field_name)
                 return
         else:
-            logger.info(f" Блоки 'Должник:' и 'Ответчик:' не найдены для {field_name}")
+            logger.debug(f" Блоки 'Должник:' и 'Ответчик:' не найдены для {field_name}")
             self._apply_title_inn(extracted_fields, text, field_name)
             return
 
@@ -257,7 +257,7 @@ class PartiesMixin:
         if значение:
             extracted_fields["inn"] = значение
             extracted_fields["companyInn"] = значение
-            logger.info(f" ИНН должника взят из заголовка заявления: {значение}")
+            logger.debug(f" ИНН должника взят из заголовка заявления: {значение}")
 
     def _extract_party_address(self, extracted_fields, text, field_name):
         """Адрес должника из блока «Должник:»/«Ответчик:» (юр.адрес/адрес регистрации/место нахождения), с очисткой строк от маркеров и служебных токенов. Возвращает True, если адрес установлен (тогда основной цикл делает continue). Вынесено из pattern-цикла."""
@@ -282,7 +282,7 @@ class PartiesMixin:
             robust_addr = self._collect_block_address(debtor_block)
             if robust_addr:
                 extracted_fields[field_name] = robust_addr
-                logger.info(f" Extracted applicantAddress (robust): {robust_addr}")
+                logger.debug(f" Extracted applicantAddress (robust): {robust_addr}")
                 return True
             addr_match = re.search(
                 # Берем только текущую строку после маркера адреса,
@@ -310,7 +310,7 @@ class PartiesMixin:
 
                 if cleaned_lines:
                     extracted_fields[field_name] = ", ".join(cleaned_lines).strip()
-                    logger.info(f" Extracted applicantAddress из блока должника/ответчика: {extracted_fields[field_name]}")
+                    logger.debug(f" Extracted applicantAddress из блока должника/ответчика: {extracted_fields[field_name]}")
                     return True
         return False
 
@@ -385,7 +385,7 @@ class PartiesMixin:
                     multi_addr = self._extract_multiline_address_from_block(debtor_block)
                     if multi_addr:
                         extracted_fields["applicantAddress"] = multi_addr
-                        logger.info(f" Extracted applicantAddress (multiline fallback): {multi_addr}")
+                        logger.debug(f" Extracted applicantAddress (multiline fallback): {multi_addr}")
 
             # Извлекаем ОГРН (только если еще не извлечен в основном цикле)
             if "ogrn" not in extracted_fields or not extracted_fields.get("ogrn"):
@@ -399,7 +399,7 @@ class PartiesMixin:
                     # Проверяем длину ОГРН: 12-15 цифр (для ЮЛ может быть 12 или 13 цифр, для ИП - 15)
                     if ogrn_value and len(ogrn_value) >= 12 and len(ogrn_value) <= 15:
                         extracted_fields["ogrn"] = ogrn_value
-                        logger.info(f" Extracted ogrn из блока Должник (после цикла): {ogrn_value}")
+                        logger.debug(f" Extracted ogrn из блока Должник (после цикла): {ogrn_value}")
 
             # Извлекаем ИНН (только если еще не извлечен в основном цикле).
             # Среди кандидатов предпочитаем валидного по контрольной сумме.
@@ -412,7 +412,7 @@ class PartiesMixin:
                     inn_value = next((c for c in inn_clean if is_valid_inn(c)), inn_clean[0])
                     extracted_fields["inn"] = inn_value
                     extracted_fields["companyInn"] = inn_value
-                    logger.info(f"Extracted inn из блока Должник (после цикла): {inn_value}")
+                    logger.debug(f"Extracted inn из блока Должник (после цикла): {inn_value}")
 
             # Определяем КФХ: после "Должник" указывается "ГЛАВА КФХ ИП ФИО"
             # Пример: "ГЛАВА КФХ ИП Иванов Иван Иванович"
@@ -799,7 +799,7 @@ class PartiesMixin:
         detected_entity_type = self.detect_entity_type(extracted_fields)
         if detected_entity_type:
             extracted_fields['entityType'] = detected_entity_type
-            logger.info(f"Определён тип должника: {detected_entity_type}")
+            logger.debug(f"Определён тип должника: {detected_entity_type}")
             if detected_entity_type == "legal":
                 # Для юрлиц ОПФ срезается ТОЛЬКО в legalShortName — он на то и заведён.
                 # debtorName — это поле «Должник» на форме, юрист ждёт там имя как
@@ -857,7 +857,7 @@ class PartiesMixin:
                     extracted_fields['procedureType'] = 'observation'
                     extracted_fields.setdefault('procedureTypeRaw', 'наблюдение')
                 else:
-                    logger.info(
+                    logger.debug(
                         "Процедура уже определена по тексту "
                         f"({extracted_fields['procedureType']}) — наблюдение не навязываем")
 
@@ -937,7 +937,7 @@ class PartiesMixin:
 
                 if cleaned_addr and "Арбитражный суд" not in cleaned_addr:
                     extracted_fields["applicantAddress"] = cleaned_addr
-                    logger.info(f" Адрес должника (fallback из блока 'Должник: Адрес'): {cleaned_addr}")
+                    logger.debug(f" Адрес должника (fallback из блока 'Должник: Адрес'): {cleaned_addr}")
 
         # Фолбэк: «зарегистрирован(а) по адресу: 346404,…» в теле документа
         # (ФНС-банкротство — адрес должника не в блоке «Должник:», а в тексте).
@@ -951,7 +951,7 @@ class PartiesMixin:
                 addr = re.sub(r"\s+", " ", addr).strip(" ,;.")
                 if addr and re.search(r"[А-ЯЁа-яё]", addr):
                     extracted_fields["applicantAddress"] = addr
-                    logger.info(f" Адрес должника (fallback 'зарегистрирован по адресу'): {addr}")
+                    logger.debug(f" Адрес должника (fallback 'зарегистрирован по адресу'): {addr}")
 
         # Для КФХ: если адрес не найден, извлекаем его из текста документа
         if extracted_fields.get("isKfh") and not extracted_fields.get("applicantAddress"):
@@ -994,7 +994,7 @@ class PartiesMixin:
                     # Проверяем, что адрес содержит буквы
                     if addr and re.search(r'[А-ЯЁа-яё]', addr):
                         extracted_fields["applicantAddress"] = addr.strip()
-                        logger.info(f" Адрес КФХ извлечен: {addr.strip()}")
+                        logger.debug(f" Адрес КФХ извлечен: {addr.strip()}")
                         break
 
     def _reconcile_applicant_is_debtor(self, extracted_fields, text):
@@ -1054,7 +1054,7 @@ class PartiesMixin:
                 val = conv(debtor)
                 if val:
                     extracted_fields[key] = val
-        logger.info(f" Своп сторон исправлен: applicantName был кредитором, восстановлен должник: {debtor!r}")
+        logger.debug(f" Своп сторон исправлен: applicantName был кредитором, восстановлен должник: {debtor!r}")
 
     def _cleanup_party_artifacts(self, extracted_fields, text):
         """Косметическая пост-очистка артефактов извлечения сторон (гвардированно):
@@ -1088,7 +1088,7 @@ class PartiesMixin:
                     ).strip(" ,;:-")
                 if nv and nv != v:
                     extracted_fields[k] = nv
-                    logger.info(f" Срезан роль-суффикс в {k}: '{v}' -> '{nv}'")
+                    logger.debug(f" Срезан роль-суффикс в {k}: '{v}' -> '{nv}'")
 
         # 2. courtName: обрезаем всё начиная с прилипшей метки соседнего блока.
         cn = extracted_fields.get("courtName")
@@ -1108,7 +1108,7 @@ class PartiesMixin:
                 cut = mreg.group(1).strip(" ,")
             if cut and cut != cn:
                 extracted_fields["courtName"] = cut
-                logger.info(f" Обрезан хвост метки в courtName: '{cn}' -> '{cut}'")
+                logger.debug(f" Обрезан хвост метки в courtName: '{cn}' -> '{cut}'")
 
         # 3. managerName: должно быть ФИО (два слова с заглавных). Иначе — мусор, удаляем.
         mn = extracted_fields.get("managerName")
@@ -1116,7 +1116,7 @@ class PartiesMixin:
             looks_like_fio = bool(re.search(r'[А-ЯЁ][А-Яа-яёЁ.\-]+\s+[А-ЯЁ]', mn))
             if not looks_like_fio:
                 extracted_fields.pop("managerName", None)
-                logger.info(f"Удалён мусорный managerName (не ФИО): '{mn}'")
+                logger.debug(f"Удалён мусорный managerName (не ФИО): '{mn}'")
         # 3a. Нет ФИО управляющего, а его «ИНН» совпал с ИНН/ОГРН должника это
         #     утёкшие реквизиты должника (пункт «определить СРО … случайным выбором»),
         #     а не реальный управляющий. Чистим. Если ИНН иной — это может быть реальный
@@ -1164,13 +1164,13 @@ class PartiesMixin:
             ))
             if cut and cut != addr and looks_addr:
                 extracted_fields["applicantAddress"] = cut
-                logger.info(f" Обрезан хвост в адресе должника: '{addr}' -> '{cut}'")
+                logger.debug(f" Обрезан хвост в адресе должника: '{addr}' -> '{cut}'")
 
         if not (extracted_fields.get("creditorName") or "").strip():
             cn = self._extract_creditor_name_from_text(text)
             if cn:
                 extracted_fields["creditorName"] = cn
-                logger.info(f" creditorName из текста (фолбэк по метке): '{cn}'")
+                logger.debug(f" creditorName из текста (фолбэк по метке): '{cn}'")
 
         if (extracted_fields.get("entityType") or "").lower() == "ip":
             base = (extracted_fields.get("applicantName") or extracted_fields.get("debtorName") or "").strip()
@@ -1182,7 +1182,7 @@ class PartiesMixin:
                     v = extracted_fields.get(k)
                     if isinstance(v, str) and v.strip() and not re.match(r"^\s*ИП\b", v, re.IGNORECASE):
                         extracted_fields[k] = "ИП " + v.strip()
-                logger.info(f" Восстановлен префикс «ИП» в наименовании должника: 'ИП {base}'")
+                logger.debug(f" Восстановлен префикс «ИП» в наименовании должника: 'ИП {base}'")
 
         # 7. Достройка наименования ЮЛ: раскладка «Должник Общество с ограниченной
         #    ответственностью\n«Имя»» даёт обрезанное имя без кавычек. Берём полное
@@ -1206,7 +1206,7 @@ class PartiesMixin:
                         full = full.replace('"', "«", 1).replace('"', "»")
                     extracted_fields["applicantName"] = full
                     extracted_fields["debtorName"] = full
-                    logger.info(f" Достроено наименование ЮЛ должника: '{full}'")
+                    logger.debug(f" Достроено наименование ЮЛ должника: '{full}'")
 
     def _tune_legal_entity_naming(self, extracted_fields, text, debtor_clean, applicant_clean, applicant_name_raw, debtor_block, debtor_name_raw):
         """Короткое наименование ЮЛ (legalShortName) и донастройка для initiation_legal: переустановка applicantName с ОПФ из блока «Должник:», адрес из шапки. Возвращает обновлённый debtor_clean. Вынесено из extract_fields."""
@@ -1450,6 +1450,7 @@ class PartiesMixin:
                         try:
                             inflected = converter(base)
                         except Exception:
+                            logger.debug("Падеж имени не построен", exc_info=True)
                             inflected = None
                     vals.append(inflected or n)
                 return ", ".join(vals)
@@ -1587,7 +1588,7 @@ class PartiesMixin:
             брать_карточку = True
 
         if брать_карточку:
-            logger.info(
+            logger.debug(
                 f"Плоское имя должника разошлось с карточкой: {плоское!r} -> {карточка!r}")
             fields["debtorName"] = карточка
             # Краткое наименование ЮЛ бралось из ТОГО ЖЕ сырого имени, значит
@@ -1660,7 +1661,7 @@ class PartiesMixin:
         for поле in ("ogrn", "inn", "companyInn", "ogrnip"):
             значение = re.sub(r"\D", "", str(fields.get(поле) or ""))
             if значение and значение in чужие:
-                logger.info(f"Реквизит СРО у должника: {поле}={значение} — очищено")
+                logger.debug(f"Реквизит СРО у должника: {поле}={значение} — очищено")
                 fields.pop(поле, None)
 
     @staticmethod
@@ -1675,7 +1676,7 @@ class PartiesMixin:
         if (fields.get("entityType") or "").lower() in ("legal", "kfh"):
             return
         if fields.get("ogrn"):
-            logger.info(f"ОГРН {fields['ogrn']} у не-юрлица — очищено")
+            logger.debug(f"ОГРН {fields['ogrn']} у не-юрлица — очищено")
             fields.pop("ogrn", None)
         for карточка in debtors or []:
             if карточка.get("ogrn"):
@@ -1691,7 +1692,7 @@ class PartiesMixin:
         части = {re.sub(r"\D", "", ч) for ч in str(fields.get("inn") or "").split(",")}
         плоский = re.sub(r"\D", "", str(fields.get("inn") or ""))
         if len(свой) == 12 and свой not in части:
-            logger.info(f"ИНН должника-гражданина: {плоский!r} -> {свой} (из карточки)")
+            logger.debug(f"ИНН должника-гражданина: {плоский!r} -> {свой} (из карточки)")
             fields["inn"] = свой
             fields["companyInn"] = свой
 
@@ -1723,7 +1724,7 @@ class PartiesMixin:
             for поле in ("snils", "inn"):
                 значение = re.sub(r"\D", "", str(хранилище.get(поле) or ""))
                 if значение and значение in чужие:
-                    logger.info(
+                    logger.debug(
                         f"Реквизит управляющего в карточке должника: {поле}={значение} — очищено")
                     хранилище[поле] = ""
 
@@ -1763,7 +1764,7 @@ class PartiesMixin:
 
                 piece = canonical_dashes(re.sub(r"[ \t]+", " ", piece).strip())
                 if piece != current:
-                    logger.info(f"Адрес {name} взят одной строкой: {piece!r}")
+                    logger.debug(f"Адрес {name} взят одной строкой: {piece!r}")
                     fields[name] = piece
                 break
 
@@ -1795,7 +1796,7 @@ class PartiesMixin:
 
         m = self._CREDITOR_LINE_RE.search(text or "")
         if not m:
-            logger.info("Адрес кредитора совпал с адресом должника, но строки «Заявитель:» нет — очищено")
+            logger.debug("Адрес кредитора совпал с адресом должника, но строки «Заявитель:» нет — очищено")
             fields.pop("creditorAddress", None)
             return
 
@@ -1805,7 +1806,7 @@ class PartiesMixin:
         # Табуляция внутри номера помещения — след вёрстки, а не разделитель.
         значение = re.sub(r"-[ \t]+", "-", значение)
         значение = re.sub(r"[ \t]+", " ", значение).strip().rstrip(",;")
-        logger.info(f"Адрес кредитора взят из строки «Заявитель:»: {значение!r}")
+        logger.debug(f"Адрес кредитора взят из строки «Заявитель:»: {значение!r}")
         fields["creditorAddress"] = значение
 
     def _dedup_cross_block_ids(self, fields: Dict[str, Any], debtor_details: Dict[str, Any],
@@ -1830,7 +1831,7 @@ class PartiesMixin:
         for fld in ("inn", "companyInn", "ogrnip", "ogrn", "snils"):
             val = fields.get(fld)
             if val and str(val) not in debtor_own and str(val) in others:
-                logger.info(f"Кросс-блочный дедуп: поле должника {fld}={val} принадлежит другому блоку — очищено")
+                logger.debug(f"Кросс-блочный дедуп: поле должника {fld}={val} принадлежит другому блоку — очищено")
                 fields.pop(fld, None)
 
     def _fix_debtor_name(self, text: str, fields: Dict[str, Any]) -> None:
@@ -1876,7 +1877,7 @@ class PartiesMixin:
             else:
                 return
 
-        logger.info(f"ФИО должника скорректировано: {current!r} -> {candidate!r}")
+        logger.debug(f"ФИО должника скорректировано: {current!r} -> {candidate!r}")
         fields["applicantName"] = candidate
         fields["debtorName"] = candidate
 
@@ -1946,7 +1947,7 @@ class PartiesMixin:
         а назван ли адрес. Одна точка на общий путь и на ФНС-путь.
         """
         if text and address_named_in_text(reg_addr, text):
-            logger.info("Адрес кредитора назван в документе — пометка не нужна: %s",
+            logger.debug("Адрес кредитора назван в документе — пометка не нужна: %s",
                         reg_addr)
             return
         self._advise(fields, "creditorAddress", self._ADDR_FROM_REGISTRY)
@@ -2046,7 +2047,7 @@ class PartiesMixin:
             if inn_m:
                 inn_clean = re.sub(r"\D", "", inn_m.group(1))
                 if inn_clean in чужие:
-                    logger.info(
+                    logger.debug(
                         f"ИНН {inn_clean} из блока кредитора — это ИНН должника, "
                         f"блок перехлестнул границу; берём реквизит ниже")
                 elif len(inn_clean) in (10, 12):  # ЮЛ=10, ИП/физлицо=12
@@ -2101,7 +2102,7 @@ class PartiesMixin:
             provenance[field_name] = (
                 field_contract.SOURCE_DOCUMENT if from_doc else field_contract.SOURCE_REGISTRY
             )
-        logger.info(
+        logger.debug(
             f"Реквизиты кредитора '{creditor_name[:40]}': "
             f"ИНН {'док' if doc_inn else 'реестр'}, "
             f"ОГРН {'док' if doc_ogrn else 'реестр'}, "

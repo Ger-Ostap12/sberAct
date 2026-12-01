@@ -269,7 +269,7 @@ class PriorCollectionMixin:
             # слева — дата договора УСТУПКИ («№ О/66-91/2018 от 31.10.2018 г.»),
             # и она встала бы в поле «Дата решения». Пустое поле честнее чужой
             # даты; этот блок дат юрист заполняет сам (решение Андрея 08.09).
-            logger.info("Прежний акт без номера: суд=%s сумма=%s",
+            logger.debug("Прежний акт без номера: суд=%s сумма=%s",
                         суд, result.get("priorAmount"))
             return result
         return {}
@@ -298,7 +298,7 @@ class PriorCollectionMixin:
                 суд = self._extract_prior_court_name(flat[max(0, m.start() - 260): m.start()])
                 if суд and not self._COURT_CODE_RE.match(суд):
                     result["priorCourtName"] = суд
-                    logger.info("Суд прежнего акта взят у другого упоминания: %s", суд)
+                    logger.debug("Суд прежнего акта взят у другого упоминания: %s", суд)
                     return
 
     def _build_prior_result(self, flat: str, m: "re.Match") -> Dict[str, Any]:
@@ -338,7 +338,7 @@ class PriorCollectionMixin:
         # «Кредитором произведено начисление … на сумму 237 743,56 … в размере
         # 19 888,16»), поэтому сумму не ищем дальше, а отказываемся от неё.
         if am and self._БАЗА_НАЧИСЛЕНИЯ_RE.search(win_after[: am.start()]):
-            logger.info("Сумма прежнего акта не взята: %s — база начисления пеней",
+            logger.debug("Сумма прежнего акта не взята: %s — база начисления пеней",
                         am.group(1).strip())
             am = None
         if am:
