@@ -1,0 +1,49 @@
+{
+  "root": true,
+  "extends": ["react-app", "react-app/jest", "prettier"],
+  "rules": {
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "no-empty": ["error", { "allowEmptyCatch": false }],
+    "eqeqeq": ["error", "smart"],
+    "react-hooks/exhaustive-deps": "error",
+    "@typescript-eslint/no-explicit-any": "error",
+    "max-lines": ["warn", { "max": 300, "skipBlankLines": true, "skipComments": true }]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.ts", "**/*.tsx"],
+      "parserOptions": {
+        "project": "./tsconfig.json"
+      },
+      "rules": {
+        "@typescript-eslint/no-floating-promises": "error",
+        "@typescript-eslint/no-misused-promises": [
+          "error",
+          { "checksVoidReturn": { "attributes": false } }
+        ]
+      }
+    },
+    {
+      "files": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "src/setupTests.ts"],
+      "rules": {
+        "max-lines": "off",
+        "no-console": "off",
+        "@typescript-eslint/no-explicit-any": "off",
+        "@typescript-eslint/no-floating-promises": "off",
+        "@typescript-eslint/no-misused-promises": "off",
+        "import/first": "off",
+        "testing-library/no-node-access": "off",
+        "testing-library/no-container": "off"
+      }
+    },
+    {
+      "files": ["scripts/**/*.mjs", "*.js"],
+      "env": { "node": true },
+      "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
+      "rules": {
+        "no-console": "off",
+        "max-lines": "off"
+      }
+    }
+  ]
+}
