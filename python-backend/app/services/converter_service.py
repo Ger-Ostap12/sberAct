@@ -101,17 +101,17 @@ async def proxy(url: str, request: Request):
             ),
             stream=True,
         )
-    except httpx.ConnectError:
+    except httpx.ConnectError as exc:
         raise errors.ConverterUnavailableError(
             "Конвертер не запущен. Запустите конвертацию заново или пропустите её."
-        )
-    except httpx.TimeoutException:
-        raise errors.ConverterTimeoutError("Конвертер не отвечает (таймаут)")
+        ) from exc
+    except httpx.TimeoutException as exc:
+        raise errors.ConverterTimeoutError("Конвертер не отвечает (таймаут)") from exc
     except httpx.HTTPError as exc:
         # Обрыв протокола и сброс соединения: ответ нужен внятный, а не 500 с
         # трейсбеком. Текст сбоя идёт в журнал, наружу — общий.
         logger.warning("Сбой связи с конвертером: %s", exc)
-        raise errors.ConverterUnavailableError("Сбой связи с конвертером.")
+        raise errors.ConverterUnavailableError("Сбой связи с конвертером.") from exc
 
     async def _stream_and_close():
         try:

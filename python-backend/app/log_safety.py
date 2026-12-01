@@ -41,6 +41,7 @@ class RedactFilter(logging.Filter):
             record.msg = redact(record.getMessage())
             record.args = ()
         except Exception:
+            # Непечатаемое сообщение лучше спрятать целиком, чем пропустить ПДн.
             record.msg = HIDDEN_PAYLOAD
             record.args = ()
         return True

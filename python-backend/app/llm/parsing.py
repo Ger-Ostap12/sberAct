@@ -24,7 +24,7 @@ def extract_json(text: str) -> dict | None:
     blob = m.group(0)
     try:
         return json.loads(blob)
-    except Exception:
+    except (ValueError, TypeError):
         pass
     return repair_json(blob)
 
@@ -41,7 +41,7 @@ def extract_json_array(text: str) -> list | None:
         return None
     try:
         return json.loads(m.group(0))
-    except Exception:
+    except (ValueError, TypeError):
         return None
 
 
@@ -67,7 +67,7 @@ def repair_json(blob: str) -> dict | None:
         fixed_lines.append(line)
     try:
         return json.loads("\n".join(fixed_lines))
-    except Exception:
+    except (ValueError, TypeError):
         return None
 
 

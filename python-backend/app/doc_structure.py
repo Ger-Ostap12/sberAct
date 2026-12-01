@@ -68,6 +68,7 @@ def _paragraph_style(paragraph: Any) -> Optional[str]:
         style = paragraph.style
         return style.name if style is not None else None
     except Exception:
+        logger.debug("Стиль абзаца недоступен", exc_info=True)
         return None
 
 
@@ -88,7 +89,7 @@ def _cells_with_span(row: Any) -> List[Tuple[Any, int, int]]:
     for col, cell in enumerate(row.cells):
         try:
             tc = cell._tc
-        except Exception:
+        except AttributeError:
             tc = None
 
         if tc is not None and any(tc is prev for prev in seen):
@@ -99,7 +100,7 @@ def _cells_with_span(row: Any) -> List[Tuple[Any, int, int]]:
                     if prev_cell._tc is tc:
                         out[i] = (prev_cell, prev_col, prev_span + 1)
                         break
-                except Exception:
+                except AttributeError:
                     continue
             continue
 

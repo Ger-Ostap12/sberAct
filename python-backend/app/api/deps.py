@@ -61,6 +61,6 @@ def document_ids_from(raw) -> list:
             continue
         try:
             ids.append(str(uuid.UUID(часть)))
-        except ValueError:
-            raise errors.InputError("Неверный идентификатор документа")
+        except ValueError as exc:
+            raise errors.InputError("Неверный идентификатор документа") from exc
     return ids

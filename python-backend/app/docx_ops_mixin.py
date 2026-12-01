@@ -385,7 +385,7 @@ class DocxOpsMixin:
                          section.even_page_header, section.even_page_footer):
                 try:
                     roots.append(part._element)
-                except Exception:  # у секции может не быть отдельного колонтитула
+                except AttributeError:  # у секции может не быть отдельного колонтитула
                     continue
         for root in roots:
             for element in root.iter(qn("w:p")):
@@ -1027,7 +1027,7 @@ class DocxOpsMixin:
                          section.even_page_footer):
                 try:
                     roots.append(part._element)
-                except Exception:  # у секции может не быть отдельного колонтитула
+                except AttributeError:  # у секции может не быть отдельного колонтитула
                     continue
         return roots
 
@@ -1160,6 +1160,6 @@ class DocxOpsMixin:
                 return f"{num:,.0f}".replace(",", " ")
             # Иначе показываем две копейки
             return f"{num:,.2f}".replace(",", " ").replace(".", ",")
-        except Exception:
+        except (ValueError, TypeError):
             return str(value)
 

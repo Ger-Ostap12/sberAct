@@ -142,7 +142,7 @@ def _pdeathsig():
 
         ctypes.CDLL("libc.so.6").prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
     except Exception:
-        pass
+        logger.debug("LLM: PR_SET_PDEATHSIG недоступен", exc_info=True)
 
 
 def _binary():
@@ -221,6 +221,7 @@ def healthy(timeout: float = 2.0) -> bool:
         with urllib.request.urlopen(base_url() + "/health", timeout=timeout) as r:
             return r.status == 200
     except Exception:
+        logger.debug("LLM: проверка здоровья не прошла", exc_info=True)
         return False
 
 
@@ -235,7 +236,7 @@ def _threads() -> int:
     busy-wait — жгут ядро, а не спят в ожидании."""
     try:
         logical = os.cpu_count() or 4
-    except Exception:
+    except OSError:
         return 4
     physical = logical // 2 if (logical >= 4 and logical % 2 == 0) else logical
     return max(1, min(16, (physical - 1) or 1))
@@ -307,7 +308,7 @@ def start(wait_seconds: float = 120.0) -> dict:
                 proc.kill()
                 proc.wait(timeout=10)
             except Exception:
-                pass
+                logger.debug("LLM: не удалось погасить неудачный старт", exc_info=True)
         return {"ok": False, "reason": "сервер не поднялся"}
 
 
@@ -321,10 +322,11 @@ def stop() -> None:
         proc.terminate()
         proc.wait(timeout=10)
     except Exception:
+        logger.debug("LLM: мягкая остановка не удалась, гашу жёстко", exc_info=True)
         try:
             proc.kill()
-        except Exception:
-            pass
+        except OSError:
+            logger.warning("LLM: процесс не удалось погасить", exc_info=True)
     logger.info("LLM: сервер остановлен")
 
 

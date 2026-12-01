@@ -77,13 +77,13 @@ def event(component, message, *, level="error", code="", incident_id=""):
                 record = logging.LogRecord("diagnostics", logging.INFO, "", 0, line, (), None)
                 FILE_HANDLER.emit(record)
             except Exception:
-                pass
+                pass  # журнал о журнале: логгер здесь дал бы рекурсию
     try:
         if sys.stdout:
             sys.stdout.write(PREFIX + line + "\n")
             sys.stdout.flush()
     except Exception:
-        pass
+        pass  # поток закрыт или занят: событие уже в памяти и в файле
     return item
 
 
@@ -98,7 +98,7 @@ class DiagnosticHandler(logging.Handler):
             message = self.format(record)
             event("backend", message, level=record.levelname.lower())
         except Exception:
-            pass
+            pass  # внутри обработчика: своя запись вызвала бы его снова
 
 
 def template_context(data):

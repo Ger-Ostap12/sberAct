@@ -76,7 +76,7 @@ async def analyze_document(анализатор: deps.Анализатор,
     except ValueError as e:
         # Отказ по входу, а не сбой сервера; код выводится из исключения.
         logger.warning("Документ не разобран: %s", e)
-        raise errors.from_input(e, "Не удалось обработать документ.")
+        raise errors.from_input(e, "Не удалось обработать документ.") from e
 
 
 @router.post("/analyze-text", summary="Разобрать заявление из готового текста")
@@ -97,7 +97,7 @@ async def analyze_text(request: AnalyzeTextRequest, анализатор: deps.�
         return _with_llm_checks(analysis_result, request.llm)
     except ValueError as e:
         logger.warning("Документ не разобран: %s", e)
-        raise errors.from_input(e, "Не удалось обработать документ.")
+        raise errors.from_input(e, "Не удалось обработать документ.") from e
 
 
 @router.post("/docx-text", summary="Текст DOCX тем же экстрактором, что и анализ")
@@ -124,7 +124,7 @@ async def docx_text(анализатор: deps.Анализатор, document: U
             os.unlink(tmp_path)
     except ValueError as e:
         logger.warning("Документ не разобран: %s", e)
-        raise errors.from_input(e, "Не удалось обработать документ.")
+        raise errors.from_input(e, "Не удалось обработать документ.") from e
 
 
 @router.post("/docx-apply-edits", summary="Вернуть DOCX с правками юриста")
