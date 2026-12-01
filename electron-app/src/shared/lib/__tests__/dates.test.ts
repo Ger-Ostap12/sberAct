@@ -81,8 +81,8 @@ describe('isValidDateStr', () => {
   });
 
   it('отвергает несуществующие даты и неполный ввод', () => {
-    expect(isValidDateStr('31.02.2025')).toBe(false);  // Date молча перенёс бы на 3 марта
-    expect(isValidDateStr('29.02.2025')).toBe(false);  // 2025 не високосный
+    expect(isValidDateStr('31.02.2025')).toBe(false); // Date молча перенёс бы на 3 марта
+    expect(isValidDateStr('29.02.2025')).toBe(false); // 2025 не високосный
     expect(isValidDateStr('00.01.2025')).toBe(false);
     expect(isValidDateStr('25.13.2025')).toBe(false);
     expect(isValidDateStr('25.04')).toBe(false);

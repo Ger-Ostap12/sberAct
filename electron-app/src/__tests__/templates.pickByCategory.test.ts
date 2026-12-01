@@ -6,7 +6,7 @@ const make = (sourceDocumentType: string, documentType?: string): ExtractedData 
     documentType: documentType ?? sourceDocumentType,
     fields: { sourceDocumentType },
     collaterals: [],
-  } as unknown as ExtractedData);
+  }) as unknown as ExtractedData;
 
 describe('pickTemplate — выбор категории «Ипотека» побеждает', () => {
   it('category=mortgage → шаблон mortgage даже если анализатор дал банкротный тип', () => {

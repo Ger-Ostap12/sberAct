@@ -2,14 +2,14 @@ import { webApi, resetLiveBase, fileNameFromResponse } from '../webApi';
 
 // Мокаем сеть и браузерные API скачивания.
 const okJson = (body: unknown) =>
-  ({ ok: true, status: 200, json: async () => body, text: async () => '' } as unknown as Response);
+  ({ ok: true, status: 200, json: async () => body, text: async () => '' }) as unknown as Response;
 const okBlob = (headers: Record<string, string> = {}) =>
   ({
     ok: true,
     status: 200,
     blob: async () => new Blob(['data']),
     headers: { get: (k: string) => headers[k] || null },
-  } as unknown as Response);
+  }) as unknown as Response;
 
 beforeEach(() => {
   (global as any).URL.createObjectURL = jest.fn(() => 'blob:mock');
@@ -77,7 +77,9 @@ describe('webApi.analyzeText', () => {
 
 describe('webApi.getBanks', () => {
   it('GET /banks возвращает список банков', async () => {
-    const banks = [{ display: 'Сбербанк', inn: '1', ogrn: '2', address: 'a', aliases: ['сбербанк'] }];
+    const banks = [
+      { display: 'Сбербанк', inn: '1', ogrn: '2', address: 'a', aliases: ['сбербанк'] },
+    ];
     const fetchMock = jest.fn(async () => okJson(banks));
     (global as any).fetch = fetchMock;
 
@@ -113,11 +115,14 @@ describe('webApi.downloadAllDocuments', () => {
   });
 
   it('ошибка backend → success:false', async () => {
-    (global as any).fetch = jest.fn(async () => ({
-      ok: false,
-      status: 500,
-      text: async () => 'boom',
-    }) as unknown as Response);
+    (global as any).fetch = jest.fn(
+      async () =>
+        ({
+          ok: false,
+          status: 500,
+          text: async () => 'boom',
+        }) as unknown as Response,
+    );
     const res = await webApi.downloadAllDocuments({ document_ids: 'a', download_path: '' });
     expect(res.success).toBe(false);
   });
@@ -139,7 +144,12 @@ describe('fetchBackend — выбор хоста', () => {
     // Регрессия: 502 от 127.0.0.1 гнал запрос на localhost и wsl.localhost,
     // и наружу летела ошибка от последнего — настоящая причина терялась.
     const fetchMock = jest.fn(
-      async () => ({ ok: false, status: 502, text: async () => 'Конвертер не запущен' }) as unknown as Response,
+      async () =>
+        ({
+          ok: false,
+          status: 502,
+          text: async () => 'Конвертер не запущен',
+        }) as unknown as Response,
     );
     (global as any).fetch = fetchMock;
 
@@ -329,12 +339,12 @@ describe('job_key — повтор без второй конвертации', 
 
 // Имя архива считает бэкенд и кладёт в Content-Disposition двумя полями.
 describe('fileNameFromResponse', () => {
-  const ответ = (cd: string | null) =>
-    ({ headers: { get: () => cd } } as unknown as Response);
+  const ответ = (cd: string | null) => ({ headers: { get: () => cd } }) as unknown as Response;
 
   it('кириллицу берёт из filename*, а не из ASCII-замены', () => {
-    const cd = 'attachment; filename="13-10-2026.zip"; '
-      + "filename*=UTF-8''%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%2013-10-2026.zip";
+    const cd =
+      'attachment; filename="13-10-2026.zip"; ' +
+      "filename*=UTF-8''%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%2013-10-2026.zip";
     expect(fileNameFromResponse(ответ(cd), 'x.zip')).toBe('Иванов 13-10-2026.zip');
   });
 
@@ -344,32 +354,42 @@ describe('fileNameFromResponse', () => {
   });
 
   it('без заголовка отдаёт запасное имя', () => {
-    expect(fileNameFromResponse(ответ(null), 'generated_documents.zip'))
-      .toBe('generated_documents.zip');
+    expect(fileNameFromResponse(ответ(null), 'generated_documents.zip')).toBe(
+      'generated_documents.zip',
+    );
   });
 });
-
 
 it('сбор диагностики не зависает вместе с недоступным backend', async () => {
   jest.useFakeTimers();
   const { getBackendDiagnostics } = await import('../webApi');
-  global.fetch = jest.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
-    const abort = () => reject(new DOMException('Aborted', 'AbortError'));
-    if (init?.signal?.aborted) abort();
-    else init?.signal?.addEventListener('abort', abort, { once: true });
-  })) as jest.MockedFunction<typeof fetch>;
+  global.fetch = jest.fn(
+    (_url: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+        if (init?.signal?.aborted) abort();
+        else init?.signal?.addEventListener('abort', abort, { once: true });
+      }),
+  ) as jest.MockedFunction<typeof fetch>;
   try {
-    const request = getBackendDiagnostics().catch(error => error as Error);
+    const request = getBackendDiagnostics().catch((error) => error as Error);
     jest.advanceTimersByTime(2100);
     const error = await request;
     expect(error).toBeInstanceOf(Error);
     expect(global.fetch).toHaveBeenCalled();
-  } finally { jest.useRealTimers(); }
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 describe('токен доступа', () => {
   const okJson = (body: unknown) =>
-    ({ ok: true, status: 200, json: async () => body, text: async () => '' } as unknown as Response);
+    ({
+      ok: true,
+      status: 200,
+      json: async () => body,
+      text: async () => '',
+    }) as unknown as Response;
 
   afterEach(() => {
     delete (window as any).electronAPI;
@@ -393,6 +413,8 @@ describe('токен доступа', () => {
     await webApi.converterStatus();
 
     const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit | undefined];
-    expect((opts?.headers as Record<string, string> | undefined)?.['X-SberAct-Token']).toBeUndefined();
+    expect(
+      (opts?.headers as Record<string, string> | undefined)?.['X-SberAct-Token'],
+    ).toBeUndefined();
   });
 });

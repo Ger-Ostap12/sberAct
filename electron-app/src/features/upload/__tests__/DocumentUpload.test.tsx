@@ -21,9 +21,7 @@ jest.mock('../../../services/electronApi', () => ({
 
 describe('DocumentUpload — кнопка «Выбрать файл»', () => {
   it('в браузерном режиме клик открывает file input дропзоны', () => {
-    const clickSpy = jest
-      .spyOn(HTMLInputElement.prototype, 'click')
-      .mockImplementation(() => {});
+    const clickSpy = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     render(<DocumentUpload onDocumentUploaded={() => {}} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
@@ -53,7 +51,7 @@ describe('DocumentUpload — маршрутизация PDF на convert-шаг'
   it('.pdf уходит в onPdfSelected БЕЗ прогрева конвертера, анализ не вызывается', async () => {
     const onPdfSelected = jest.fn();
     const { container } = render(
-      <DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={onPdfSelected} />
+      <DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={onPdfSelected} />,
     );
 
     const pdf = new File([new Uint8Array([1])], 'скан.pdf', { type: 'application/pdf' });
@@ -72,7 +70,7 @@ describe('DocumentUpload — маршрутизация PDF на convert-шаг'
     const onPdfSelected = jest.fn();
     const onDocumentUploaded = jest.fn();
     const { container } = render(
-      <DocumentUpload onDocumentUploaded={onDocumentUploaded} onPdfSelected={onPdfSelected} />
+      <DocumentUpload onDocumentUploaded={onDocumentUploaded} onPdfSelected={onPdfSelected} />,
     );
 
     const docx = new File([new Uint8Array([80, 75])], 'заявление.docx', {

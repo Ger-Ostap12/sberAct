@@ -11,7 +11,7 @@ import {
   Box,
   Alert,
   Stack,
-  Divider
+  Divider,
 } from '@mui/material';
 import {
   updateCheck,
@@ -21,7 +21,7 @@ import {
   onUpdateProgress,
   onConverterProgress,
   onUpdateError,
-  UpdateCheckResult
+  UpdateCheckResult,
 } from '../../services/electronApi';
 
 interface UpdateDialogProps {
@@ -124,7 +124,7 @@ const UpdateDialog: React.FC<UpdateDialogProps> = ({ open, onClose, currentVersi
         appDownloaded = true;
       }
       const applyRes = await updateApply({
-        appDownloaded
+        appDownloaded,
       });
       if (!applyRes.ok) {
         setError(applyRes.error || 'Не удалось применить обновление');
@@ -140,14 +140,9 @@ const UpdateDialog: React.FC<UpdateDialogProps> = ({ open, onClose, currentVersi
 
   const working = phase === 'working';
   const canInstall =
-    phase === 'checked' &&
-    !!result &&
-    (result.app.available || result.converter.available);
+    phase === 'checked' && !!result && (result.app.available || result.converter.available);
   const nothingToDo =
-    phase === 'checked' &&
-    !!result &&
-    !result.app.available &&
-    !result.converter.available;
+    phase === 'checked' && !!result && !result.app.available && !result.converter.available;
 
   return (
     <Dialog open={open} onClose={working ? undefined : onClose} maxWidth="sm" fullWidth>
@@ -185,7 +180,9 @@ const UpdateDialog: React.FC<UpdateDialogProps> = ({ open, onClose, currentVersi
                 </Typography>
               ) : (
                 <Typography variant="body2" color="text.secondary">
-                  {result.app.error ? `Не проверено: ${result.app.error}` : 'Версия приложения совпадает с комплектом.'}
+                  {result.app.error
+                    ? `Не проверено: ${result.app.error}`
+                    : 'Версия приложения совпадает с комплектом.'}
                 </Typography>
               )}
             </Box>
@@ -198,35 +195,38 @@ const UpdateDialog: React.FC<UpdateDialogProps> = ({ open, onClose, currentVersi
               {result.converter.available ? (
                 <Box>
                   <Typography variant="body2" color="success.main">
-                    Добавить: {result.converter.filesMissing || 0}, заменить: {result.converter.filesChanged || 0},{' '}
-                    удалить лишних: {result.converter.filesDeleted || 0}.
+                    Добавить: {result.converter.filesMissing || 0}, заменить:{' '}
+                    {result.converter.filesChanged || 0}, удалить лишних:{' '}
+                    {result.converter.filesDeleted || 0}.
                   </Typography>
                   <Typography variant="body2">
-                    Объём добавленных и изменённых файлов: {formatBytes(result.converter.bytes || 0)}.
+                    Объём добавленных и изменённых файлов:{' '}
+                    {formatBytes(result.converter.bytes || 0)}.
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    При установке модуль заменяется целиком: {result.converter.replacementFiles || 0} файлов
-                    {' '}({formatBytes(result.converter.replacementBytes || 0)}).
+                    При установке модуль заменяется целиком:{' '}
+                    {result.converter.replacementFiles || 0} файлов (
+                    {formatBytes(result.converter.replacementBytes || 0)}).
                   </Typography>
                 </Box>
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   {result.converter.status === 'matches_package'
-                    ? "Установленные файлы OCR совпадают с комплектом."
+                    ? 'Установленные файлы OCR совпадают с комплектом.'
                     : result.converter.status === 'not_in_package'
                       ? result.converter.installed === false
-                        ? "В комплекте нет OCR. Модуль конвертации не будет установлен."
-                        : "В комплекте нет обновления OCR. Установленный модуль будет сохранён."
-                      : "Версия установленного OCR не проверена."}
+                        ? 'В комплекте нет OCR. Модуль конвертации не будет установлен.'
+                        : 'В комплекте нет обновления OCR. Установленный модуль будет сохранён.'
+                      : 'Версия установленного OCR не проверена.'}
                 </Typography>
               )}
             </Box>
 
-            {result.converter.warning && <Alert severity="warning">{result.converter.warning}</Alert>}
-
-            {nothingToDo && (
-              <Alert severity="info">Обновлений в выбранном комплекте нет.</Alert>
+            {result.converter.warning && (
+              <Alert severity="warning">{result.converter.warning}</Alert>
             )}
+
+            {nothingToDo && <Alert severity="info">Обновлений в выбранном комплекте нет.</Alert>}
 
             {working && (
               <Box>
@@ -245,12 +245,18 @@ const UpdateDialog: React.FC<UpdateDialogProps> = ({ open, onClose, currentVersi
                     </Typography>
                     <LinearProgress
                       variant="determinate"
-                      value={convProgress.total ? (convProgress.done / convProgress.total) * 100 : 0}
+                      value={
+                        convProgress.total ? (convProgress.done / convProgress.total) * 100 : 0
+                      }
                     />
                   </Box>
                 )}
                 {!result.app.available && !convProgress && <LinearProgress />}
-                <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mt: 1, display: 'block' }}
+                >
                   После установки приложение перезапустится автоматически. Не закрывайте его.
                 </Typography>
               </Box>

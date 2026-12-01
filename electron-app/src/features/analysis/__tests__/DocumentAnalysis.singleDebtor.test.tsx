@@ -30,7 +30,10 @@ const двое = [
   { id: 'd2', name: 'Второй Должник', address: 'адрес2', inn: '222' },
 ] as ExtractedData['debtors'];
 
-const renderForm = (mutate?: (d: ExtractedData) => void, mode: 'bankruptcy' | 'mortgage' = 'bankruptcy') => {
+const renderForm = (
+  mutate?: (d: ExtractedData) => void,
+  mode: 'bankruptcy' | 'mortgage' = 'bankruptcy',
+) => {
   const data = makeData();
   if (mutate) mutate(data);
   return render(
@@ -47,18 +50,23 @@ const renderForm = (mutate?: (d: ExtractedData) => void, mode: 'bankruptcy' | 'm
 describe('банкротство: должник один', () => {
   it('кнопки добавления лица нет вообще', () => {
     renderForm();
-    expect(screen.queryByRole('button', { name: /Добавить (должника|ответчика)/ }))
-      .not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Добавить (должника|ответчика)/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('второй должник из разбора не показывается', () => {
-    renderForm(d => { d.debtors = двое; });
+    renderForm((d) => {
+      d.debtors = двое;
+    });
     expect(screen.getByDisplayValue('Первый Должник')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Второй Должник')).not.toBeInTheDocument();
   });
 
   it('про отброшенных должников юрист узнаёт из предупреждения', () => {
-    renderForm(d => { d.debtors = двое; });
+    renderForm((d) => {
+      d.debtors = двое;
+    });
     const предупреждение = screen.getByText(/нашёл 2 должников/);
     expect(предупреждение).toBeInTheDocument();
     expect(предупреждение).toHaveTextContent('Оставлен первый: Первый Должник');
@@ -66,7 +74,9 @@ describe('банкротство: должник один', () => {
   });
 
   it('при одном должнике предупреждения нет', () => {
-    renderForm(d => { d.debtors = [двое![0]]; });
+    renderForm((d) => {
+      d.debtors = [двое![0]];
+    });
     expect(screen.queryByText(/должником?в/)).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Первый Должник')).toBeInTheDocument();
   });
@@ -79,7 +89,9 @@ describe('ипотека: ответчиков может быть нескол�
   });
 
   it('оба ответчика показаны и предупреждения нет', () => {
-    renderForm(d => { d.debtors = двое; }, 'mortgage');
+    renderForm((d) => {
+      d.debtors = двое;
+    }, 'mortgage');
     expect(screen.getByDisplayValue('Первый Должник')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Второй Должник')).toBeInTheDocument();
     expect(screen.queryByText(/в банкротстве должник один/)).not.toBeInTheDocument();

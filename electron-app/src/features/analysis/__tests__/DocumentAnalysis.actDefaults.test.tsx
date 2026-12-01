@@ -25,7 +25,10 @@ const makeData = (): ExtractedData => ({
   metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
 });
 
-const renderForm = (mutate?: (d: ExtractedData) => void, onDone: (d: ExtractedData) => void = () => {}) => {
+const renderForm = (
+  mutate?: (d: ExtractedData) => void,
+  onDone: (d: ExtractedData) => void = () => {},
+) => {
   const data = makeData();
   if (mutate) mutate(data);
   return render(
@@ -48,22 +51,17 @@ const ПРИНЯТИЕ = [
 ];
 // Акты упрощёнки сюда не входят: они зависят от вида заявления и проверены
 // в DocumentAnalysis.intermediateActs.test.tsx.
-const ПРОМЕЖУТОЧНЫЕ = [
-  'Отложение',
-  'Общий возврат',
-  'Возврат нет ГП',
-  'Продление Б/Д',
-];
+const ПРОМЕЖУТОЧНЫЕ = ['Отложение', 'Общий возврат', 'Возврат нет ГП', 'Продление Б/Д'];
 
 describe('умолчания окон «Принятие» и «Промежуточные»', () => {
   it('все акты принятия, кроме залогового, отмечены сразу', () => {
     renderForm();
-    ПРИНЯТИЕ.forEach(name => expect(checkbox(name)).toBeChecked());
+    ПРИНЯТИЕ.forEach((name) => expect(checkbox(name)).toBeChecked());
   });
 
   it('все промежуточные акты отмечены сразу', () => {
     renderForm();
-    ПРОМЕЖУТОЧНЫЕ.forEach(name => expect(checkbox(name)).toBeChecked());
+    ПРОМЕЖУТОЧНЫЕ.forEach((name) => expect(checkbox(name)).toBeChecked());
   });
 
   it('«Резолютивная часть» отмечена сразу при выборе РТК', () => {
@@ -73,16 +71,19 @@ describe('умолчания окон «Принятие» и «Промежут
   });
 
   it('рекомендации бэкенда не снимают галки принятия и промежуточных', () => {
-    renderForm(d => {
-      (d as any).recommendedActs = { entityType: 'legal', recommendedActIds: ['final_competition'] };
+    renderForm((d) => {
+      (d as any).recommendedActs = {
+        entityType: 'legal',
+        recommendedActIds: ['final_competition'],
+      };
     });
-    ПРИНЯТИЕ.forEach(name => expect(checkbox(name)).toBeChecked());
-    ПРОМЕЖУТОЧНЫЕ.forEach(name => expect(checkbox(name)).toBeChecked());
+    ПРИНЯТИЕ.forEach((name) => expect(checkbox(name)).toBeChecked());
+    ПРОМЕЖУТОЧНЫЕ.forEach((name) => expect(checkbox(name)).toBeChecked());
     expect(screen.getByRole('checkbox', { name: /Решение конкурсное/ })).toBeChecked();
   });
 
   it('чип «Рекомендуется» остался только в окне финальных актов', () => {
-    renderForm(d => {
+    renderForm((d) => {
       (d as any).recommendedActs = {
         entityType: 'legal',
         recommendedActIds: ['final_competition', 'acceptance_definition', 'intermediate_return'],
@@ -91,15 +92,21 @@ describe('умолчания окон «Принятие» и «Промежут
     const чипы = screen.getAllByText('Рекомендуется');
     expect(чипы).toHaveLength(1);
     // Чип стоит у финального акта, а не у «Определения о принятии».
-    const финальное = screen.getByText('3. Финальные СА').closest('.MuiAccordion-root') as HTMLElement;
+    const финальное = screen
+      .getByText('3. Финальные СА')
+      .closest('.MuiAccordion-root') as HTMLElement;
     expect(within(финальное).getByText('Рекомендуется')).toBeInTheDocument();
   });
 });
 
 describe('залоговый акт принятия идёт за составом залога', () => {
-  const квартира = [{
-    id: 'c1', collateralType: 'real_estate', objectName: 'Квартира',
-  }] as ExtractedData['collaterals'];
+  const квартира = [
+    {
+      id: 'c1',
+      collateralType: 'real_estate',
+      objectName: 'Квартира',
+    },
+  ] as ExtractedData['collaterals'];
 
   it('без залога акт снят, но юрист может поставить его руками', () => {
     renderForm();
@@ -113,7 +120,9 @@ describe('залоговый акт принятия идёт за состав�
   const включение = () => fireEvent.click(screen.getByRole('radio', { name: 'Включение в РТК' }));
 
   it('залог из документа отмечает и вид залога, и залоговый акт', () => {
-    renderForm(d => { d.collaterals = квартира; });
+    renderForm((d) => {
+      d.collaterals = квартира;
+    });
     expect(checkbox('Залог недвижимость')).toBeChecked();
     включение();
     expect(checkbox('Определение Б/Д нет ГП залог')).toBeChecked();
@@ -131,7 +140,9 @@ describe('залоговый акт принятия идёт за состав�
   });
 
   it('удаление последней карточки возвращает «Без залога» и снимает залоговый акт', () => {
-    renderForm(d => { d.collaterals = квартира; });
+    renderForm((d) => {
+      d.collaterals = квартира;
+    });
     fireEvent.click(screen.getByLabelText('Удалить залог'));
     expect(checkbox('Без залога')).toBeChecked();
     expect(checkbox('Залог недвижимость')).not.toBeChecked();
@@ -140,19 +151,27 @@ describe('залоговый акт принятия идёт за состав�
 });
 
 describe('карточки залога — источник истины для галок вида', () => {
-  const квартира = [{
-    id: 'c1', collateralType: 'real_estate', objectName: 'Квартира',
-  }] as ExtractedData['collaterals'];
+  const квартира = [
+    {
+      id: 'c1',
+      collateralType: 'real_estate',
+      objectName: 'Квартира',
+    },
+  ] as ExtractedData['collaterals'];
 
   it('снять галку вида при живой карточке нельзя — предупреждаем', () => {
-    renderForm(d => { d.collaterals = квартира; });
+    renderForm((d) => {
+      d.collaterals = квартира;
+    });
     fireEvent.click(checkbox('Залог недвижимость'));
     expect(checkbox('Залог недвижимость')).toBeChecked();
     expect(screen.getByText(/подтверждён карточкой/)).toBeInTheDocument();
   });
 
   it('«Без залога» при живой карточке тоже не выбрать', () => {
-    renderForm(d => { d.collaterals = квартира; });
+    renderForm((d) => {
+      d.collaterals = квартира;
+    });
     fireEvent.click(checkbox('Без залога'));
     expect(checkbox('Без залога')).not.toBeChecked();
     expect(screen.getByText(/удалите их, чтобы выбрать/)).toBeInTheDocument();
@@ -185,13 +204,17 @@ describe('генерация не идёт, пока отмеченный вид
     fireEvent.click(screen.getByRole('button', { name: 'Добавить залог' }));
     fireEvent.click(screen.getByRole('button', { name: /Продолжить|Перейти/ }));
     expect(onDone).not.toHaveBeenCalled();
-    expect(screen.getByText(/Залог недвижимость.*карточка залога не заполнена/s)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Залог недвижимость.*карточка залога не заполнена/s),
+    ).toBeInTheDocument();
   });
 
   it('заполненная карточка пропускает генерацию', () => {
     const onDone = jest.fn();
-    renderForm(d => {
-      d.collaterals = [{ id: 'c1', collateralType: 'real_estate', objectName: 'Квартира' }] as ExtractedData['collaterals'];
+    renderForm((d) => {
+      d.collaterals = [
+        { id: 'c1', collateralType: 'real_estate', objectName: 'Квартира' },
+      ] as ExtractedData['collaterals'];
     }, onDone);
     fireEvent.click(screen.getByRole('radio', { name: 'Юр.лицо' }));
     fireEvent.click(screen.getByRole('button', { name: /Продолжить|Перейти/ }));
@@ -227,7 +250,6 @@ describe('ФНС и акт «Б/Д нет ГП»', () => {
     expect(checkbox('Определение Б/Д нет ГП')).toBeChecked();
   });
 });
-
 
 it('показывает резолютивную часть только для РТК при переключении вида заявления', () => {
   renderForm();

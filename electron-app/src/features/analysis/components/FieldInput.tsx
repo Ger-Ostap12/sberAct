@@ -34,9 +34,12 @@ export const FieldInput = forwardRef<HTMLDivElement, Props>(function FieldInput(
     }
   }, [value]);
 
-  useEffect(() => () => {
-    if (таймер.current) clearTimeout(таймер.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (таймер.current) clearTimeout(таймер.current);
+    },
+    [],
+  );
 
   const поднять = (следующее: string) => {
     отправленное.current = следующее;

@@ -45,10 +45,14 @@ let lastContactAt = 0;
  * preload; в dev бэкенд поднят снаружи и токена не требует.
  */
 function withToken(options?: RequestInit): RequestInit | undefined {
-  const токен = (window as unknown as { electronAPI?: { apiToken?: () => string } })
-    .electronAPI?.apiToken?.();
+  const токен = (
+    window as unknown as { electronAPI?: { apiToken?: () => string } }
+  ).electronAPI?.apiToken?.();
   if (!токен) return options;
-  return { ...(options || {}), headers: { ...((options || {}).headers || {}), 'X-SberAct-Token': токен } };
+  return {
+    ...(options || {}),
+    headers: { ...((options || {}).headers || {}), 'X-SberAct-Token': токен },
+  };
 }
 
 /** Сброс запомненного хоста — для тестов. */
@@ -90,7 +94,7 @@ async function warmConnection(): Promise<void> {
 async function fetchBackend(
   pathname: string,
   options?: RequestInit,
-  opts?: { idempotent?: boolean }
+  opts?: { idempotent?: boolean },
 ): Promise<Response> {
   const method = (options?.method ?? 'GET').toUpperCase();
   // GET/HEAD/DELETE идемпотентны по семантике HTTP; из POST — явный список и
@@ -180,7 +184,9 @@ export const webApi: ElectronAPI = {
 
   analyzeDocument: async (input: File | string, llm?: boolean): Promise<AnalysisResult> => {
     if (typeof input === 'string') {
-      throw new Error('В браузере анализ по пути к файлу недоступен — выберите файл через диалог загрузки');
+      throw new Error(
+        'В браузере анализ по пути к файлу недоступен — выберите файл через диалог загрузки',
+      );
     }
     const formData = new FormData();
     formData.append('document', input, input.name);
@@ -280,7 +286,7 @@ export const webApi: ElectronAPI = {
     const res = await fetchBackend(
       '/convert/scan',
       { method: 'POST', body: formData },
-      { idempotent: Boolean(jobKey) }
+      { idempotent: Boolean(jobKey) },
     );
     return res.json();
   },
@@ -292,7 +298,7 @@ export const webApi: ElectronAPI = {
     const res = await fetchBackend(
       '/convert/native',
       { method: 'POST', body: formData },
-      { idempotent: Boolean(jobKey) }
+      { idempotent: Boolean(jobKey) },
     );
     return res.json();
   },
@@ -326,7 +332,7 @@ export const webApi: ElectronAPI = {
     const res = await fetchBackend(
       '/convert/settings',
       { method: 'POST', body: formData },
-      { idempotent: true }
+      { idempotent: true },
     );
     return res.json();
   },
@@ -336,7 +342,7 @@ export const webApi: ElectronAPI = {
     const res = await fetchBackend(
       `/convert/cancel/${encodeURIComponent(jobId)}`,
       { method: 'POST' },
-      { idempotent: true }
+      { idempotent: true },
     );
     return res.json();
   },
@@ -347,7 +353,7 @@ export const webApi: ElectronAPI = {
     const res = await fetchBackend(
       `/convert/polish/${encodeURIComponent(jobId)}`,
       { method: 'POST' },
-      { idempotent: true }
+      { idempotent: true },
     );
     return res.json();
   },
@@ -489,12 +495,13 @@ export const webApi: ElectronAPI = {
   getAppVersion: async (): Promise<string> => process.env.REACT_APP_VERSION || 'dev',
 };
 
-
 export async function getBackendDiagnostics(): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2000);
   try {
     const response = await fetchBackend('/diagnostics', { signal: controller.signal });
     return await response.json();
-  } finally { clearTimeout(timer); }
+  } finally {
+    clearTimeout(timer);
+  }
 }

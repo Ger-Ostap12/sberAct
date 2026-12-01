@@ -29,13 +29,16 @@ const extractedData: ExtractedData = {
     totalDebt: '108000',
   },
   obligations: [
-    { id: 'o1', contractNumber: '123', contractDate: '01.02.2024', obligationType: 'Кредитный договор' },
+    {
+      id: 'o1',
+      contractNumber: '123',
+      contractDate: '01.02.2024',
+      obligationType: 'Кредитный договор',
+    },
   ],
   collaterals: [],
   thirdParties: [],
-  debtors: [
-    { id: 'd1', name: 'Иванов Иван Иванович', inn: '610000000000', address: 'г. Ростов' },
-  ],
+  debtors: [{ id: 'd1', name: 'Иванов Иван Иванович', inn: '610000000000', address: 'г. Ростов' }],
   rawText: 'Текст заявления',
   metadata: { pageCount: 1, wordCount: 2, language: 'ru' },
 };
@@ -48,7 +51,7 @@ describe('DocumentAnalysis — снапшот формы', () => {
         extractedData={extractedData}
         onAnalysisComplete={() => {}}
         onBack={() => {}}
-      />
+      />,
     );
     expect(container).toMatchSnapshot();
   });

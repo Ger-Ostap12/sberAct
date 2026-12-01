@@ -14,7 +14,7 @@ const makeApi = () => ({
   selectFile: jest.fn(),
   saveFile: jest.fn(),
   readFile: jest.fn(),
-  analyzeDocument: jest.fn(async () => ({ success: true } as any)),
+  analyzeDocument: jest.fn(async () => ({ success: true }) as any),
   generateDocument: jest.fn(async () => ({ success: true, document_id: 'x' })),
   getTemplates: jest.fn(),
   getBanks: jest.fn(async () => []),

@@ -36,8 +36,15 @@ export const MANUAL_FIELDS = new Set([
 ]);
 
 /** Списки карточек, которые строит разбор: их сравниваем построчно. */
-const LISTS = ['debtors', 'thirdParties', 'obligations', 'creditors',
-  'mortgageProperties', 'collaterals', 'heirs'] as const;
+const LISTS = [
+  'debtors',
+  'thirdParties',
+  'obligations',
+  'creditors',
+  'mortgageProperties',
+  'collaterals',
+  'heirs',
+] as const;
 
 const норм = (value: unknown): string => {
   if (value === null || value === undefined || typeof value === 'boolean') return '';
@@ -66,24 +73,45 @@ const строка = (
   return { document, field, label, parsed: было, final: стало, source: 'форма', event };
 };
 
-const плоские = (parsed: ExtractedData, final: ExtractedData, document?: string,
-  labelFor?: LabelFor): JournalRow[] => {
+const плоские = (
+  parsed: ExtractedData,
+  final: ExtractedData,
+  document?: string,
+  labelFor?: LabelFor,
+): JournalRow[] => {
   const было = parsed.fields || {};
   const стало = final.fields || {};
   const ключи = Array.from(new Set([...Object.keys(было), ...Object.keys(стало)]));
   return ключи
     .filter((key) => !MANUAL_FIELDS.has(key))
-    .map((key) => строка(key, (было as Record<string, unknown>)[key],
-      (стало as Record<string, unknown>)[key], document, labelFor))
+    .map((key) =>
+      строка(
+        key,
+        (было as Record<string, unknown>)[key],
+        (стало as Record<string, unknown>)[key],
+        document,
+        labelFor,
+      ),
+    )
     .filter((row): row is JournalRow => !!row);
 };
 
-const списки = (parsed: ExtractedData, final: ExtractedData, document?: string,
-  labelFor?: LabelFor): JournalRow[] => {
+const списки = (
+  parsed: ExtractedData,
+  final: ExtractedData,
+  document?: string,
+  labelFor?: LabelFor,
+): JournalRow[] => {
   const rows: JournalRow[] = [];
   LISTS.forEach((list) => {
-    const было = ((parsed as unknown as Record<string, unknown>)[list] || []) as Record<string, unknown>[];
-    const стало = ((final as unknown as Record<string, unknown>)[list] || []) as Record<string, unknown>[];
+    const было = ((parsed as unknown as Record<string, unknown>)[list] || []) as Record<
+      string,
+      unknown
+    >[];
+    const стало = ((final as unknown as Record<string, unknown>)[list] || []) as Record<
+      string,
+      unknown
+    >[];
     const всего = Math.max(было.length, стало.length);
     for (let i = 0; i < всего; i += 1) {
       const a = было[i] || {};

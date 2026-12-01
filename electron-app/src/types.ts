@@ -203,7 +203,7 @@ export interface ExtractedData {
   };
   obligations?: Obligation[];
   collaterals?: Collateral[];
- 
+
   financeBreakdown?: Record<string, string[]> | null;
 
   fieldIssues?: FieldIssue[];
@@ -394,7 +394,6 @@ export type CollateralOption = 'collateral' | 'collateral_auto' | 'no_collateral
 
 export type DebtorStatus = 'absent' | 'liquidation' | 'deceased';
 
-
 // Вид заявления — основная ось: включение в РТК либо инициирование банкротства.
 // Самобанкротство — подвид инициирования и живёт отдельным флагом, не значением.
 export type ApplicationKind = 'rtk' | 'initiation';
@@ -409,7 +408,7 @@ export interface SelectedAct {
   additionalFields?: {
     reason?: string;
     forParties?: string;
-    courtRequests?: string;  // Запросы суда (для актов "Отложение", "Определение о принятии", "Принятие после Б/Д")
+    courtRequests?: string; // Запросы суда (для актов "Отложение", "Определение о принятии", "Принятие после Б/Д")
   };
 }
 

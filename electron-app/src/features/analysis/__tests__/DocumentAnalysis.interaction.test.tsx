@@ -18,7 +18,12 @@ const makeData = (): ExtractedData => ({
   entityType: 'legal',
   fields: { courtName: 'Арбитражный суд', caseNumber: 'A-1' },
   obligations: [
-    { id: 'o1', contractNumber: '111', contractDate: '01.02.2024', obligationType: 'Кредитный договор' },
+    {
+      id: 'o1',
+      contractNumber: '111',
+      contractDate: '01.02.2024',
+      obligationType: 'Кредитный договор',
+    },
   ],
   collaterals: [],
   thirdParties: [],
@@ -34,7 +39,7 @@ const renderForm = () =>
       extractedData={makeData()}
       onAnalysisComplete={() => {}}
       onBack={() => {}}
-    />
+    />,
   );
 
 describe('DocumentAnalysis — CRUD обязательств', () => {
@@ -103,7 +108,9 @@ describe('DocumentAnalysis — раскладка ФНС', () => {
     expect(screen.getByText('Первая очередь')).toBeInTheDocument();
   });
 
-  const collOther = [{ id: 'c1', collateralType: 'other', otherDescription: 'оборудование' }] as ExtractedData['collaterals'];
+  const collOther = [
+    { id: 'c1', collateralType: 'other', otherDescription: 'оборудование' },
+  ] as ExtractedData['collaterals'];
 
   it('не-ФНС: задетекченный залог «иное» отмечает «Залог иное»', () => {
     renderWith('ПАО Сбербанк', collOther);
@@ -158,10 +165,16 @@ describe('DocumentAnalysis — самобанкротство', () => {
     // По умолчанию вид — «Инициирование»; выбираем статус «Ликвидируемый».
     fireEvent.click(screen.getByRole('button', { name: 'Ликвидируемый' }));
     expect(screen.getByRole('radio', { name: 'Инициирование' })).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Ликвидируемый' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Ликвидируемый' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     // Повторный клик по активному статусу снимает выбор (ToggleButton exclusive).
     fireEvent.click(screen.getByRole('button', { name: 'Ликвидируемый' }));
-    expect(screen.getByRole('button', { name: 'Ликвидируемый' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Ликвидируемый' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('выбор «Самобанкрот» скрывает «Информация о кредиторе» и «Финансовые данные»', () => {
@@ -326,7 +339,12 @@ describe('DocumentAnalysis — матрица полей управляющег�
   const FNS = 'ФНС России в лице Межрайонной ИФНС России № 13 по Ростовской области';
   const renderMatrix = (creditorName?: string) => {
     const data = makeData();
-    data.fields = { ...data.fields, creditorName: creditorName || '', sroName: 'СРО', managerName: 'Иванов И.И.' };
+    data.fields = {
+      ...data.fields,
+      creditorName: creditorName || '',
+      sroName: 'СРО',
+      managerName: 'Иванов И.И.',
+    };
     return render(
       <DocumentAnalysis
         documentData={documentData}
@@ -424,7 +442,10 @@ describe('DocumentAnalysis — блок «Объявление о ликвида
     );
     expect(screen.getByText('Объявление о ликвидации')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Оленченко Олег Игоревич')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ликвидируемый' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Ликвидируемый' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });
 
@@ -477,7 +498,10 @@ describe('DocumentAnalysis — блок «Информация по счетам
       />,
     );
     expect(screen.getByText('Информация по счетам')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Отсутствующий' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Отсутствующий' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });
 

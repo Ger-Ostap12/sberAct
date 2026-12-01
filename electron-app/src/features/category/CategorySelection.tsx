@@ -1,5 +1,14 @@
 import React from 'react';
-import { Box, Typography, Card, CardActionArea, CardContent, Button, Chip, Grid } from '@mui/material';
+import {
+  Box,
+  Typography,
+  Card,
+  CardActionArea,
+  CardContent,
+  Button,
+  Chip,
+  Grid,
+} from '@mui/material';
 import BackIcon from '@mui/icons-material/ArrowBack';
 import BankruptcyIcon from '@mui/icons-material/Gavel';
 import CollectionIcon from '@mui/icons-material/AccountBalance';
@@ -62,8 +71,8 @@ const CategorySelection: React.FC<CategorySelectionProps> = ({
       </Box>
 
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Рекомендованный тип подсвечен на основе анализа документа. При необходимости
-        выберите другой.
+        Рекомендованный тип подсвечен на основе анализа документа. При необходимости выберите
+        другой.
       </Typography>
 
       <Grid container spacing={3}>

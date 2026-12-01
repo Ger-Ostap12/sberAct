@@ -115,7 +115,9 @@ describe('isValidEgrnRecord', () => {
   it('одиночная запись и долевая (несколько с долями)', () => {
     expect(isValidEgrnRecord('23:26:5876727:9651-59/678/6420-2')).toBe(true);
     expect(isValidEgrnRecord('23-68-09/699/4620-144')).toBe(true);
-    expect(isValidEgrnRecord('2/4 23:47:0250041:668-03/389/9020-2; 1/4 23:39:9163758:507-82/301/8620-2')).toBe(true);
+    expect(
+      isValidEgrnRecord('2/4 23:47:0250041:668-03/389/9020-2; 1/4 23:39:9163758:507-82/301/8620-2'),
+    ).toBe(true);
     expect(isValidEgrnRecord('')).toBe(true);
   });
   it('невалидные', () => {

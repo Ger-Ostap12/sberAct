@@ -16,7 +16,7 @@ export const formatAmount = (amount: string | number | undefined): string => {
   return new Intl.NumberFormat('ru-RU', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-    useGrouping: true
+    useGrouping: true,
   })
     .format(num)
     .replace(/\s/g, ' ');

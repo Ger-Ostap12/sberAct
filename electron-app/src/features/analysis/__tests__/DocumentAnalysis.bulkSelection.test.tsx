@@ -4,27 +4,50 @@ import DocumentAnalysis from '../DocumentAnalysis';
 import { DocumentData, ExtractedData, EntityType } from '../../../types';
 
 const documentData: DocumentData = {
-  filePath: 'test.docx', fileName: 'test.docx', fileSize: 1, uploadDate: new Date('2024-01-01'),
+  filePath: 'test.docx',
+  fileName: 'test.docx',
+  fileSize: 1,
+  uploadDate: new Date('2024-01-01'),
 };
 const setup = (entityType: EntityType = 'individual', fns = false) => {
   const done = jest.fn();
   const back = jest.fn();
   const menu = jest.fn();
   const data: ExtractedData = {
-    documentType: 'rtk_application', confidence: 1, entityType: entityType === 'legal' ? 'legal' : 'individual',
-    fields: { creditorName: fns ? 'ФНС России' : 'ПАО Сбербанк', courtName: 'Арбитражный суд', caseNumber: 'A-1' },
-    obligations: [], collaterals: [], thirdParties: [], debtors: [], rawText: '',
+    documentType: 'rtk_application',
+    confidence: 1,
+    entityType: entityType === 'legal' ? 'legal' : 'individual',
+    fields: {
+      creditorName: fns ? 'ФНС России' : 'ПАО Сбербанк',
+      courtName: 'Арбитражный суд',
+      caseNumber: 'A-1',
+    },
+    obligations: [],
+    collaterals: [],
+    thirdParties: [],
+    debtors: [],
+    rawText: '',
     metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
   };
-  render(<DocumentAnalysis documentData={documentData} extractedData={data}
-    onAnalysisComplete={done} onBack={back} onMainMenu={menu} />);
+  render(
+    <DocumentAnalysis
+      documentData={documentData}
+      extractedData={data}
+      onAnalysisComplete={done}
+      onBack={back}
+      onMainMenu={menu}
+    />,
+  );
   const names = { individual: 'Физ.лицо', legal: 'Юр.лицо', ip: 'ИП', kfh: 'Глава КФХ' };
   fireEvent.click(screen.getByRole('radio', { name: names[entityType] }));
   return { done, back, menu };
 };
-const action = (label: string, button: string) => fireEvent.click(within(
-  screen.getByRole('group', { name: `Выбор актов: ${label}` }),
-).getByRole('button', { name: button }));
+const action = (label: string, button: string) =>
+  fireEvent.click(
+    within(screen.getByRole('group', { name: `Выбор актов: ${label}` })).getByRole('button', {
+      name: button,
+    }),
+  );
 const checkbox = (name: string | RegExp) => screen.getByRole('checkbox', { name });
 
 it('меняет только выбранную группу и не включает недоступный залоговый акт', () => {

@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  Button, FormControlLabel, Switch, Typography, Box,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  FormControlLabel,
+  Switch,
+  Typography,
+  Box,
 } from '@mui/material';
 import { isLlmHintsEnabled, setLlmHintsEnabled } from './settingsStore';
 import ConverterSettings from './ConverterSettings';
@@ -71,13 +78,12 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose }) => {
         />
         <Box sx={{ ml: 6, mt: 0.5 }}>
           <Typography variant="body2" color="text.secondary">
-            Второй независимый способ разбора. Работает в фоне и ничего не
-            подставляет автоматически — только отмечает поля, где его результат
-            разошёлся с обычным разбором.
+            Второй независимый способ разбора. Работает в фоне и ничего не подставляет автоматически
+            — только отмечает поля, где его результат разошёлся с обычным разбором.
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Нагружает процессор на 1–3 минуты после загрузки документа. На
-            слабых компьютерах проверку лучше отключить.
+            Нагружает процессор на 1–3 минуты после загрузки документа. На слабых компьютерах
+            проверку лучше отключить.
           </Typography>
         </Box>
         <ConverterSettings open={open} />
@@ -87,12 +93,14 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose }) => {
             Выгрузить журнал правок
           </Button>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Текстовый файл со списком полей: что дал разбор, что ушло в акт и как
-            вы поступили с пометками. Содержит персональные данные, поэтому
-            хранится только на этом компьютере и никуда не отправляется.
+            Текстовый файл со списком полей: что дал разбор, что ушло в акт и как вы поступили с
+            пометками. Содержит персональные данные, поэтому хранится только на этом компьютере и
+            никуда не отправляется.
           </Typography>
           {ошибка && (
-            <Typography variant="body2" color="error" sx={{ mt: 0.5 }}>{ошибка}</Typography>
+            <Typography variant="body2" color="error" sx={{ mt: 0.5 }}>
+              {ошибка}
+            </Typography>
           )}
         </Box>
       </DialogContent>

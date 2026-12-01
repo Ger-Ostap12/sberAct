@@ -19,8 +19,7 @@ export const parseAmount = (input?: string): string => {
 };
 
 /** Группирует целую часть пробелами по три разряда: «1234567» → «1 234 567». */
-const groupThousands = (intPart: string): string =>
-  intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const groupThousands = (intPart: string): string => intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 /**
  * Форматирует сумму для показа: «123 456,78». На вход принимает любой формат

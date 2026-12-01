@@ -46,9 +46,11 @@ describe('SectionedEditor', () => {
     render(<SectionedEditor sections={SECTIONS} onChange={jest.fn()} />);
     expect(screen.getByTestId('section-header')).toHaveValue('В Арбитражный суд\nДолжник: Иванов');
     expect(screen.getByTestId('section-body')).toHaveValue(
-      'ЗАЯВЛЕНИЕ о банкротстве\nМежду сторонами договор'
+      'ЗАЯВЛЕНИЕ о банкротстве\nМежду сторонами договор',
     );
-    expect(screen.getByTestId('section-prayer')).toHaveValue('Прошу признать банкротом\nДоговор №1');
+    expect(screen.getByTestId('section-prayer')).toHaveValue(
+      'Прошу признать банкротом\nДоговор №1',
+    );
   });
 
   it('правка блока меняет канонический текст, сохраняя порядок index', async () => {
@@ -60,7 +62,7 @@ describe('SectionedEditor', () => {
     await userEvent.type(prayer, 'Прошу отказать');
 
     expect(onChange).toHaveBeenLastCalledWith(
-      'В Арбитражный суд\nДолжник: Иванов\nЗАЯВЛЕНИЕ о банкротстве\nМежду сторонами договор\nПрошу отказать'
+      'В Арбитражный суд\nДолжник: Иванов\nЗАЯВЛЕНИЕ о банкротстве\nМежду сторонами договор\nПрошу отказать',
     );
   });
 });

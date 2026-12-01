@@ -29,14 +29,22 @@ describe('CategorySelection', () => {
 
   it('рекомендует «Ипотека» для mortgage_claim', () => {
     render(
-      <CategorySelection extractedData={makeData('mortgage_claim')} onSelect={() => {}} onBack={() => {}} />,
+      <CategorySelection
+        extractedData={makeData('mortgage_claim')}
+        onSelect={() => {}}
+        onBack={() => {}}
+      />,
     );
     expect(recommendedTitle()).toBe('Ипотека');
   });
 
   it('рекомендует «Банкротство» по умолчанию (rtk_application)', () => {
     render(
-      <CategorySelection extractedData={makeData('rtk_application')} onSelect={() => {}} onBack={() => {}} />,
+      <CategorySelection
+        extractedData={makeData('rtk_application')}
+        onSelect={() => {}}
+        onBack={() => {}}
+      />,
     );
     expect(recommendedTitle()).toBe('Банкротство');
   });

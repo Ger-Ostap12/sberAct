@@ -44,7 +44,10 @@ describe('parseBackendError — остальные формы ответа', () 
   });
 
   it('500 без detail — подпись запроса плюс код, тело уходит в raw', () => {
-    const f = parseBackendError(new Error('HTTP 500: <html>Internal Error</html>'), 'Конвертация не удалась');
+    const f = parseBackendError(
+      new Error('HTTP 500: <html>Internal Error</html>'),
+      'Конвертация не удалась',
+    );
     expect(f.message).toContain('Конвертация не удалась');
     expect(f.message).not.toContain('500');
     expect(f.status).toBe(500);
@@ -62,14 +65,20 @@ describe('parseBackendError — остальные формы ответа', () 
   it('короткий текст вместо JSON — это объяснение бэкенда, его не теряем', () => {
     // Регрессия: прокси отвечает 502 с текстом «Конвертер не запущен», и это
     // единственный след причины.
-    const f = parseBackendError(new Error('HTTP 502: Конвертер не запущен'), 'Запрос /banks не удался');
+    const f = parseBackendError(
+      new Error('HTTP 502: Конвертер не запущен'),
+      'Запрос /banks не удался',
+    );
     expect(f.message).not.toContain('502');
     expect(f.status).toBe(502);
     expect(f.message).toContain('Конвертер не запущен');
   });
 
   it('HTML от прокси наружу не показывается', () => {
-    const f = parseBackendError(new Error('HTTP 500: <html><body>nginx</body></html>'), 'Запрос не удался');
+    const f = parseBackendError(
+      new Error('HTTP 500: <html><body>nginx</body></html>'),
+      'Запрос не удался',
+    );
     expect(f.message).not.toContain('<html>');
     expect(f.hint).toContain('Подробности');
   });
@@ -114,7 +123,12 @@ describe('parseBackendError — вход не от сети', () => {
   });
 
   it('уже разобранный отказ не разбирается второй раз', () => {
-    const once = backendError(400, JSON.stringify({ detail: { code: 'PDF_ENCRYPTED', message: 'PDF защищён паролем.', hint: 'Снимите пароль.' } }));
+    const once = backendError(
+      400,
+      JSON.stringify({
+        detail: { code: 'PDF_ENCRYPTED', message: 'PDF защищён паролем.', hint: 'Снимите пароль.' },
+      }),
+    );
     const twice = parseBackendError(once);
     expect(twice.message).toBe('PDF защищён паролем.');
     expect(twice.hint).toBe('Снимите пароль.');
@@ -126,7 +140,13 @@ describe('backendError — сторона, которая держит отве�
   it('Error.message — текст для пользователя, поля разобраны', () => {
     const e = backendError(
       400,
-      JSON.stringify({ detail: { code: 'PDF_CORRUPTED', message: 'PDF повреждён.', hint: 'Откройте файл в Acrobat.' } })
+      JSON.stringify({
+        detail: {
+          code: 'PDF_CORRUPTED',
+          message: 'PDF повреждён.',
+          hint: 'Откройте файл в Acrobat.',
+        },
+      }),
     ) as Error & { code?: string; hint?: string };
     expect(e).toBeInstanceOf(Error);
     expect(e.message).toBe('PDF повреждён.');
@@ -137,10 +157,19 @@ describe('backendError — сторона, которая держит отве�
 
 describe('единый формат диагностики', () => {
   it('сохраняет номер сбоя и подсказку сервера', () => {
-    const failure = parseBackendError(new Error('HTTP 422: ' + JSON.stringify({ detail: {
-      code: 'TEMPLATES_UNAVAILABLE', message: 'Нет шаблона определения о принятии.',
-      hint: 'Добавьте шаблон.', incidentId: 'case-12345678',
-    } })));
+    const failure = parseBackendError(
+      new Error(
+        'HTTP 422: ' +
+          JSON.stringify({
+            detail: {
+              code: 'TEMPLATES_UNAVAILABLE',
+              message: 'Нет шаблона определения о принятии.',
+              hint: 'Добавьте шаблон.',
+              incidentId: 'case-12345678',
+            },
+          }),
+      ),
+    );
     expect(failure.message).toBe('Нет шаблона определения о принятии.');
     expect(failure.hint).toBe('Добавьте шаблон.');
     expect(failure.incidentId).toBe('case-12345678');
@@ -151,15 +180,20 @@ describe('единый формат диагностики', () => {
     expect(failure.status).toBe(500);
   });
   it('не выдумывает причину неизвестного сбоя', () => {
-    const failure = parseBackendError(new Error('TypeError: internal secret'), 'Не удалось сохранить документ.');
+    const failure = parseBackendError(
+      new Error('TypeError: internal secret'),
+      'Не удалось сохранить документ.',
+    );
     expect(failure.message).toBe('Не удалось сохранить документ.');
     expect(failure.raw).toContain('internal secret');
   });
 });
 
-
 it('технический текст HTTP из preload остаётся в диагностике, а не в сообщении', () => {
-  const error = parseBackendError(new Error('HTTP 500: {"detail":"Internal Server Error"}'), 'Не удалось сформировать документы.');
+  const error = parseBackendError(
+    new Error('HTTP 500: {"detail":"Internal Server Error"}'),
+    'Не удалось сформировать документы.',
+  );
   expect(error.message).toBe('Не удалось сформировать документы.');
   expect(error.raw).toBe('Internal Server Error');
 });

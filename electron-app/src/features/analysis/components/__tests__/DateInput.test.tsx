@@ -5,7 +5,9 @@ import DateInput from '../DateInput';
 
 const interact = async <T,>(action: () => Promise<T>): Promise<T> => {
   let result!: T;
-  await act(async () => { result = await action(); });
+  await act(async () => {
+    result = await action();
+  });
   return result;
 };
 
@@ -20,14 +22,26 @@ const setup = (initial = '', options: { withTime?: boolean; allowText?: boolean 
   const changed = jest.fn();
   const Form = () => {
     const [value, setValue] = useState(initial);
-    return <DateInput delay={0} label="Дата" value={value} onChange={next => { changed(next); setValue(next); }} {...options} />;
+    return (
+      <DateInput
+        delay={0}
+        label="Дата"
+        value={value}
+        onChange={(next) => {
+          changed(next);
+          setValue(next);
+        }}
+        {...options}
+      />
+    );
   };
   render(<Form />);
   return { input: screen.getByRole('textbox', { name: 'Дата' }) as HTMLInputElement, changed };
 };
-const paste = (input: HTMLInputElement, text: string) => fireEvent.paste(input, {
-  clipboardData: { getData: () => text },
-});
+const paste = (input: HTMLInputElement, text: string) =>
+  fireEvent.paste(input, {
+    clipboardData: { getData: () => text },
+  });
 
 it('восемь цифр вводятся подряд с фиксированными точками, можно вводить точки вручную', async () => {
   const user = userEvent.setup();
@@ -54,7 +68,8 @@ it('Backspace и замена дня не перемещают месяц и г�
   expect(input).toHaveValue('10.04.2026');
 });
 it.each(['10.04.2026', '10042026', '2026-04-10', '10/4/2026'])(
-  'вставляет дату целиком из %s', text => {
+  'вставляет дату целиком из %s',
+  (text) => {
     const { input, changed } = setup('2020-01-01');
     paste(input, text);
     expect(input).toHaveValue('10.04.2026');
@@ -63,8 +78,12 @@ it.each(['10.04.2026', '10042026', '2026-04-10', '10/4/2026'])(
 );
 it('копирует дату целиком стандартным Ctrl+C и вставляет её в другое поле', async () => {
   const user = userEvent.setup();
-  render(<><DateInput label="Первая" value="2026-04-10" onChange={() => {}} />
-    <DateInput label="Вторая" value="" onChange={() => {}} /></>);
+  render(
+    <>
+      <DateInput label="Первая" value="2026-04-10" onChange={() => {}} />
+      <DateInput label="Вторая" value="" onChange={() => {}} />
+    </>,
+  );
   const first = screen.getByRole('textbox', { name: 'Первая' }) as HTMLInputElement;
   const second = screen.getByRole('textbox', { name: 'Вторая' });
   await interact(() => user.click(first));
@@ -76,7 +95,8 @@ it('копирует дату целиком стандартным Ctrl+C и в
   expect(second).toHaveValue('10.04.2026');
 });
 it.each(['33.13.2222', '31.04.2026', '29.02.2025', '10.04.202666'])(
-  'выделяет ошибку при вставке %s, не обрезает и не исправляет дату молча', text => {
+  'выделяет ошибку при вставке %s, не обрезает и не исправляет дату молча',
+  (text) => {
     const { input } = setup();
     paste(input, text);
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -131,7 +151,11 @@ it('откладывает обновление большой формы, но 
     changed.mockClear();
     fireEvent.change(input, { target: { value: '11.04.2026' } });
     unmount();
-    act(() => { jest.runOnlyPendingTimers(); });
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
     expect(changed).not.toHaveBeenCalled();
-  } finally { jest.useRealTimers(); }
+  } finally {
+    jest.useRealTimers();
+  }
 });

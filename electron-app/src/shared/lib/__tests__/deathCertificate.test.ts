@@ -21,17 +21,17 @@ describe('isValidDeathCertificate', () => {
   });
 
   it('принимает кириллические двойники в римской серии (русская раскладка)', () => {
-    expect(isValidDeathCertificate('ХI-МЮ № 123456')).toBe(true);  // Х кириллическая
-    expect(isValidDeathCertificate('ИИ-МЮ № 123456')).toBe(true);  // И вместо I
+    expect(isValidDeathCertificate('ХI-МЮ № 123456')).toBe(true); // Х кириллическая
+    expect(isValidDeathCertificate('ИИ-МЮ № 123456')).toBe(true); // И вместо I
   });
 
   it('отвергает нарушенный состав', () => {
-    expect(isValidDeathCertificate('II-МЮ № 12345')).toBe(false);   // пять цифр
+    expect(isValidDeathCertificate('II-МЮ № 12345')).toBe(false); // пять цифр
     expect(isValidDeathCertificate('II-МЮ № 1234567')).toBe(false); // семь цифр
-    expect(isValidDeathCertificate('II-М № 123456')).toBe(false);   // одна буква серии
+    expect(isValidDeathCertificate('II-М № 123456')).toBe(false); // одна буква серии
     expect(isValidDeathCertificate('II-МЮЯ № 123456')).toBe(false); // три буквы серии
-    expect(isValidDeathCertificate('II-MU № 123456')).toBe(false);  // латиница вместо русских букв
-    expect(isValidDeathCertificate('-МЮ № 123456')).toBe(false);    // нет римской серии
+    expect(isValidDeathCertificate('II-MU № 123456')).toBe(false); // латиница вместо русских букв
+    expect(isValidDeathCertificate('-МЮ № 123456')).toBe(false); // нет римской серии
     expect(isValidDeathCertificate('123456')).toBe(false);
     expect(isValidDeathCertificate('мусор')).toBe(false);
   });

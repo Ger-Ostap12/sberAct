@@ -47,11 +47,29 @@ function kindOf(status: number): FailureKind {
 
 function localFailure(message: string): BackendFailure | null {
   if (/EACCES|EPERM|Permission denied|WinError (?:5|32)\b/i.test(message))
-    return { message: 'Нет доступа к файлу или папке.', hint: 'Проверьте права доступа. Если документ открыт в Word, закройте его.', code: 'ACCESS_DENIED', kind: 'unknown', raw: message };
+    return {
+      message: 'Нет доступа к файлу или папке.',
+      hint: 'Проверьте права доступа. Если документ открыт в Word, закройте его.',
+      code: 'ACCESS_DENIED',
+      kind: 'unknown',
+      raw: message,
+    };
   if (/ENOENT|FileNotFoundError|No such file|WinError 2\b/i.test(message))
-    return { message: 'Не найден необходимый файл.', hint: 'Проверьте наличие документа или компонентов приложения.', code: 'FILE_NOT_FOUND', kind: 'unknown', raw: message };
+    return {
+      message: 'Не найден необходимый файл.',
+      hint: 'Проверьте наличие документа или компонентов приложения.',
+      code: 'FILE_NOT_FOUND',
+      kind: 'unknown',
+      raw: message,
+    };
   if (/ENOSPC|No space left|WinError 112\b/i.test(message))
-    return { message: 'Недостаточно свободного места на диске.', hint: 'Освободите место или выберите другой диск.', code: 'DISK_FULL', kind: 'unknown', raw: message };
+    return {
+      message: 'Недостаточно свободного места на диске.',
+      hint: 'Освободите место или выберите другой диск.',
+      code: 'DISK_FULL',
+      kind: 'unknown',
+      raw: message,
+    };
   return null;
 }
 
@@ -62,8 +80,15 @@ function asParsed(e: unknown): BackendFailure | null {
   const object = e as Partial<BackendFailure> & { error?: string };
   const message = typeof object.message === 'string' ? object.message : object.error;
   if (!message || /^HTTP\b|^HTTP error!|failed to fetch|fetch failed/i.test(message)) return null;
-  return { message, kind: object.kind || 'unknown', hint: object.hint, code: object.code,
-    incidentId: object.incidentId, status: object.status, raw: object.raw };
+  return {
+    message,
+    kind: object.kind || 'unknown',
+    hint: object.hint,
+    code: object.code,
+    incidentId: object.incidentId,
+    status: object.status,
+    raw: object.raw,
+  };
 }
 
 /**
@@ -73,14 +98,22 @@ function asParsed(e: unknown): BackendFailure | null {
  */
 const CODE_TEXT: Record<string, [string, string]> = {
   NOT_A_PDF: ['Выбранный файл не является PDF.', 'Выберите документ в формате PDF.'],
-  PDF_CORRUPTED: ['PDF повреждён или имеет неподдерживаемую структуру.', 'Сохраните документ заново и повторите попытку.'],
+  PDF_CORRUPTED: [
+    'PDF повреждён или имеет неподдерживаемую структуру.',
+    'Сохраните документ заново и повторите попытку.',
+  ],
   PDF_ENCRYPTED: ['PDF защищён паролем.', 'Снимите защиту или выберите другой документ.'],
-  OUT_OF_MEMORY: ['Недостаточно оперативной памяти.', 'Закройте другие программы и повторите операцию.'],
+  OUT_OF_MEMORY: [
+    'Недостаточно оперативной памяти.',
+    'Закройте другие программы и повторите операцию.',
+  ],
   CANCELLED: ['Конвертация отменена.', 'При необходимости запустите её заново.'],
   INTERRUPTED: ['Конвертация была прервана.', 'Повторите конвертацию.'],
 };
 function publicText(text: string | undefined, fallback: string): string {
-  return text && /[А-ЯЁа-яё]/.test(text) && !/Traceback|^HTTP|^TypeError:|^Error:/.test(text) ? text : fallback;
+  return text && /[А-ЯЁа-яё]/.test(text) && !/Traceback|^HTTP|^TypeError:|^Error:/.test(text)
+    ? text
+    : fallback;
 }
 
 function fromBody(status: number, body: string, fallback: string): BackendFailure {
@@ -99,15 +132,30 @@ function fromBody(status: number, body: string, fallback: string): BackendFailur
     isJson = false;
   }
 
-  if (Array.isArray(detail)) return {
-    message: 'Проверьте заполнение обязательных полей.', hint: 'Повторите действие после исправления формы.',
-    code: 'INVALID_REQUEST', status, kind,
-  };
-  if (detail && typeof detail === 'object') {
-    const d = detail as { code?: string; message?: string; hint?: string; detail?: string; incidentId?: string };
+  if (Array.isArray(detail))
     return {
-      message: localFailure(d.message || '')?.message || publicText(d.message, CODE_TEXT[d.code || '']?.[0] || statusMessage[status] || fallback),
-      hint: publicText(d.hint, CODE_TEXT[d.code || '']?.[1] || 'Откройте «Подробности» и сохраните отчёт.'),
+      message: 'Проверьте заполнение обязательных полей.',
+      hint: 'Повторите действие после исправления формы.',
+      code: 'INVALID_REQUEST',
+      status,
+      kind,
+    };
+  if (detail && typeof detail === 'object') {
+    const d = detail as {
+      code?: string;
+      message?: string;
+      hint?: string;
+      detail?: string;
+      incidentId?: string;
+    };
+    return {
+      message:
+        localFailure(d.message || '')?.message ||
+        publicText(d.message, CODE_TEXT[d.code || '']?.[0] || statusMessage[status] || fallback),
+      hint: publicText(
+        d.hint,
+        CODE_TEXT[d.code || '']?.[1] || 'Откройте «Подробности» и сохраните отчёт.',
+      ),
       code: d.code,
       status,
       kind,
@@ -116,14 +164,19 @@ function fromBody(status: number, body: string, fallback: string): BackendFailur
     };
   }
   if (typeof detail === 'string' && detail.trim()) {
-    return { ...(localFailure(detail) || { message: publicText(detail.trim(), statusMessage[status] || fallback),
-      raw: !/[А-ЯЁа-яё]/.test(detail) ? detail : undefined }), status, kind };
+    return {
+      ...(localFailure(detail) || {
+        message: publicText(detail.trim(), statusMessage[status] || fallback),
+        raw: !/[А-ЯЁа-яё]/.test(detail) ? detail : undefined,
+      }),
+      status,
+      kind,
+    };
   }
   // Не JSON, а короткая строка — это объяснение от бэкенда («Конвертер не
   // запущен»), и терять его нельзя: других следов причины может не остаться.
   // HTML от прокси, обрывки JSON и длинные простыни наружу не показываем.
-  const plain =
-    !isJson && body.trim().length <= 200 && !/^\s*[<{[]/.test(body) ? body.trim() : '';
+  const plain = !isJson && body.trim().length <= 200 && !/^\s*[<{[]/.test(body) ? body.trim() : '';
   const raw = body.slice(0, 500) || undefined;
   if (status >= 500) {
     return {
@@ -151,14 +204,27 @@ export function parseBackendError(e: unknown, fallback = 'Запрос не уд
   if (parsed) {
     const known = localFailure(parsed.message);
     if (known) return { ...parsed, ...known };
-    if (!/[А-ЯЁа-яё]/.test(parsed.message) || /Traceback|WinError|ENOENT|EACCES/.test(parsed.message))
-      return { ...parsed, message: fallback, raw: parsed.raw || parsed.message,
-        hint: parsed.hint || 'Откройте «Подробности» и сохраните отчёт.' };
+    if (
+      !/[А-ЯЁа-яё]/.test(parsed.message) ||
+      /Traceback|WinError|ENOENT|EACCES/.test(parsed.message)
+    )
+      return {
+        ...parsed,
+        message: fallback,
+        raw: parsed.raw || parsed.message,
+        hint: parsed.hint || 'Откройте «Подробности» и сохраните отчёт.',
+      };
     return parsed;
   }
 
-  const object = e && typeof e === 'object' ? e as { message?: string; error?: string } : undefined;
-  const message = e instanceof Error ? e.message : typeof e === 'string' ? e : object?.message || object?.error || '';
+  const object =
+    e && typeof e === 'object' ? (e as { message?: string; error?: string }) : undefined;
+  const message =
+    e instanceof Error
+      ? e.message
+      : typeof e === 'string'
+        ? e
+        : object?.message || object?.error || '';
   if (!message) return { message: fallback, kind: 'unknown' };
 
   if (OFFLINE_PATTERNS.some((p) => p.test(message))) {
@@ -167,13 +233,25 @@ export function parseBackendError(e: unknown, fallback = 'Запрос не уд
 
   const legacy = /HTTP error! status: (\d{3})(?:, message: ([\s\S]*))?/.exec(message);
   if (legacy) return fromBody(Number(legacy[1]), legacy[2] || '', fallback);
-  const http = HTTP_MESSAGE.exec(message.replace(/^Error invoking remote method [^:]+:\s*(?:Error:\s*)?/, ''));
+  const http = HTTP_MESSAGE.exec(
+    message.replace(/^Error invoking remote method [^:]+:\s*(?:Error:\s*)?/, ''),
+  );
   if (http) return fromBody(Number(http[1]), http[2], fallback);
 
   const local = localFailure(message);
   if (local) return local;
-  const technical = !/[А-ЯЁа-яё]/.test(message) || /Traceback|WinError|ENOENT|EACCES|ECONN|^Error:|^TypeError:|^Internal Server Error|<html/i.test(message);
-  if (technical) return { message: fallback, hint: 'Откройте «Подробности» и сохраните отчёт.', kind: 'unknown', raw: message };
+  const technical =
+    !/[А-ЯЁа-яё]/.test(message) ||
+    /Traceback|WinError|ENOENT|EACCES|ECONN|^Error:|^TypeError:|^Internal Server Error|<html/i.test(
+      message,
+    );
+  if (technical)
+    return {
+      message: fallback,
+      hint: 'Откройте «Подробности» и сохраните отчёт.',
+      kind: 'unknown',
+      raw: message,
+    };
   return { message, kind: 'unknown' };
 }
 

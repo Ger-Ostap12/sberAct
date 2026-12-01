@@ -223,7 +223,7 @@ describe('включение в РТК: подстановка по введён
   });
 
   it('без процедуры в документе ничего не подставляем', () => {
-    renderForm(d => {
+    renderForm((d) => {
       (d as any).recommendedActs = { recommendedActIds: ['final_rtk_inclusion'] };
     });
     выбратьЛицо('Юр.лицо');

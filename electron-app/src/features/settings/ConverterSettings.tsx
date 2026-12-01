@@ -35,7 +35,7 @@ const LLM_CHOICES: { value: ConverterLlmChoice; label: string }[] = [
 ];
 
 const PROFILE_LABELS: Record<string, string> = Object.fromEntries(
-  PROFILES.map((p) => [p.value, p.label])
+  PROFILES.map((p) => [p.value, p.label]),
 );
 
 const ConverterSettings: React.FC<{ open: boolean }> = ({ open }) => {
@@ -56,16 +56,13 @@ const ConverterSettings: React.FC<{ open: boolean }> = ({ open }) => {
 
   // Конвертеру выбор тоже отдаём, если он на связи: тогда его собственный
   // llm_default совпадёт с выбранным и не будет спорить с интерфейсом.
-  const pushToConverter = useCallback(
-    (patch: Parameters<typeof convertSaveSettings>[0]) => {
-      convertSaveSettings(patch)
-        .then(setRemote)
-        .catch(() => {
-          /* сайдкара нет — настройка всё равно применится полем запроса */
-        });
-    },
-    []
-  );
+  const pushToConverter = useCallback((patch: Parameters<typeof convertSaveSettings>[0]) => {
+    convertSaveSettings(patch)
+      .then(setRemote)
+      .catch(() => {
+        /* сайдкара нет — настройка всё равно применится полем запроса */
+      });
+  }, []);
 
   const changeProfile = (value: ConverterProfileChoice) => {
     setProfile(value);
@@ -76,7 +73,9 @@ const ConverterSettings: React.FC<{ open: boolean }> = ({ open }) => {
   const changeLlm = (value: ConverterLlmChoice) => {
     setLlm(value);
     setConverterLlm(value);
-    pushToConverter(value === 'auto' ? { clear_llm_default: true } : { llm_default: value === 'on' });
+    pushToConverter(
+      value === 'auto' ? { clear_llm_default: true } : { llm_default: value === 'on' },
+    );
   };
 
   const locked = remote?.locked_by_env === true;
@@ -111,8 +110,8 @@ const ConverterSettings: React.FC<{ open: boolean }> = ({ open }) => {
 
         {locked && (
           <Alert severity="info">
-            Режим задан при установке приложения (переменная окружения CONVERTER_PROFILE) и
-            выбор здесь не применится.
+            Режим задан при установке приложения (переменная окружения CONVERTER_PROFILE) и выбор
+            здесь не применится.
           </Alert>
         )}
 
@@ -139,8 +138,8 @@ const ConverterSettings: React.FC<{ open: boolean }> = ({ open }) => {
         </TextField>
 
         <Typography variant="body2" color="text.secondary">
-          Исправляет ошибки распознавания, но добавляет минуты работы и около 1,6 ГБ памяти.
-          На шаге конвертации это можно менять для каждого файла.
+          Исправляет ошибки распознавания, но добавляет минуты работы и около 1,6 ГБ памяти. На шаге
+          конвертации это можно менять для каждого файла.
         </Typography>
       </Stack>
     </Box>

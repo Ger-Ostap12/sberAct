@@ -102,17 +102,31 @@ const LlmCheckBanner: React.FC<Props> = ({ field }) => {
       )}
 
       <Stack direction="row" spacing={1} sx={{ mt: 0.25, flexWrap: 'wrap' }}>
-        <Button type="button" size="small" sx={КНОПКА}
-          onClick={() => apply(field, result.value as string)}>
+        <Button
+          type="button"
+          size="small"
+          sx={КНОПКА}
+          onClick={() => apply(field, result.value as string)}
+        >
           Подставить
         </Button>
-        <Button type="button" size="small" sx={КНОПКА} color="inherit"
-          onClick={() => dismiss(field)}>
+        <Button
+          type="button"
+          size="small"
+          sx={КНОПКА}
+          color="inherit"
+          onClick={() => dismiss(field)}
+        >
           Оставить своё
         </Button>
-        <Button type="button" size="small" sx={КНОПКА} color="inherit"
+        <Button
+          type="button"
+          size="small"
+          sx={КНОПКА}
+          color="inherit"
           aria-expanded={развёрнуто}
-          onClick={() => setРазвёрнуто((v) => !v)}>
+          onClick={() => setРазвёрнуто((v) => !v)}
+        >
           {развёрнуто ? 'Скрыть цитаты' : 'Цитаты'}
         </Button>
       </Stack>

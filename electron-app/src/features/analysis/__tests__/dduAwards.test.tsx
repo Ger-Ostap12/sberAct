@@ -3,20 +3,34 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import ClaimResolutionSection from '../sections/ClaimResolutionSection';
 import FinancesSection from '../sections/FinancesSection';
 import {
-  awardTotal, awardValue, mortgageAwardsError, withMortgageAwards,
+  awardTotal,
+  awardValue,
+  mortgageAwardsError,
+  withMortgageAwards,
 } from '../lib/mortgageAwards';
 import { buildSubmitData, SubmitDataInput } from '../lib/buildSubmitData';
 
-const values = { claimResolution: 'partial', principalDebt: '1000', interest: '200',
-  forfeit: '50', forfeitInterest1362: '20', stateDuty16: '10', totalDebt: '1270' };
+const values = {
+  claimResolution: 'partial',
+  principalDebt: '1000',
+  interest: '200',
+  forfeit: '50',
+  forfeitInterest1362: '20',
+  stateDuty16: '10',
+  totalDebt: '1270',
+};
 
 it('показывает и считает две присуждённые неустойки только для ДДУ', () => {
-  const { rerender } = render(<ClaimResolutionSection editedFields={values} mortgageKind="ddu" onFieldChange={() => {}} />);
+  const { rerender } = render(
+    <ClaimResolutionSection editedFields={values} mortgageKind="ddu" onFieldChange={() => {}} />,
+  );
   expect(screen.getAllByRole('checkbox')).toHaveLength(3);
   expect(screen.getByLabelText('Присуждённая неустойка за основной долг')).toHaveValue('50');
   expect(screen.getByLabelText('Присуждённая неустойка за проценты')).toHaveValue('20');
   expect(screen.getByLabelText('Итого присуждено')).toHaveValue('1 280,00');
-  rerender(<ClaimResolutionSection editedFields={values} mortgageKind="civil" onFieldChange={() => {}} />);
+  rerender(
+    <ClaimResolutionSection editedFields={values} mortgageKind="civil" onFieldChange={() => {}} />,
+  );
   expect(screen.queryByLabelText('Присуждённая неустойка за проценты')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Итого присуждено')).toHaveValue('1 260,00');
 });
@@ -24,14 +38,23 @@ it('показывает и считает две присуждённые не�
 it('передаёт правку второй неустойки и скрывает обе при выключении долга', () => {
   const Form = () => {
     const [fields, setFields] = React.useState<Record<string, string>>(values);
-    return <ClaimResolutionSection editedFields={fields} mortgageKind="ddu"
-      onFieldChange={(key, value) => setFields((old) => ({ ...old, [key]: value }))} />;
+    return (
+      <ClaimResolutionSection
+        editedFields={fields}
+        mortgageKind="ddu"
+        onFieldChange={(key, value) => setFields((old) => ({ ...old, [key]: value }))}
+      />
+    );
   };
   render(<Form />);
-  fireEvent.change(screen.getByLabelText('Присуждённая неустойка за проценты'), { target: { value: '5' } });
+  fireEvent.change(screen.getByLabelText('Присуждённая неустойка за проценты'), {
+    target: { value: '5' },
+  });
   expect(screen.getByLabelText('Итого присуждено')).toHaveValue('1 265,00');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Взыскать задолженность' }));
-  expect(screen.queryByLabelText('Присуждённая неустойка за основной долг')).not.toBeInTheDocument();
+  expect(
+    screen.queryByLabelText('Присуждённая неустойка за основной долг'),
+  ).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Присуждённая неустойка за проценты')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Итого присуждено')).toHaveValue('10,00');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Взыскать задолженность' }));
@@ -40,21 +63,41 @@ it('передаёт правку второй неустойки и скрыв�
 
 it('в финансовом блоке ДДУ вторая неустойка участвует в сверке', () => {
   const change = jest.fn();
-  const { rerender } = render(<FinancesSection mode="mortgage" mortgageKind="ddu"
-    editedFields={values} onFieldChange={change} />);
+  const { rerender } = render(
+    <FinancesSection
+      mode="mortgage"
+      mortgageKind="ddu"
+      editedFields={values}
+      onFieldChange={change}
+    />,
+  );
   expect(screen.getByText('Неустойка за просроченный основной долг:')).toBeInTheDocument();
   expect(screen.getByLabelText('Неустойка за просроченные проценты')).toHaveValue('20');
   expect(screen.getByText(/Расчеты корректны/)).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Неустойка за просроченные проценты'), { target: { value: '30' } });
+  fireEvent.change(screen.getByLabelText('Неустойка за просроченные проценты'), {
+    target: { value: '30' },
+  });
   expect(change).toHaveBeenCalledWith('forfeitInterest1362', '30');
-  rerender(<FinancesSection mode="mortgage" mortgageKind="ddu"
-    editedFields={{ ...values, forfeitInterest1362: '30' }} onFieldChange={change} />);
+  rerender(
+    <FinancesSection
+      mode="mortgage"
+      mortgageKind="ddu"
+      editedFields={{ ...values, forfeitInterest1362: '30' }}
+      onFieldChange={change}
+    />,
+  );
   expect(screen.getByText(/Не сходится/)).toBeInTheDocument();
 });
 
 it.each(['civil'] as const)('в финансовом блоке %s вторая неустойка не используется', (kind) => {
-  render(<FinancesSection mode="mortgage" mortgageKind={kind}
-    editedFields={{ ...values, totalDebt: '1250' }} onFieldChange={() => {}} />);
+  render(
+    <FinancesSection
+      mode="mortgage"
+      mortgageKind={kind}
+      editedFields={{ ...values, totalDebt: '1250' }}
+      onFieldChange={() => {}}
+    />,
+  );
   expect(screen.queryByLabelText('Неустойка за просроченные проценты')).not.toBeInTheDocument();
   expect(screen.getByText(/Расчеты корректны/)).toBeInTheDocument();
 });
@@ -78,9 +121,20 @@ it.each(['-1', 'abc', '1.001', 'NaN'])('проверяет вторую прис
 });
 
 it('не восстанавливает очищенные поля из скрытых устаревших алиасов', () => {
-  const fields = { ...values, principalDebt: '', loanDebt: '', principalDebt13: '999',
-    interest: '', interest14: '900', forfeit: '', forfeit15: '800', penalties: '700',
-    stateDuty16: '', stateDuty: '600', forfeitInterest1362: '' };
+  const fields = {
+    ...values,
+    principalDebt: '',
+    loanDebt: '',
+    principalDebt13: '999',
+    interest: '',
+    interest14: '900',
+    forfeit: '',
+    forfeit15: '800',
+    penalties: '700',
+    stateDuty16: '',
+    stateDuty: '600',
+    forfeitInterest1362: '',
+  };
   expect(awardValue(fields, 'mortgageAwardPrincipal', 'ddu')).toBe('');
   expect(awardValue(fields, 'mortgageAwardInterest', 'ddu')).toBe('');
   expect(awardValue(fields, 'mortgageAwardPenalty', 'ddu')).toBe('');
@@ -90,22 +144,44 @@ it('не восстанавливает очищенные поля из скр�
 });
 
 it.each(['full', 'deny'])('при %s не показывает дополнительные суммы ДДУ', (claimResolution) => {
-  render(<ClaimResolutionSection mortgageKind="ddu" editedFields={{ ...values, claimResolution }}
-    onFieldChange={() => {}} />);
+  render(
+    <ClaimResolutionSection
+      mortgageKind="ddu"
+      editedFields={{ ...values, claimResolution }}
+      onFieldChange={() => {}}
+    />,
+  );
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Присуждённая неустойка за проценты')).not.toBeInTheDocument();
 });
 
 it('сохраняет исходные значения двух неустоек при передаче и согласует алиасы', () => {
   const input: SubmitDataInput = {
-    analysisResult: { documentType: 'mortgage_claim', confidence: 1, entityType: 'individual',
-      fields: { ...values, forfeit15: '999', interest14: '888' }, obligations: [],
-      collaterals: [], thirdParties: [], debtors: [], rawText: '',
-      metadata: { pageCount: 1, wordCount: 1, language: 'ru' } },
-    editedFields: { claimResolution: 'partial', forfeit: '0', interest: '80',
-      mortgageAwardInterestPenalty: '5' },
-    entityType: 'individual', collateralOption: 'no_collateral', debtorStatus: null,
-    applicationKind: 'initiation', selectedActs: [], documentCategory: 'mortgage', mortgageKind: 'ddu',
+    analysisResult: {
+      documentType: 'mortgage_claim',
+      confidence: 1,
+      entityType: 'individual',
+      fields: { ...values, forfeit15: '999', interest14: '888' },
+      obligations: [],
+      collaterals: [],
+      thirdParties: [],
+      debtors: [],
+      rawText: '',
+      metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
+    },
+    editedFields: {
+      claimResolution: 'partial',
+      forfeit: '0',
+      interest: '80',
+      mortgageAwardInterestPenalty: '5',
+    },
+    entityType: 'individual',
+    collateralOption: 'no_collateral',
+    debtorStatus: null,
+    applicationKind: 'initiation',
+    selectedActs: [],
+    documentCategory: 'mortgage',
+    mortgageKind: 'ddu',
   };
   const result = buildSubmitData(input).fields;
   expect(result.forfeit).toBe('0');
