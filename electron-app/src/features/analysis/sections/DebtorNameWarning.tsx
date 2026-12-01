@@ -24,9 +24,8 @@ const DebtorNameWarning: React.FC<DebtorNameWarningProps> = ({ warning }) => {
   return (
     <Alert severity="warning" sx={{ mb: 2 }}>
       <AlertTitle>Перепроверьте имя должника</AlertTitle>
-      Автоматически извлечено «{warning.regexName}», но второй способ проверки
-      нашёл «{warning.semanticName}». Сверьте ФИО/наименование должника с текстом
-      документа вручную.
+      Автоматически извлечено «{warning.regexName}», но второй способ проверки нашёл «
+      {warning.semanticName}». Сверьте ФИО/наименование должника с текстом документа вручную.
     </Alert>
   );
 };

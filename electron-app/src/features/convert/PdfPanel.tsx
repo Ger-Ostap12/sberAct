@@ -87,7 +87,7 @@ const PdfPanel: React.FC<PdfPanelProps> = ({ file }) => {
       }
     };
 
-    render();
+    void render();
     return () => {
       cancelled = true;
     };

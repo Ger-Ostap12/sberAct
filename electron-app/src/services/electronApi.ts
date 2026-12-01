@@ -65,7 +65,6 @@ export interface ConvertScanFlags {
   profile?: string;
 }
 
-
 /** Одна подсказка теневого LLM-слоя. Ничего не подставляет — только сигнал. */
 export interface LlmHint {
   /** Ключ поля формы: `courtName`, `debtors[0].inn`, `mortgageProperties[1].address`. */
@@ -271,8 +270,20 @@ export interface DocxTextResult {
 export interface ElectronAPI {
   diagnosticsRecord?: (entry: DiagnosticEvent) => Promise<void>;
   diagnosticsSnapshot?: () => Promise<unknown>;
-  diagnosticsSave?: (text: string) => Promise<{ saved: boolean; error?: string; code?: string; hint?: string; incidentId?: string }>;
-  diagnosticsCopy?: (text: string) => Promise<void | { copied: boolean; error?: string; code?: string; hint?: string; incidentId?: string }>;
+  diagnosticsSave?: (text: string) => Promise<{
+    saved: boolean;
+    error?: string;
+    code?: string;
+    hint?: string;
+    incidentId?: string;
+  }>;
+  diagnosticsCopy?: (text: string) => Promise<void | {
+    copied: boolean;
+    error?: string;
+    code?: string;
+    hint?: string;
+    incidentId?: string;
+  }>;
   onDiagnostic?: (callback: (entry: DiagnosticEvent) => void) => () => void;
   isReady: () => boolean;
   /** Токен доступа к бэкенду; пусто — бэкенд поднят снаружи и токена не требует. */
@@ -303,12 +314,12 @@ export interface ElectronAPI {
   convertScan: (
     file: File,
     flags?: ConvertScanFlags,
-    jobKey?: string
+    jobKey?: string,
   ) => Promise<{ job_id: string; reused?: boolean; warning?: string | null }>;
   /** Конвертация нативного PDF (pdf2docx), возвращает job_id. */
   convertNative: (
     file: File,
-    jobKey?: string
+    jobKey?: string,
   ) => Promise<{ job_id: string; reused?: boolean; warning?: string | null }>;
   /** Поллинг статуса задачи конвертации. */
   convertStatus: (jobId: string) => Promise<ConvertJobStatus>;
@@ -351,8 +362,11 @@ export interface ElectronAPI {
   /** Прогреть модель заранее; «лучшее усилие», ошибки проглатываются. */
   llmWarmup?: () => Promise<void>;
   /** Поставить задачу проверки. Сайдкар поднимает backend сам. */
-  llmHintsStart?: (rawText: string, regex: Record<string, string>,
-    mortgageKind?: string) => Promise<{ job_id: string }>;
+  llmHintsStart?: (
+    rawText: string,
+    regex: Record<string, string>,
+    mortgageKind?: string,
+  ) => Promise<{ job_id: string }>;
   /** Состояние задачи; `hints` растёт по мере готовности блоков. */
   llmHintsStatus?: (jobId: string) => Promise<LlmHintsStatus>;
   /** Отменить задачу — она занимает почти все ядра, бросать её нельзя. */
@@ -369,7 +383,9 @@ export interface ElectronAPI {
   /** Скачать app-обновление в staging electron-updater. */
   updateDownload?: () => Promise<{ ok: boolean; error?: string }>;
   /** Применить: converter-sync + установка/перезапуск. */
-  updateApply?: (opts: UpdateApplyOptions) => Promise<{ ok: boolean; restarting?: boolean; error?: string }>;
+  updateApply?: (
+    opts: UpdateApplyOptions,
+  ) => Promise<{ ok: boolean; restarting?: boolean; error?: string }>;
   /** Прогресс скачивания app-обновления. Возвращает функцию отписки. */
   onUpdateProgress?: (cb: (p: UpdateDownloadProgress) => void) => () => void;
   /** Прогресс копирования файлов конвертера. Возвращает функцию отписки. */
@@ -426,8 +442,7 @@ declare global {
 }
 
 /** Доступен ли настоящий мост Electron (десктоп). В браузере — false. */
-export const hasElectronAPI = (): boolean =>
-  typeof window !== 'undefined' && !!window.electronAPI;
+export const hasElectronAPI = (): boolean => typeof window !== 'undefined' && !!window.electronAPI;
 
 /**
  * Возвращает типизированный `electronAPI` или кидает понятную ошибку, если мост
@@ -436,9 +451,7 @@ export const hasElectronAPI = (): boolean =>
 export const getElectronAPI = (): ElectronAPI => {
   const api = typeof window !== 'undefined' ? window.electronAPI : undefined;
   if (!api) {
-    throw new Error(
-      'Electron API не доступен. Убедитесь, что приложение запущено в Electron.'
-    );
+    throw new Error('Electron API не доступен. Убедитесь, что приложение запущено в Electron.');
   }
   return api;
 };
@@ -453,25 +466,27 @@ export const getApi = (): ElectronAPI =>
 // ── Тонкие обёртки: единый вход для компонентов (работают и в Electron, и в браузере) ──
 
 export const analyzeDocument = (input: File | string): Promise<AnalysisResult> =>
-  guarded('Не удалось проанализировать документ.', () => getApi().analyzeDocument(input, isLlmHintsEnabled()));
+  guarded('Не удалось проанализировать документ.', () =>
+    getApi().analyzeDocument(input, isLlmHintsEnabled()),
+  );
 
-export const generateDocument = (
-  req: GenerateDocumentRequest
-): Promise<GenerateDocumentResult> => guarded('Не удалось сформировать документы.', () => getApi().generateDocument(req));
+export const generateDocument = (req: GenerateDocumentRequest): Promise<GenerateDocumentResult> =>
+  guarded('Не удалось сформировать документы.', () => getApi().generateDocument(req));
 
 export const downloadDocument = (documentId: string): Promise<DownloadResult> =>
   guarded('Не удалось сохранить документ.', () => getApi().downloadDocument(documentId));
 
-export const downloadAllDocuments = (
-  data: DownloadAllDocumentsRequest
-): Promise<DownloadResult> => guarded('Не удалось сохранить архив.', () => getApi().downloadAllDocuments(data));
+export const downloadAllDocuments = (data: DownloadAllDocumentsRequest): Promise<DownloadResult> =>
+  guarded('Не удалось сохранить архив.', () => getApi().downloadAllDocuments(data));
 
 export const getExtractedData = (): Promise<ExtractedData | null> =>
   guarded('Не удалось выполнить действие.', () => getApi().getExtractedData());
 
-export const selectFile = (): Promise<string | null> => guarded('Не удалось выбрать файл.', () => getApi().selectFile());
+export const selectFile = (): Promise<string | null> =>
+  guarded('Не удалось выбрать файл.', () => getApi().selectFile());
 
-export const getBanks = (): Promise<Bank[]> => guarded('Не удалось получить список кредиторов.', () => getApi().getBanks());
+export const getBanks = (): Promise<Bank[]> =>
+  guarded('Не удалось получить список кредиторов.', () => getApi().getBanks());
 
 export const getGuardianshipOffices = (): Promise<GuardianshipOffice[]> =>
   guarded('Не удалось получить список органов опеки.', () => getApi().getGuardianshipOffices());
@@ -479,34 +494,40 @@ export const getGuardianshipOffices = (): Promise<GuardianshipOffice[]> =>
 // ── Convert-шаг ──
 
 export const analyzeText = (text: string, pageCount?: number): Promise<AnalysisResult> =>
-  guarded('Не удалось проанализировать текст.', () => getApi().analyzeText(text, pageCount, isLlmHintsEnabled()));
+  guarded('Не удалось проанализировать текст.', () =>
+    getApi().analyzeText(text, pageCount, isLlmHintsEnabled()),
+  );
 
 export const convertAnalyze = (file: File): Promise<ConvertClassifyResult> =>
   guarded('Не удалось проверить PDF.', () => getApi().convertAnalyze(file));
 
-export const converterWarmup = (): Promise<void> => guarded('Не удалось подготовить конвертер.', () => getApi().converterWarmup());
+export const converterWarmup = (): Promise<void> =>
+  guarded('Не удалось подготовить конвертер.', () => getApi().converterWarmup());
 
 export const convertScan = (
   file: File,
   flags?: ConvertScanFlags,
-  jobKey?: string
+  jobKey?: string,
 ): Promise<{ job_id: string; reused?: boolean; warning?: string | null }> =>
   guarded('Не удалось начать распознавание PDF.', () => getApi().convertScan(file, flags, jobKey));
 
 export const convertNative = (
   file: File,
-  jobKey?: string
+  jobKey?: string,
 ): Promise<{ job_id: string; reused?: boolean; warning?: string | null }> =>
   guarded('Не удалось преобразовать PDF.', () => getApi().convertNative(file, jobKey));
 
 export const convertStatus = (jobId: string): Promise<ConvertJobStatus> =>
   guarded('Не удалось получить состояние конвертации.', () => getApi().convertStatus(jobId));
 
-export const convertHealth = (): Promise<ConvertHealthResult> => guarded('Не удалось проверить компоненты конвертера.', () => getApi().convertHealth());
+export const convertHealth = (): Promise<ConvertHealthResult> =>
+  guarded('Не удалось проверить компоненты конвертера.', () => getApi().convertHealth());
 
-export const convertProfile = (): Promise<ConvertProfile> => guarded('Не удалось выполнить действие.', () => getApi().convertProfile());
+export const convertProfile = (): Promise<ConvertProfile> =>
+  guarded('Не удалось выполнить действие.', () => getApi().convertProfile());
 
-export const convertSettings = (): Promise<ConvertSettings> => guarded('Не удалось получить настройки конвертера.', () => getApi().convertSettings());
+export const convertSettings = (): Promise<ConvertSettings> =>
+  guarded('Не удалось получить настройки конвертера.', () => getApi().convertSettings());
 
 export const convertSaveSettings = (patch: ConvertSettingsPatch): Promise<ConvertSettings> =>
   guarded('Не удалось сохранить настройки конвертера.', () => getApi().convertSaveSettings(patch));
@@ -519,8 +540,9 @@ export const convertPolish = (jobId: string): Promise<{ job_id: string; status: 
 
 export const convertLog = (
   jobId: string,
-  tail?: number
-): Promise<{ job_id: string; text: string }> => guarded('Не удалось прочитать журнал конвертации.', () => getApi().convertLog(jobId, tail));
+  tail?: number,
+): Promise<{ job_id: string; text: string }> =>
+  guarded('Не удалось прочитать журнал конвертации.', () => getApi().convertLog(jobId, tail));
 
 export const convertDownload = (jobId: string): Promise<Blob> =>
   guarded('Не удалось получить результат конвертации.', () => getApi().convertDownload(jobId));
@@ -529,7 +551,9 @@ export const docxText = (docx: Blob): Promise<DocxTextResult> =>
   guarded('Не удалось прочитать текст документа.', () => getApi().docxText(docx));
 
 export const docxApplyEdits = (docx: Blob, editedText: string): Promise<Blob> =>
-  guarded('Не удалось сохранить правки документа.', () => getApi().docxApplyEdits(docx, editedText));
+  guarded('Не удалось сохранить правки документа.', () =>
+    getApi().docxApplyEdits(docx, editedText),
+  );
 
 /** true — UI может (и должен) управлять процессом конвертера (десктоп). */
 export const isConverterManaged = (): boolean => getApi().converterManaged;
@@ -540,11 +564,14 @@ export const isConverterManaged = (): boolean => getApi().converterManaged;
 // Electron, поэтому сторож простоя (CONVERTER_IDLE_TIMEOUT_S) не мог погасить
 // процесс, запущенный не им, — конвертер держал ~3.5 ГБ до закрытия приложения.
 // Единый владелец = backend: один код старта/остановки/простоя на оба режима.
-export const converterStart = (): Promise<ConverterStartResult> => guarded('Не удалось запустить конвертер.', () => webApi.converterStart());
+export const converterStart = (): Promise<ConverterStartResult> =>
+  guarded('Не удалось запустить конвертер.', () => webApi.converterStart());
 
-export const converterStop = (): Promise<{ ok: boolean }> => guarded('Не удалось остановить конвертер.', () => webApi.converterStop());
+export const converterStop = (): Promise<{ ok: boolean }> =>
+  guarded('Не удалось остановить конвертер.', () => webApi.converterStop());
 
-export const converterStatus = (): Promise<ConverterProcessStatus> => guarded('Не удалось проверить конвертер.', () => webApi.converterStatus());
+export const converterStatus = (): Promise<ConverterProcessStatus> =>
+  guarded('Не удалось проверить конвертер.', () => webApi.converterStatus());
 
 // ── Теневые LLM-подсказки ──
 // Тоже всегда через webApi, по той же причине, что и конвертер: жизненным
@@ -573,7 +600,8 @@ export const journalAppend = (rows: unknown[]): Promise<void> => webApi.journalA
 export const journalText = (): Promise<string> => webApi.journalText!();
 
 /** Версия приложения (десктоп — из main-процесса; браузер — REACT_APP_VERSION). */
-export const getAppVersion = (): Promise<string> => guarded('Не удалось выполнить действие.', () => getApi().getAppVersion());
+export const getAppVersion = (): Promise<string> =>
+  guarded('Не удалось выполнить действие.', () => getApi().getAppVersion());
 
 // ── Офлайн-обновление с флешки (только десктоп) ──
 export const updateCheck = (chosenPath?: string): Promise<UpdateCheckResult> =>
@@ -585,13 +613,14 @@ export const updateAutoDetect = (): Promise<{ ok: boolean; path: string | null }
 export const updateDownload = (): Promise<{ ok: boolean; error?: string }> =>
   getElectronAPI().updateDownload!();
 export const updateApply = (
-  opts: UpdateApplyOptions
+  opts: UpdateApplyOptions,
 ): Promise<{ ok: boolean; restarting?: boolean; error?: string }> =>
   getElectronAPI().updateApply!(opts);
 export const onUpdateProgress = (cb: (p: UpdateDownloadProgress) => void): (() => void) =>
   getElectronAPI().onUpdateProgress!(cb);
-export const onConverterProgress = (cb: (p: { done: number; total: number }) => void): (() => void) =>
-  getElectronAPI().onConverterProgress!(cb);
+export const onConverterProgress = (
+  cb: (p: { done: number; total: number }) => void,
+): (() => void) => getElectronAPI().onConverterProgress!(cb);
 export const onUpdateError = (cb: (message: string) => void): (() => void) =>
   getElectronAPI().onUpdateError!(cb);
 
@@ -599,7 +628,7 @@ export const onUpdateError = (cb: (message: string) => void): (() => void) =>
 export const toggleDevTools = (): void => {
   const api = typeof window !== 'undefined' ? window.electronAPI : undefined;
   if (api && typeof api.toggleDevTools === 'function') {
-    api.toggleDevTools();
+    void api.toggleDevTools();
   } else if (typeof window !== 'undefined' && typeof window.openDevTools === 'function') {
     window.openDevTools();
   } else {

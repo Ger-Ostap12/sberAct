@@ -7,7 +7,8 @@ describe('EntityTypeWarning', () => {
     documentType: 'initiation_legal',
     expectedEntityType: 'legal' as const,
     actualEntityType: 'individual',
-    message: 'Тип документа предполагает тип лица должника, отличный от определённого по реквизитам.',
+    message:
+      'Тип документа предполагает тип лица должника, отличный от определённого по реквизитам.',
   };
 
   it('не рендерится без предупреждения (согласие regex и реквизитов)', () => {

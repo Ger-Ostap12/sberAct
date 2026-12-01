@@ -59,7 +59,14 @@ describe('FieldIssuesPanel', () => {
   it('имя поля записи должника берётся по базовому ключу', () => {
     render(
       <FieldIssuesPanel
-        issues={[{ field: 'debtors[0].address', reason: 'нет адресных признаков', value: 'ПАО Сбер', cleared: true }]}
+        issues={[
+          {
+            field: 'debtors[0].address',
+            reason: 'нет адресных признаков',
+            value: 'ПАО Сбер',
+            cleared: true,
+          },
+        ]}
       />,
     );
     expect(screen.getByText('Адрес должника')).toBeInTheDocument();
@@ -70,7 +77,14 @@ describe('FieldIssuesPanel', () => {
     // поспели, и юрист видел в панели «debtors[0].inn».
     render(
       <FieldIssuesPanel
-        issues={[{ field: 'debtors[0].inn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: false }]}
+        issues={[
+          {
+            field: 'debtors[0].inn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: false,
+          },
+        ]}
       />,
     );
     expect(screen.getByText(/ИНН должника \(карточка\)/)).toBeInTheDocument();
@@ -83,12 +97,14 @@ describe('FieldIssuesPanel', () => {
     // помечает такую карточку, и панель обязана назвать поле по-человечески.
     render(
       <FieldIssuesPanel
-        issues={[{
-          field: 'obligations[0].obligationType',
-          reason: 'вид обязательства не определён: в документе нет известного вида основания',
-          value: 'Договор',
-          cleared: false,
-        }]}
+        issues={[
+          {
+            field: 'obligations[0].obligationType',
+            reason: 'вид обязательства не определён: в документе нет известного вида основания',
+            value: 'Договор',
+            cleared: false,
+          },
+        ]}
       />,
     );
     expect(screen.getByText('Вид обязательства')).toBeInTheDocument();
@@ -107,7 +123,11 @@ describe('FieldIssuesPanel', () => {
     ['creditors[0].name', 'Кредитор'],
     ['creditors[7].address', 'Адрес кредитора №8'],
   ])('поле грамматики %s получает метку «%s», а не ключ', (field, label) => {
-    render(<FieldIssuesPanel issues={[{ field, reason: 'причина', value: 'значение', cleared: false }]} />);
+    render(
+      <FieldIssuesPanel
+        issues={[{ field, reason: 'причина', value: 'значение', cleared: false }]}
+      />,
+    );
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.queryByText(field)).not.toBeInTheDocument();
   });
@@ -119,9 +139,24 @@ describe('FieldIssuesPanel', () => {
     render(
       <FieldIssuesPanel
         issues={[
-          { field: 'inn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: false },
-          { field: 'companyInn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: false },
-          { field: 'debtors[0].inn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: false },
+          {
+            field: 'inn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: false,
+          },
+          {
+            field: 'companyInn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: false,
+          },
+          {
+            field: 'debtors[0].inn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: false,
+          },
         ]}
       />,
     );
@@ -137,8 +172,18 @@ describe('FieldIssuesPanel', () => {
     render(
       <FieldIssuesPanel
         issues={[
-          { field: 'inn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: false },
-          { field: 'creditorInn', reason: 'INN не проходит контрольную сумму', value: '770708389311', cleared: false },
+          {
+            field: 'inn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: false,
+          },
+          {
+            field: 'creditorInn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '770708389311',
+            cleared: false,
+          },
         ]}
       />,
     );
@@ -152,8 +197,18 @@ describe('FieldIssuesPanel', () => {
     render(
       <FieldIssuesPanel
         issues={[
-          { field: 'inn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: false },
-          { field: 'companyInn', reason: 'INN не проходит контрольную сумму', value: '612102429513', cleared: true },
+          {
+            field: 'inn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: false,
+          },
+          {
+            field: 'companyInn',
+            reason: 'INN не проходит контрольную сумму',
+            value: '612102429513',
+            cleared: true,
+          },
         ]}
       />,
     );

@@ -194,7 +194,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       activeJob.current = null;
       stopPolling();
     },
-    [file, stopPolling]
+    [file, stopPolling],
   );
 
   // Подъём конвертера + классификация PDF (авто, при входе на шаг)
@@ -212,8 +212,18 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
         started = await converterStart();
         if (cancelled) return;
         if (started.ok) break;
-        if (['CONVERTER_NOT_INSTALLED', 'CONVERTER_DEPENDENCY_MISSING', 'CONVERTER_LIBRARY_MISSING',
-          'CONVERTER_ACCESS_DENIED', 'CONVERTER_PORT_IN_USE', 'CONVERTER_OUT_OF_MEMORY', 'CONVERTER_FILE_MISSING'].includes(started.code || '')) break;
+        if (
+          [
+            'CONVERTER_NOT_INSTALLED',
+            'CONVERTER_DEPENDENCY_MISSING',
+            'CONVERTER_LIBRARY_MISSING',
+            'CONVERTER_ACCESS_DENIED',
+            'CONVERTER_PORT_IN_USE',
+            'CONVERTER_OUT_OF_MEMORY',
+            'CONVERTER_FILE_MISSING',
+          ].includes(started.code || '')
+        )
+          break;
         await new Promise((r) => setTimeout(r, 3000));
       }
       if (cancelled) return;
@@ -259,7 +269,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       }
       if (!cancelled) setPhase('ready');
     };
-    boot();
+    void boot();
     return () => {
       cancelled = true;
     };
@@ -272,7 +282,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       setError(parseBackendError(cause, fallback));
       setPhase('error');
     },
-    [stopPolling]
+    [stopPolling],
   );
 
   // Отмена пользователем — не ошибка: возвращаем на выбор режима с пометкой.
@@ -302,9 +312,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       const flags: ConvertScanFlags =
         chosenProfile === 'auto' ? scanFlags : { ...scanFlags, profile: chosenProfile };
       const started =
-        mode === 'native'
-          ? await convertNative(file, key)
-          : await convertScan(file, flags, key);
+        mode === 'native' ? await convertNative(file, key) : await convertScan(file, flags, key);
       const jobId = started.job_id;
       // Предупреждение сервера: текстовый слой в скан-режиме или мало памяти
       // под этот файл. Работу не запрещает.
@@ -315,7 +323,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       // Подряд неудачных опросов. Сбрасывается любым успешным ответом.
       let failures = 0;
       const schedule = (delay: number) => {
-        pollTimer.current = setTimeout(tick, delay);
+        pollTimer.current = setTimeout(() => void tick(), delay);
       };
       const tick = async () => {
         try {
@@ -601,8 +609,8 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
           <DialogTitle>Доочистить текст?</DialogTitle>
           <DialogContent>
             <Typography variant="body2">
-              Нейросеть перепроверит распознанный текст и заменит его целиком — ваши правки в
-              этом окне потеряются. Скачанные файлы не меняются.
+              Нейросеть перепроверит распознанный текст и заменит его целиком — ваши правки в этом
+              окне потеряются. Скачанные файлы не меняются.
             </Typography>
           </DialogContent>
           <DialogActions>
@@ -702,7 +710,12 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
                 <Alert
                   severity="warning"
                   action={
-                    <Button color="inherit" size="small" onClick={handleRecheckHealth} disabled={healthBusy}>
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={handleRecheckHealth}
+                      disabled={healthBusy}
+                    >
                       {healthBusy ? 'Проверяем…' : 'Проверить снова'}
                     </Button>
                   }

@@ -16,7 +16,12 @@ const tp = (over: Partial<ThirdParty> = {}): ThirdParty => ({
 describe('ThirdPartiesSection — ОГРН по режиму', () => {
   it('банкротство: поля ОГРН нет', () => {
     render(
-      <ThirdPartiesSection thirdParties={[tp()]} onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} />,
+      <ThirdPartiesSection
+        thirdParties={[tp()]}
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+      />,
     );
     expect(screen.getByText('ИНН:')).toBeInTheDocument();
     expect(screen.queryByText('ОГРН:')).not.toBeInTheDocument();

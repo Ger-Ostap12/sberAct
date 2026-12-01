@@ -4,16 +4,25 @@ import ClaimResolutionSection from '../ClaimResolutionSection';
 import { MortgageKind } from '../../../../types';
 
 const initial = {
-  claimResolution: 'full', principalDebt: '1000', interest: '200', forfeit: '50', stateDuty16: '10',
+  claimResolution: 'full',
+  principalDebt: '1000',
+  interest: '200',
+  forfeit: '50',
+  stateDuty16: '10',
 };
 
 const Form = ({ kind = 'civil' }: { kind?: MortgageKind }) => {
   const [fields, setFields] = React.useState<Record<string, string>>(initial);
-  return <>
-    <ClaimResolutionSection editedFields={fields} mortgageKind={kind}
-      onFieldChange={(key, value) => setFields((previous) => ({ ...previous, [key]: value }))} />
-    <output data-testid="original-principal">{fields.principalDebt}</output>
-  </>;
+  return (
+    <>
+      <ClaimResolutionSection
+        editedFields={fields}
+        mortgageKind={kind}
+        onFieldChange={(key, value) => setFields((previous) => ({ ...previous, [key]: value }))}
+      />
+      <output data-testid="original-principal">{fields.principalDebt}</output>
+    </>
+  );
 };
 
 it('показывает дополнительные настройки только при частичном удовлетворении', () => {
@@ -30,7 +39,9 @@ it('показывает дополнительные настройки тол�
 it('сохраняет отдельные суммы при переключении исходов и требований', () => {
   render(<Form />);
   fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить частично' }));
-  fireEvent.change(screen.getByLabelText('Присуждённый основной долг'), { target: { value: '700' } });
+  fireEvent.change(screen.getByLabelText('Присуждённый основной долг'), {
+    target: { value: '700' },
+  });
   expect(screen.getByLabelText('Итого присуждено')).toHaveValue('960,00');
   expect(screen.getByTestId('original-principal')).toHaveTextContent('1000');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Взыскать задолженность' }));
@@ -47,16 +58,23 @@ it('сохраняет отдельные суммы при переключен
 it('показывает ошибку при отклонении всех требований и неверной сумме', () => {
   render(<Form />);
   fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить частично' }));
-  fireEvent.change(screen.getByLabelText('Присуждённый основной долг'), { target: { value: '-1' } });
+  fireEvent.change(screen.getByLabelText('Присуждённый основной долг'), {
+    target: { value: '-1' },
+  });
   expect(screen.getByRole('alert')).toHaveTextContent('неотрицательными');
   screen.getAllByRole('checkbox').forEach((checkbox) => fireEvent.click(checkbox));
   expect(screen.getByRole('alert')).toHaveTextContent('Все требования отклонены');
 });
 
-it.each(['military'] as const)('рисует отдельные требования и проверяет незаполненные суммы ЦЖЗ для %s', (kind) => {
-  render(<Form kind={kind} />);
-  fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить частично' }));
-  expect(screen.getAllByRole('checkbox')).toHaveLength(7);
-  expect(screen.getByRole('checkbox', { name: 'Росвоенипотека: взыскать задолженность по ЦЖЗ' })).toBeChecked();
-  expect(screen.getByRole('alert')).toHaveTextContent('положительную');
-});
+it.each(['military'] as const)(
+  'рисует отдельные требования и проверяет незаполненные суммы ЦЖЗ для %s',
+  (kind) => {
+    render(<Form kind={kind} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить частично' }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    expect(
+      screen.getByRole('checkbox', { name: 'Росвоенипотека: взыскать задолженность по ЦЖЗ' }),
+    ).toBeChecked();
+    expect(screen.getByRole('alert')).toHaveTextContent('положительную');
+  },
+);

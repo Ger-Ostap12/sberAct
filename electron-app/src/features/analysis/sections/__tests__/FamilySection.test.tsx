@@ -4,8 +4,16 @@ import FamilySection from '../FamilySection';
 import { GuardianshipOffice } from '../../../../shared/constants/guardianship';
 
 const OFFICES: GuardianshipOffice[] = [
-  { district: 'Кировский', NAME: 'Отдел образования по Кировскому району', ADDRESS: '344002, ул. Московская, 76' },
-  { district: 'Ленинский', NAME: 'МКУ Отдел образования Ленинского района', ADDRESS: '344002, пер. Островского, 35' },
+  {
+    district: 'Кировский',
+    NAME: 'Отдел образования по Кировскому району',
+    ADDRESS: '344002, ул. Московская, 76',
+  },
+  {
+    district: 'Ленинский',
+    NAME: 'МКУ Отдел образования Ленинского района',
+    ADDRESS: '344002, пер. Островского, 35',
+  },
 ];
 
 const renderSection = (fields: Record<string, string> = {}) => {
@@ -29,20 +37,29 @@ describe('FamilySection — семья самобанкрота', () => {
 
   it('не открывает больше пяти слотов', () => {
     renderSection({
-      childName_1: 'А А А', childName_2: 'Б Б Б', childName_3: 'В В В',
-      childName_4: 'Г Г Г', childName_5: 'Д Д Д',
+      childName_1: 'А А А',
+      childName_2: 'Б Б Б',
+      childName_3: 'В В В',
+      childName_4: 'Г Г Г',
+      childName_5: 'Д Д Д',
     });
     expect(screen.getByText('ФИО ребёнка 5:')).toBeInTheDocument();
     expect(screen.queryByText('ФИО ребёнка 6:')).not.toBeInTheDocument();
   });
 
   it('подставляет наименование и адрес органа опеки по выбранному району', () => {
-    const onFieldChange = renderSection();
+    const onFieldChange = renderSection(); // eslint-disable-line testing-library/render-result-naming-convention
     fireEvent.mouseDown(screen.getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: 'Ленинский' }));
     expect(onFieldChange).toHaveBeenCalledWith('guardianshipDistrict', 'Ленинский');
-    expect(onFieldChange).toHaveBeenCalledWith('guardianshipName', 'МКУ Отдел образования Ленинского района');
-    expect(onFieldChange).toHaveBeenCalledWith('guardianshipAddress', '344002, пер. Островского, 35');
+    expect(onFieldChange).toHaveBeenCalledWith(
+      'guardianshipName',
+      'МКУ Отдел образования Ленинского района',
+    );
+    expect(onFieldChange).toHaveBeenCalledWith(
+      'guardianshipAddress',
+      '344002, пер. Островского, 35',
+    );
   });
 
   it('предупреждает, когда улица относится к нескольким районам', () => {

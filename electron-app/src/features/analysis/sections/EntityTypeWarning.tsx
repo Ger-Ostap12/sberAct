@@ -31,8 +31,8 @@ const EntityTypeWarning: React.FC<EntityTypeWarningProps> = ({ warning }) => {
   return (
     <Alert severity="warning" sx={{ mb: 2 }}>
       <AlertTitle>Перепроверьте тип лица должника</AlertTitle>
-      Тип документа предполагает «{entityLabel(warning.expectedEntityType)}», но по
-      реквизитам (ИНН/ОГРНИП, наименование должника) похоже на «{entityLabel(warning.actualEntityType)}».
+      Тип документа предполагает «{entityLabel(warning.expectedEntityType)}», но по реквизитам
+      (ИНН/ОГРНИП, наименование должника) похоже на «{entityLabel(warning.actualEntityType)}».
       Сверьте «Выбор лица» ниже с текстом документа вручную.
     </Alert>
   );

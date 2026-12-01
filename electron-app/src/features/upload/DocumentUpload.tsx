@@ -9,7 +9,7 @@ import {
   Button,
   Alert,
   CircularProgress,
-  Paper
+  Paper,
 } from '@mui/material';
 import UploadIcon from '@mui/icons-material/CloudUpload';
 import FileIcon from '@mui/icons-material/Description';
@@ -52,66 +52,70 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
   const [error, setError] = useState<string | BackendFailure | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
-  const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    if (acceptedFiles.length === 0) return;
+  const onDrop = useCallback(
+    async (acceptedFiles: File[]) => {
+      if (acceptedFiles.length === 0) return;
 
-    const file = acceptedFiles[0];
+      const file = acceptedFiles[0];
 
-    // Проверяем тип файла (.docx или .pdf)
-    const nameLower = file.name.toLowerCase();
-    if (!nameLower.endsWith('.docx') && !nameLower.endsWith('.pdf')) {
-      setError('Поддерживаются только файлы формата .docx и .pdf');
-      return;
-    }
+      // Проверяем тип файла (.docx или .pdf)
+      const nameLower = file.name.toLowerCase();
+      if (!nameLower.endsWith('.docx') && !nameLower.endsWith('.pdf')) {
+        setError('Поддерживаются только файлы формата .docx и .pdf');
+        return;
+      }
 
-    warmLlmAhead();
+      warmLlmAhead();
 
-    // PDF — через OCR-конвертер (convert-шаг). Прогрев sidecar убран намеренно:
-    // ConvertScreen монтируется сразу за onPdfSelected и сам зовёт converterStart,
-    // так что выигрыш был нулевой, а параллельные вызовы плодили гонку на бэкенде
-    // и глушили ошибку старта в .catch().
-    if (nameLower.endsWith('.pdf') && onPdfSelected) {
+      // PDF — через OCR-конвертер (convert-шаг). Прогрев sidecar убран намеренно:
+      // ConvertScreen монтируется сразу за onPdfSelected и сам зовёт converterStart,
+      // так что выигрыш был нулевой, а параллельные вызовы плодили гонку на бэкенде
+      // и глушили ошибку старта в .catch().
+      if (nameLower.endsWith('.pdf') && onPdfSelected) {
+        setError(null);
+        setUploadedFile(file);
+        onPdfSelected(file);
+        return;
+      }
+
       setError(null);
       setUploadedFile(file);
-      onPdfSelected(file);
-      return;
-    }
+      setIsAnalyzing(true);
 
-    setError(null);
-    setUploadedFile(file);
-    setIsAnalyzing(true);
+      try {
+        // Анализируем документ (Electron — через мост, браузер — через webApi/fetch)
+        const analysisResult = await analyzeDocument(file);
 
-    try {
-      // Анализируем документ (Electron — через мост, браузер — через webApi/fetch)
-      const analysisResult = await analyzeDocument(file);
+        if (analysisResult.success) {
+          const documentData: DocumentData = {
+            filePath: file.name,
+            fileName: file.name,
+            fileSize: file.size,
+            uploadDate: new Date(),
+          };
 
-      if (analysisResult.success) {
-        const documentData: DocumentData = {
-          filePath: file.name,
-          fileName: file.name,
-          fileSize: file.size,
-          uploadDate: new Date()
-        };
-
-        onDocumentUploaded(documentData, analysisResult);
-      } else {
-        setError(parseBackendError(analysisResult, 'Не удалось проанализировать документ.'));
+          onDocumentUploaded(documentData, analysisResult);
+        } else {
+          setError(parseBackendError(analysisResult, 'Не удалось проанализировать документ.'));
+        }
+      } catch (err) {
+        console.error('Error analyzing document:', err);
+        setError(parseBackendError(err, 'Не удалось проанализировать документ.'));
+      } finally {
+        setIsAnalyzing(false);
       }
-    } catch (err) {
-      console.error('Error analyzing document:', err);
-      setError(parseBackendError(err, 'Не удалось проанализировать документ.'));
-    } finally {
-      setIsAnalyzing(false);
-    }
-  }, [onDocumentUploaded, onPdfSelected]);
+    },
+    [onDocumentUploaded, onPdfSelected],
+  );
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
-    onDrop,
+    // dropzone ждёт обработчик без промиса: разбор идёт сам, окно его не ждёт.
+    onDrop: (acceptedFiles: File[]) => void onDrop(acceptedFiles),
     accept: {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
-      'application/pdf': ['.pdf']
+      'application/pdf': ['.pdf'],
     },
-    multiple: false
+    multiple: false,
   });
 
   const handleManualUpload = async () => {
@@ -150,7 +154,7 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
             filePath,
             fileName,
             fileSize: 0,
-            uploadDate: new Date()
+            uploadDate: new Date(),
           };
           onDocumentUploaded(documentData, analysisResult);
         } else {
@@ -172,7 +176,8 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
       </Typography>
 
       <Typography variant="body1" color="text.secondary" align="center" sx={{ mb: 4 }}>
-        Загрузите заявление в формате Word (.docx) или PDF для анализа. Генерация актов — в формате .docx
+        Загрузите заявление в формате Word (.docx) или PDF для анализа. Генерация актов — в формате
+        .docx
       </Typography>
 
       {error && (
@@ -196,21 +201,23 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
                 transition: 'all 0.2s ease-in-out',
                 '&:hover': {
                   borderColor: 'primary.main',
-                  backgroundColor: 'primary.light'
-                }
+                  backgroundColor: 'primary.light',
+                },
               }}
             >
               <input {...getInputProps()} />
 
               {uploadedFile ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+                <Box
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}
+                >
                   <FileIcon sx={{ fontSize: 48, color: 'primary.main', mr: 2 }} />
                   <Box>
                     <Typography variant="h6" component="div">
                       {uploadedFile.name}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {(((uploadedFile?.size || 0) / 1024 / 1024).toFixed(2))} MB
+                      {((uploadedFile?.size || 0) / 1024 / 1024).toFixed(2)} MB
                     </Typography>
                   </Box>
                 </Box>
@@ -219,7 +226,9 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
               )}
 
               <Typography variant="h6" component="div" gutterBottom>
-                {isDragActive ? 'Отпустите файл здесь' : 'Перетащите файл сюда или нажмите для выбора'}
+                {isDragActive
+                  ? 'Отпустите файл здесь'
+                  : 'Перетащите файл сюда или нажмите для выбора'}
               </Typography>
 
               <Typography variant="body2" color="text.secondary">
@@ -249,9 +258,7 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
       {isAnalyzing && (
         <Paper sx={{ p: 3, mt: 3, textAlign: 'center' }}>
           <CircularProgress sx={{ mb: 2 }} />
-          <Typography variant="body1">
-            Анализируем документ...
-          </Typography>
+          <Typography variant="body1">Анализируем документ...</Typography>
           <Typography variant="body2" color="text.secondary">
             Это может занять несколько секунд
           </Typography>

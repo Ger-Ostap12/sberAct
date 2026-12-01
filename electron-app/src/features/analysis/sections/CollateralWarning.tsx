@@ -22,9 +22,9 @@ const CollateralWarning: React.FC<CollateralWarningProps> = ({ warning }) => {
   return (
     <Alert severity="warning" sx={{ mb: 2 }}>
       <AlertTitle>Перепроверьте наличие залога</AlertTitle>
-      Тип документа предполагает {warning.expectedCollateral ? 'наличие' : 'отсутствие'} залога,
-      но по извлечённым данным залог {warning.actualCollateral ? 'обнаружен' : 'не найден'}.
-      Сверьте блок «Залог» ниже с текстом документа вручную.
+      Тип документа предполагает {warning.expectedCollateral ? 'наличие' : 'отсутствие'} залога, но
+      по извлечённым данным залог {warning.actualCollateral ? 'обнаружен' : 'не найден'}. Сверьте
+      блок «Залог» ниже с текстом документа вручную.
     </Alert>
   );
 };

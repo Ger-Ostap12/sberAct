@@ -74,8 +74,10 @@ describe('DebtorsSection — подсветка подозрительных п�
     // значило бы показать юристу ошибку не в том должнике.
     render(
       <DebtorsSection
-        debtors={[debtor({ id: '1', address: '344068, г. Ростов-на-Дону, ул. Ленина, д. 5' }),
-          debtor({ id: '2', name: 'Петров Пётр Петрович', address: '' })]}
+        debtors={[
+          debtor({ id: '1', address: '344068, г. Ростов-на-Дону, ул. Ленина, д. 5' }),
+          debtor({ id: '2', name: 'Петров Пётр Петрович', address: '' }),
+        ]}
         entityType="individual"
         onUpdate={noop}
         onAdd={noop}
@@ -97,7 +99,11 @@ describe('DebtorsSection — подсветка подозрительных п�
         onAdd={noop}
         onRemove={noop}
         fieldQuality={{
-          'debtors[0].ogrnip': { level: 'low', reasons: ['OGRNIP не проходит контрольную сумму'], cleared: false },
+          'debtors[0].ogrnip': {
+            level: 'low',
+            reasons: ['OGRNIP не проходит контрольную сумму'],
+            cleared: false,
+          },
         }}
       />,
     );

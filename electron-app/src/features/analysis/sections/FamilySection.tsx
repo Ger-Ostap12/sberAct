@@ -3,7 +3,11 @@ import React from 'react';
 import { Box, Typography, Grid, Card, MenuItem, TextField } from '@mui/material';
 import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
 import { GuardianshipOffice } from '../../../shared/constants/guardianship';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 
 /** Слотов под детей столько же, сколько в шаблонах актов. */
 const MAX_CHILDREN = 5;
@@ -23,7 +27,9 @@ const Текст: React.FC<{
   multiline?: boolean;
 }> = ({ label, field, editedFields, onFieldChange, multiline }) => (
   <Box sx={LABEL_OVERLAP_BOX}>
-    <Typography variant="body2" sx={LABEL_OVERLAP_SX}>{label}</Typography>
+    <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+      {label}
+    </Typography>
     <FieldInput
       fullWidth
       multiline={multiline}
@@ -42,7 +48,9 @@ const Дата: React.FC<{
   onFieldChange: (field: string, value: string) => void;
 }> = ({ label, field, editedFields, onFieldChange }) => (
   <Box sx={LABEL_OVERLAP_BOX}>
-    <Typography variant="body2" sx={LABEL_OVERLAP_SX}>{label}</Typography>
+    <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+      {label}
+    </Typography>
     <FieldInput
       fullWidth
       type="date"
@@ -72,8 +80,9 @@ const FamilySection: React.FC<FamilySectionProps> = ({ editedFields, onFieldChan
   };
 
   // Показываем заполненные слоты и один пустой под следующего ребёнка.
-  const заполнено = Array.from({ length: MAX_CHILDREN }, (_, i) => i + 1)
-    .filter((n) => (editedFields[`childName_${n}`] || '').trim()).length;
+  const заполнено = Array.from({ length: MAX_CHILDREN }, (_, i) => i + 1).filter((n) =>
+    (editedFields[`childName_${n}`] || '').trim(),
+  ).length;
   const слоты = Array.from({ length: Math.min(заполнено + 1, MAX_CHILDREN) }, (_, i) => i + 1);
 
   return (
@@ -82,53 +91,112 @@ const FamilySection: React.FC<FamilySectionProps> = ({ editedFields, onFieldChan
         Семья должника
       </Typography>
 
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>Супруг(а)</Typography>
+      <Typography variant="subtitle2" sx={{ mb: 1 }}>
+        Супруг(а)
+      </Typography>
       <Grid container spacing={2}>
         <Grid item xs={12}>
-          <Текст label="ФИО супруга(и):" field="spouseName" editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Текст
+            label="ФИО супруга(и):"
+            field="spouseName"
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
         <Grid item xs={12} md={6}>
-          <Дата label="Дата рождения:" field="spouseBirthDate" editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Дата
+            label="Дата рождения:"
+            field="spouseBirthDate"
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
         <Grid item xs={12} md={6}>
-          <Дата label="Дата заключения брака:" field="marriageDate" editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Дата
+            label="Дата заключения брака:"
+            field="marriageDate"
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
         <Grid item xs={12}>
-          <Текст label="Адрес регистрации:" field="spouseAddress" multiline editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Текст
+            label="Адрес регистрации:"
+            field="spouseAddress"
+            multiline
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
         <Grid item xs={12} md={6}>
-          <Текст label="Свидетельство о браке:" field="marriageCertificate" editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Текст
+            label="Свидетельство о браке:"
+            field="marriageCertificate"
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
         <Grid item xs={12} md={6}>
-          <Текст label="Кем выдано:" field="marriageAuthority" editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Текст
+            label="Кем выдано:"
+            field="marriageAuthority"
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
       </Grid>
 
-      <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>Несовершеннолетние дети</Typography>
+      <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
+        Несовершеннолетние дети
+      </Typography>
       {слоты.map((n) => (
         <Card key={n} sx={{ mb: 2, p: 2, border: '1px solid #e0e0e0' }}>
           <Grid container spacing={2}>
             <Grid item xs={12}>
-              <Текст label={`ФИО ребёнка ${n}:`} field={`childName_${n}`} editedFields={editedFields} onFieldChange={onFieldChange} />
+              <Текст
+                label={`ФИО ребёнка ${n}:`}
+                field={`childName_${n}`}
+                editedFields={editedFields}
+                onFieldChange={onFieldChange}
+              />
             </Grid>
             <Grid item xs={12} md={6}>
-              <Дата label="Дата рождения:" field={`childBirthDate_${n}`} editedFields={editedFields} onFieldChange={onFieldChange} />
+              <Дата
+                label="Дата рождения:"
+                field={`childBirthDate_${n}`}
+                editedFields={editedFields}
+                onFieldChange={onFieldChange}
+              />
             </Grid>
             <Grid item xs={12} md={6}>
-              <Дата label="Дата свидетельства:" field={`childCertificateDate_${n}`} editedFields={editedFields} onFieldChange={onFieldChange} />
+              <Дата
+                label="Дата свидетельства:"
+                field={`childCertificateDate_${n}`}
+                editedFields={editedFields}
+                onFieldChange={onFieldChange}
+              />
             </Grid>
             <Grid item xs={12}>
-              <Текст label="Свидетельство о рождении:" field={`childCertificate_${n}`} editedFields={editedFields} onFieldChange={onFieldChange} />
+              <Текст
+                label="Свидетельство о рождении:"
+                field={`childCertificate_${n}`}
+                editedFields={editedFields}
+                onFieldChange={onFieldChange}
+              />
             </Grid>
           </Grid>
         </Card>
       ))}
 
-      <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Орган опеки</Typography>
+      <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+        Орган опеки
+      </Typography>
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <Box sx={LABEL_OVERLAP_BOX}>
-            <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Район Ростова-на-Дону:</Typography>
+            <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+              Район Ростова-на-Дону:
+            </Typography>
             <TextField
               select
               fullWidth
@@ -136,22 +204,38 @@ const FamilySection: React.FC<FamilySectionProps> = ({ editedFields, onFieldChan
               margin="dense"
               value={editedFields.guardianshipDistrict || ''}
               onChange={(событие) => выбратьРайон(событие.target.value)}
-              helperText={editedFields.guardianshipDistrictOptions
-                ? `Улица есть в нескольких районах: ${editedFields.guardianshipDistrictOptions}`
-                : undefined}
+              helperText={
+                editedFields.guardianshipDistrictOptions
+                  ? `Улица есть в нескольких районах: ${editedFields.guardianshipDistrictOptions}`
+                  : undefined
+              }
             >
               <MenuItem value="">—</MenuItem>
               {offices.map((office) => (
-                <MenuItem key={office.district} value={office.district}>{office.district}</MenuItem>
+                <MenuItem key={office.district} value={office.district}>
+                  {office.district}
+                </MenuItem>
               ))}
             </TextField>
           </Box>
         </Grid>
         <Grid item xs={12}>
-          <Текст label="Наименование:" field="guardianshipName" multiline editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Текст
+            label="Наименование:"
+            field="guardianshipName"
+            multiline
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
         <Grid item xs={12}>
-          <Текст label="Адрес:" field="guardianshipAddress" multiline editedFields={editedFields} onFieldChange={onFieldChange} />
+          <Текст
+            label="Адрес:"
+            field="guardianshipAddress"
+            multiline
+            editedFields={editedFields}
+            onFieldChange={onFieldChange}
+          />
         </Grid>
       </Grid>
     </Box>

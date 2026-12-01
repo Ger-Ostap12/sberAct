@@ -1,10 +1,14 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Card, IconButton, Grid, TextField, Button } from '@mui/material';
+import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { Creditor } from '../../../types';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 
 interface CreditorsListSectionProps {
   creditors: Creditor[];
@@ -49,7 +53,9 @@ const CreditorsListSection: React.FC<CreditorsListSectionProps> = ({
         <Grid container spacing={2}>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Наименование:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Наименование:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={creditor.name || ''}
@@ -61,7 +67,9 @@ const CreditorsListSection: React.FC<CreditorsListSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Адрес:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Адрес:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={creditor.address || ''}
@@ -74,7 +82,9 @@ const CreditorsListSection: React.FC<CreditorsListSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ИНН:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                ИНН:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={creditor.inn || ''}
@@ -86,7 +96,9 @@ const CreditorsListSection: React.FC<CreditorsListSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ОГРН:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                ОГРН:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={creditor.ogrn || ''}
@@ -99,13 +111,7 @@ const CreditorsListSection: React.FC<CreditorsListSectionProps> = ({
         </Grid>
       </Card>
     ))}
-    <Button
-      startIcon={<AddIcon />}
-      onClick={onAdd}
-      variant="outlined"
-      size="small"
-      sx={{ mt: 1 }}
-    >
+    <Button startIcon={<AddIcon />} onClick={onAdd} variant="outlined" size="small" sx={{ mt: 1 }}>
       Добавить кредитора
     </Button>
   </Box>

@@ -36,14 +36,28 @@ export interface SubmitDataInput {
  * penalties→forfeit, stateDuty↔stateDuty16). Чистая функция — тестируется напрямую.
  */
 export const buildSubmitData = (input: SubmitDataInput): ExtractedData => {
-  const { analysisResult, editedFields, entityType, collateralOption, debtorStatus, applicationKind, selfBankruptcy, selectedActs, shortText, documentCategory, mortgageKind } =
-    input;
+  const {
+    analysisResult,
+    editedFields,
+    entityType,
+    collateralOption,
+    debtorStatus,
+    applicationKind,
+    selfBankruptcy,
+    selectedActs,
+    shortText,
+    documentCategory,
+    mortgageKind,
+  } = input;
 
   // Бэкенд различает три вида ('rtk' | 'other' | 'self'), фронт — две оси.
   // Самобанкротство старше инициирования: при нём роутинг идёт по своим папкам.
-  const wireApplicationKind = selfBankruptcy && applicationKind !== 'rtk'
-    ? 'self'
-    : applicationKind === 'rtk' ? 'rtk' : 'other';
+  const wireApplicationKind =
+    selfBankruptcy && applicationKind !== 'rtk'
+      ? 'self'
+      : applicationKind === 'rtk'
+        ? 'rtk'
+        : 'other';
 
   // Финальный тип лица: выбранный пользователем (с приведением) или автоопределённый
   const finalEntityType: 'individual' | 'legal' = entityType
@@ -70,7 +84,8 @@ export const buildSubmitData = (input: SubmitDataInput): ExtractedData => {
       selectedActsIds: selected.map((a) => a.id).join(',') || undefined,
       selectedActsData: JSON.stringify(selected) || undefined,
       // Выбор акта заменяет также прежнее скрытое значение из анализа.
-      final_rtk_inclusion_variant: selected.find(a => a.id === 'final_rtk_inclusion')?.rtkVariant || undefined,
+      final_rtk_inclusion_variant:
+        selected.find((a) => a.id === 'final_rtk_inclusion')?.rtkVariant || undefined,
       selectedShortText: wireApplicationKind === 'rtk' && shortText ? 'true' : undefined,
       // Выбор юриста в блоке «Вид ипотеки»: бэкенд по нему выбирает решение-резолютивку.
       selectedMortgageKind: mortgageKind || undefined,
@@ -153,7 +168,8 @@ export const buildSubmitData = (input: SubmitDataInput): ExtractedData => {
       f.forfeit15 = f.forfeit;
       f.interest = editedFields.interest ?? f.interest ?? f.interest14 ?? '';
       f.interest14 = f.interest;
-      f.stateDuty16 = editedFields.stateDuty16 ?? editedFields.stateDuty ?? f.stateDuty16 ?? f.stateDuty ?? '';
+      f.stateDuty16 =
+        editedFields.stateDuty16 ?? editedFields.stateDuty ?? f.stateDuty16 ?? f.stateDuty ?? '';
       f.stateDuty = f.stateDuty16;
     }
     updatedData.fields = withMortgageAwards(updatedData.fields, selectedKind);

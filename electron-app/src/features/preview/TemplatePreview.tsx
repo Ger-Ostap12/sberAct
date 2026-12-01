@@ -13,9 +13,7 @@ interface TemplatePreviewProps {
   customRenderers?: Record<string, () => React.ReactElement>;
 }
 
-const specById = new Map<string, TemplatePreviewSpec>(
-  TEMPLATE_PREVIEW_SPECS.map((s) => [s.id, s])
-);
+const specById = new Map<string, TemplatePreviewSpec>(TEMPLATE_PREVIEW_SPECS.map((s) => [s.id, s]));
 
 /** Одна строка предпросмотра. Разметка воспроизводит исходный getTemplatePreview 1:1. */
 const RowView: React.FC<{
@@ -38,6 +36,9 @@ const RowView: React.FC<{
         </Typography>
       );
     case 'contract':
+      // prettier-ignore: перенос строки здесь разбивает текстовый узел «от » на
+      // два, и снапшот предпросмотра перестаёт совпадать при той же вёрстке.
+      // prettier-ignore
       return (
         <Typography variant="body2" paragraph>
           <strong>{row.label}</strong> №{getFieldValue(row.numberField)} от {getFieldValue(row.dateField)}
@@ -50,13 +51,10 @@ const RowView: React.FC<{
       const parts = row.template.split(/(\{\w+\})/).filter((p) => p !== '');
       return (
         <Typography variant="body2" paragraph>
-          <strong>{row.label}</strong>{' '}{parts.map((part, i) => {
+          <strong>{row.label}</strong>{' '}
+          {parts.map((part, i) => {
             const m = part.match(/^\{(\w+)\}$/);
-            return m ? (
-              <React.Fragment key={i}>{getFieldValue(m[1])}</React.Fragment>
-            ) : (
-              part
-            );
+            return m ? <React.Fragment key={i}>{getFieldValue(m[1])}</React.Fragment> : part;
           })}
         </Typography>
       );
@@ -92,8 +90,7 @@ const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   // пользователя 01.08.2026).
   if (!spec) return null;
 
-  const getFieldValue = (name: string): string =>
-    extractedData.fields[name] || 'Не указано';
+  const getFieldValue = (name: string): string => extractedData.fields[name] || 'Не указано';
   const obligationsCount = extractedData.obligations?.length || 0;
 
   return (

@@ -8,7 +8,9 @@ import FinancesSection from '../FinancesSection';
 
 describe('FinancesSection — обычный кредитор (не ФНС)', () => {
   it('рендерит плоский блок, без подблоков очередей', () => {
-    render(<FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} />);
+    render(
+      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} />,
+    );
     expect(screen.getByText('Проценты:')).toBeInTheDocument();
     expect(screen.getByText('Банкротная госпошлина:')).toBeInTheDocument();
     expect(screen.queryByText('Первая очередь')).not.toBeInTheDocument();
@@ -74,7 +76,12 @@ describe('FinancesSection — кредитор ФНС', () => {
   it('сверка очереди: подытог = Σ строк → ✓; расхождение → ⚠', () => {
     const { rerender } = render(
       <FinancesSection
-        editedFields={{ creditorName: fns, fnsQ3Total: '100,00', fnsQ3LoanDebt: '70,00', fnsQ3Forfeit: '30,00' }}
+        editedFields={{
+          creditorName: fns,
+          fnsQ3Total: '100,00',
+          fnsQ3LoanDebt: '70,00',
+          fnsQ3Forfeit: '30,00',
+        }}
         onFieldChange={() => {}}
       />,
     );
@@ -82,7 +89,12 @@ describe('FinancesSection — кредитор ФНС', () => {
 
     rerender(
       <FinancesSection
-        editedFields={{ creditorName: fns, fnsQ3Total: '100,00', fnsQ3LoanDebt: '70,00', fnsQ3Forfeit: '5,00' }}
+        editedFields={{
+          creditorName: fns,
+          fnsQ3Total: '100,00',
+          fnsQ3LoanDebt: '70,00',
+          fnsQ3Forfeit: '5,00',
+        }}
         onFieldChange={() => {}}
       />,
     );
@@ -92,7 +104,13 @@ describe('FinancesSection — кредитор ФНС', () => {
   it('итоговая сверка: Общая сумма долга = Σ подытогов очередей', () => {
     render(
       <FinancesSection
-        editedFields={{ creditorName: fns, totalDebt: '300,00', fnsQ1Total: '100,00', fnsQ2Total: '100,00', fnsQ3Total: '100,00' }}
+        editedFields={{
+          creditorName: fns,
+          totalDebt: '300,00',
+          fnsQ1Total: '100,00',
+          fnsQ2Total: '100,00',
+          fnsQ3Total: '100,00',
+        }}
         onFieldChange={() => {}}
       />,
     );
@@ -101,7 +119,10 @@ describe('FinancesSection — кредитор ФНС', () => {
 
   it('флаг fnsTotalComputed=1 → предупреждение «вычислена»', () => {
     const { rerender } = render(
-      <FinancesSection editedFields={{ creditorName: fns, totalDebt: '300,00' }} onFieldChange={() => {}} />,
+      <FinancesSection
+        editedFields={{ creditorName: fns, totalDebt: '300,00' }}
+        onFieldChange={() => {}}
+      />,
     );
     expect(screen.queryByText(/вычислена как сумма подытогов/)).not.toBeInTheDocument();
 
@@ -122,7 +143,12 @@ describe('FinancesSection — подсветка подозрительных п
   const bank = 'ПАО Сбербанк';
 
   it('без fieldQuality ничего не подсвечено', () => {
-    render(<FinancesSection editedFields={{ creditorName: bank, interest: '100,00' }} onFieldChange={() => {}} />);
+    render(
+      <FinancesSection
+        editedFields={{ creditorName: bank, interest: '100,00' }}
+        onFieldChange={() => {}}
+      />,
+    );
     expect(screen.queryByTestId('field-quality-low')).not.toBeInTheDocument();
   });
 
@@ -131,7 +157,9 @@ describe('FinancesSection — подсветка подозрительных п
       <FinancesSection
         editedFields={{ creditorName: bank, interest: '100,00' }}
         onFieldChange={() => {}}
-        fieldQuality={{ interest: { level: 'low', reasons: ['в денежном поле текст, а не сумма'], cleared: true } }}
+        fieldQuality={{
+          interest: { level: 'low', reasons: ['в денежном поле текст, а не сумма'], cleared: true },
+        }}
       />,
     );
     expect(screen.getAllByTestId('field-quality-low')).toHaveLength(1);
@@ -172,7 +200,13 @@ describe('FinancesSection — подсветка подозрительных п
       <FinancesSection
         editedFields={{ creditorName: bank }}
         onFieldChange={() => {}}
-        fieldQuality={{ loanDebt: { level: 'low', reasons: ['значение принадлежит полю «courtName»'], cleared: true } }}
+        fieldQuality={{
+          loanDebt: {
+            level: 'low',
+            reasons: ['значение принадлежит полю «courtName»'],
+            cleared: true,
+          },
+        }}
       />,
     );
     expect(screen.getAllByTestId('field-quality-low')).toHaveLength(1);
@@ -181,7 +215,9 @@ describe('FinancesSection — подсветка подозрительных п
 
 describe('FinancesSection — итоговая сумма (ипотека)', () => {
   it('банкротство: поля «Итоговая сумма» нет', () => {
-    render(<FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} />);
+    render(
+      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} />,
+    );
     expect(screen.queryByText('Итоговая сумма:')).not.toBeInTheDocument();
   });
 
@@ -204,7 +240,11 @@ describe('FinancesSection — итоговая сумма (ипотека)', () 
     );
     expect(screen.getByText('Ссудная госпошлина:')).toBeInTheDocument();
     rerender(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+      />,
     );
     expect(screen.queryByText('Ссудная госпошлина:')).not.toBeInTheDocument();
   });
@@ -233,7 +273,11 @@ describe('FinancesSection — ипотека: убраны поля, переи�
     expect(screen.getByText('Штрафные санкции:')).toBeInTheDocument();
     expect(screen.getByText('Комиссия Банка:')).toBeInTheDocument();
     rerender(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+      />,
     );
     expect(screen.queryByText('Штрафные санкции:')).not.toBeInTheDocument();
     expect(screen.queryByText('Комиссия Банка:')).not.toBeInTheDocument();
@@ -245,7 +289,11 @@ describe('FinancesSection — ипотека: убраны поля, переи�
     );
     expect(screen.getByText('Банкротная госпошлина:')).toBeInTheDocument();
     rerender(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+      />,
     );
     expect(screen.queryByText('Банкротная госпошлина:')).not.toBeInTheDocument();
     expect(screen.getByText('Госпошлина:')).toBeInTheDocument();
@@ -255,7 +303,12 @@ describe('FinancesSection — ипотека: убраны поля, переи�
 describe('FinancesSection — военная ипотека: два блока (кредит + ЦЖЗ)', () => {
   it('civil: один блок «Финансовые данные», без блока ЦЖЗ', () => {
     render(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" mortgageKind="civil" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+        mortgageKind="civil"
+      />,
     );
     expect(screen.getByText('Финансовые данные')).toBeInTheDocument();
     expect(screen.getByText('Проценты:')).toBeInTheDocument();
@@ -266,7 +319,12 @@ describe('FinancesSection — военная ипотека: два блока (
 
   it('military — Часть 1 «Задолженность по кредитному договору»: поля обычной ипотеки', () => {
     render(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" mortgageKind="military" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+        mortgageKind="military"
+      />,
     );
     expect(screen.getByText('Задолженность по кредитному договору')).toBeInTheDocument();
     expect(screen.getByText('Общая сумма долга:')).toBeInTheDocument();
@@ -285,7 +343,12 @@ describe('FinancesSection — военная ипотека: два блока (
 
   it('civil: реквизитов кредитного договора нет (только военная Часть 1)', () => {
     render(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" mortgageKind="civil" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+        mortgageKind="civil"
+      />,
     );
     expect(screen.queryByText('Номер кредитного договора:')).not.toBeInTheDocument();
     expect(screen.queryByText('Период задолженности с:')).not.toBeInTheDocument();
@@ -293,7 +356,12 @@ describe('FinancesSection — военная ипотека: два блока (
 
   it('military — Часть 2 «Росвоенипотека (ЦЖЗ)»: поля ввода пользователя', () => {
     render(
-      <FinancesSection editedFields={{ creditorName: 'ПАО Сбербанк' }} onFieldChange={() => {}} mode="mortgage" mortgageKind="military" />,
+      <FinancesSection
+        editedFields={{ creditorName: 'ПАО Сбербанк' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+        mortgageKind="military"
+      />,
     );
     expect(screen.getByText(/Росвоенипотека/)).toBeInTheDocument();
     expect(screen.getByText('Общая сумма взыскания:')).toBeInTheDocument();
@@ -361,12 +429,22 @@ describe('FinancesSection — военная ипотека: два блока (
       milPenaltySum: '30000',
     };
     const { rerender } = render(
-      <FinancesSection editedFields={{ ...base, milTotalClaim: '1038219.18' }} onFieldChange={() => {}} mode="mortgage" mortgageKind="military" />,
+      <FinancesSection
+        editedFields={{ ...base, milTotalClaim: '1038219.18' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+        mortgageKind="military"
+      />,
     );
     expect(screen.getByText(/Общая сумма взыскания сходится/)).toBeInTheDocument();
 
     rerender(
-      <FinancesSection editedFields={{ ...base, milTotalClaim: '999999' }} onFieldChange={() => {}} mode="mortgage" mortgageKind="military" />,
+      <FinancesSection
+        editedFields={{ ...base, milTotalClaim: '999999' }}
+        onFieldChange={() => {}}
+        mode="mortgage"
+        mortgageKind="military"
+      />,
     );
     expect(screen.getByText(/Общая сумма взыскания = 999 999,00/)).toBeInTheDocument();
   });

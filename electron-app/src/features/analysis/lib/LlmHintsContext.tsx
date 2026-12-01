@@ -1,5 +1,18 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { LlmHint, llmHintsCancel, llmHintsStart, llmHintsStatus } from '../../../services/electronApi';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  LlmHint,
+  llmHintsCancel,
+  llmHintsStart,
+  llmHintsStatus,
+} from '../../../services/electronApi';
 import { isLlmHintsEnabled } from '../../settings/settingsStore';
 
 /**
@@ -78,7 +91,11 @@ interface ProviderProps {
 }
 
 export const LlmHintsProvider: React.FC<ProviderProps> = ({
-  rawText, regexValues, enabled, mortgageKind, children,
+  rawText,
+  regexValues,
+  enabled,
+  mortgageKind,
+  children,
 }) => {
   const [hints, setHints] = useState<LlmHint[]>([]);
   const [doneBlocks, setDoneBlocks] = useState<string[]>([]);
@@ -108,14 +125,16 @@ export const LlmHintsProvider: React.FC<ProviderProps> = ({
     let cancelled = false;
     setRunning(true);
 
-    llmHintsStart(rawText, valuesRef.current, mortgageKind)
+    void llmHintsStart(rawText, valuesRef.current, mortgageKind)
       .then(({ job_id }) => {
         if (cancelled) {
-          llmHintsCancel(job_id);
+          void llmHintsCancel(job_id);
           return;
         }
         jobId.current = job_id;
-        timer.current = setInterval(async () => {
+        // Тик вынесен: таймеру нужна функция без промиса, иначе отказ
+        // внутри неё остаётся необработанным.
+        const tick = async () => {
           try {
             const s = await llmHintsStatus(job_id);
             failures.current = 0;
@@ -123,7 +142,9 @@ export const LlmHintsProvider: React.FC<ProviderProps> = ({
             setBlocksDone(s.blocksDone || 0);
             setBlocksTotal(s.blocksTotal || 0);
             if (s.lastBlock) {
-              setDoneBlocks((prev) => (prev.includes(s.lastBlock!) ? prev : [...prev, s.lastBlock!]));
+              setDoneBlocks((prev) =>
+                prev.includes(s.lastBlock!) ? prev : [...prev, s.lastBlock!],
+              );
             }
             if (s.status !== 'running' && s.status !== 'queued') {
               stop();
@@ -136,6 +157,9 @@ export const LlmHintsProvider: React.FC<ProviderProps> = ({
               setRunning(false);
             }
           }
+        };
+        timer.current = setInterval(() => {
+          void tick();
         }, POLL_INTERVAL_MS);
       })
       .catch(() => {
@@ -149,7 +173,7 @@ export const LlmHintsProvider: React.FC<ProviderProps> = ({
       stop();
       setRunning(false);
       if (jobId.current) {
-        llmHintsCancel(jobId.current);
+        void llmHintsCancel(jobId.current);
         jobId.current = null;
       }
     };
@@ -169,8 +193,8 @@ export const LlmHintsProvider: React.FC<ProviderProps> = ({
       running,
       blocksDone,
       blocksTotal,
-      hintFor: (field: string) => (dismissed.has(field) || CARD_CHECKED_FIELDS.has(field)
-        ? undefined : byField.get(field)),
+      hintFor: (field: string) =>
+        dismissed.has(field) || CARD_CHECKED_FIELDS.has(field) ? undefined : byField.get(field),
       dismiss,
       isBlockDone: (block: string) => doneBlocks.includes(block),
     };

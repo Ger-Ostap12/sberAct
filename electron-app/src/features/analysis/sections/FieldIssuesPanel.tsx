@@ -167,7 +167,12 @@ const groupIssues = (issues: FieldIssue[]): GroupedIssue[] => {
       existing.fields.push(issue.field);
       return;
     }
-    groups.set(key, { fields: [issue.field], reason: issue.reason, value, cleared: !!issue.cleared });
+    groups.set(key, {
+      fields: [issue.field],
+      reason: issue.reason,
+      value,
+      cleared: !!issue.cleared,
+    });
   });
   return Array.from(groups.values());
 };

@@ -15,7 +15,13 @@ describe('CreditorSection — режим ипотеки (Истец)', () => {
 
   it('ипотека: «Информация об истце» и подписи «истца»', () => {
     render(
-      <CreditorSection editedFields={{}} onFieldChange={noop} onCreditorChange={noop} banks={[]} mode="mortgage" />,
+      <CreditorSection
+        editedFields={{}}
+        onFieldChange={noop}
+        onCreditorChange={noop}
+        banks={[]}
+        mode="mortgage"
+      />,
     );
     expect(screen.getByText('Информация об истце')).toBeInTheDocument();
     expect(screen.getByText('Истец:')).toBeInTheDocument();

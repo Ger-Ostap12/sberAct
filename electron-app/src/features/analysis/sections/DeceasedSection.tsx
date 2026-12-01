@@ -1,12 +1,19 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Grid, TextField, Card, IconButton, Button } from '@mui/material';
+import { Box, Typography, Grid, Card, IconButton, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { Heir } from '../../../types';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 import { maskDate, isValidDateStr } from '../../../shared/lib/dates';
-import { maskDeathCertificate, isValidDeathCertificate } from '../../../shared/lib/deathCertificate';
+import {
+  maskDeathCertificate,
+  isValidDeathCertificate,
+} from '../../../shared/lib/deathCertificate';
 
 interface DeceasedSectionProps {
   editedFields: Record<string, string>;
@@ -50,7 +57,9 @@ const DeceasedSection: React.FC<DeceasedSectionProps> = ({
         {NOTARY_FIELDS.map(([label, key]) => (
           <Grid item xs={12} key={key}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>{label}</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                {label}
+              </Typography>
               <FieldInput
                 fullWidth
                 value={editedFields[key] || ''}
@@ -64,7 +73,9 @@ const DeceasedSection: React.FC<DeceasedSectionProps> = ({
 
         <Grid item xs={12}>
           <Box sx={LABEL_OVERLAP_BOX}>
-            <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата смерти:</Typography>
+            <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+              Дата смерти:
+            </Typography>
             <FieldInput
               fullWidth
               value={deathDate}
@@ -81,11 +92,15 @@ const DeceasedSection: React.FC<DeceasedSectionProps> = ({
 
         <Grid item xs={12}>
           <Box sx={LABEL_OVERLAP_BOX}>
-            <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Свидетельство о смерти:</Typography>
+            <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+              Свидетельство о смерти:
+            </Typography>
             <FieldInput
               fullWidth
               value={certificate}
-              onChange={(значение) => onFieldChange('deathCertificate', maskDeathCertificate(значение))}
+              onChange={(значение) =>
+                onFieldChange('deathCertificate', maskDeathCertificate(значение))
+              }
               size="small"
               margin="dense"
               placeholder="II-МЮ № 123456"
@@ -105,7 +120,9 @@ const DeceasedSection: React.FC<DeceasedSectionProps> = ({
       </Typography>
       {heirs.map((heir: Heir, index: number) => (
         <Card key={heir.id} sx={{ mb: 2, p: 2, border: '1px solid #e0e0e0' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}
+          >
             <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
               Наследник {index + 1}
             </Typography>
@@ -121,7 +138,9 @@ const DeceasedSection: React.FC<DeceasedSectionProps> = ({
           <Grid container spacing={2}>
             <Grid item xs={12}>
               <Box sx={LABEL_OVERLAP_BOX}>
-                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ФИО:</Typography>
+                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                  ФИО:
+                </Typography>
                 <FieldInput
                   fullWidth
                   value={heir.name || ''}
@@ -133,7 +152,9 @@ const DeceasedSection: React.FC<DeceasedSectionProps> = ({
             </Grid>
             <Grid item xs={12}>
               <Box sx={LABEL_OVERLAP_BOX}>
-                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Адрес:</Typography>
+                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                  Адрес:
+                </Typography>
                 <FieldInput
                   fullWidth
                   value={heir.address || ''}

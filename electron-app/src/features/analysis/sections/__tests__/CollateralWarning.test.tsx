@@ -28,7 +28,11 @@ describe('CollateralWarning', () => {
   });
 
   it('показывает несовпадение «залог не ожидался, но найден»', () => {
-    render(<CollateralWarning warning={{ ...warning, expectedCollateral: false, actualCollateral: true }} />);
+    render(
+      <CollateralWarning
+        warning={{ ...warning, expectedCollateral: false, actualCollateral: true }}
+      />,
+    );
     expect(screen.getByText(/отсутствие залога/)).toBeInTheDocument();
     expect(screen.getByText(/залог обнаружен/)).toBeInTheDocument();
   });

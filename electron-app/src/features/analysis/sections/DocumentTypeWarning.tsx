@@ -30,9 +30,9 @@ const DocumentTypeWarning: React.FC<DocumentTypeWarningProps> = ({ warning }) =>
   return (
     <Alert severity="warning" sx={{ mb: 2 }}>
       <AlertTitle>Перепроверьте тип заявления</AlertTitle>
-      Автоматическое определение решило, что это «{FAMILY_LABEL[warning.regexFamily]}»,
-      но по смыслу просительной части документ больше похож на «{FAMILY_LABEL[warning.semanticFamily]}».
-      Сверьте «Вид заявления» ниже с текстом документа вручную.
+      Автоматическое определение решило, что это «{FAMILY_LABEL[warning.regexFamily]}», но по смыслу
+      просительной части документ больше похож на «{FAMILY_LABEL[warning.semanticFamily]}». Сверьте
+      «Вид заявления» ниже с текстом документа вручную.
     </Alert>
   );
 };

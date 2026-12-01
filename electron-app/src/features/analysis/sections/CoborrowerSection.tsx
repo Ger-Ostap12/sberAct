@@ -1,11 +1,15 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Card, IconButton, Grid, TextField, Button } from '@mui/material';
+import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { PartyLite } from '../../../types';
 import { isValidFio } from '../../../shared/lib/validators';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 
 interface CoborrowerSectionProps {
   coborrowers: PartyLite[];
@@ -44,7 +48,9 @@ const CoborrowerSection: React.FC<CoborrowerSectionProps> = ({
         <Grid container spacing={2}>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ФИО:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                ФИО:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={coborrower.name || ''}
@@ -52,13 +58,19 @@ const CoborrowerSection: React.FC<CoborrowerSectionProps> = ({
                 size="small"
                 margin="dense"
                 error={!isValidFio(coborrower.name)}
-                helperText={!isValidFio(coborrower.name) ? 'ФИО: Фамилия Имя Отчество или Фамилия И.О.' : undefined}
+                helperText={
+                  !isValidFio(coborrower.name)
+                    ? 'ФИО: Фамилия Имя Отчество или Фамилия И.О.'
+                    : undefined
+                }
               />
             </Box>
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ИНН:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                ИНН:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={coborrower.inn || ''}
@@ -70,7 +82,9 @@ const CoborrowerSection: React.FC<CoborrowerSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Адрес проживания:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Адрес проживания:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={coborrower.address || ''}
@@ -84,13 +98,7 @@ const CoborrowerSection: React.FC<CoborrowerSectionProps> = ({
         </Grid>
       </Card>
     ))}
-    <Button
-      startIcon={<AddIcon />}
-      onClick={onAdd}
-      variant="outlined"
-      size="small"
-      sx={{ mt: 1 }}
-    >
+    <Button startIcon={<AddIcon />} onClick={onAdd} variant="outlined" size="small" sx={{ mt: 1 }}>
       Добавить созаёмщика
     </Button>
   </Box>

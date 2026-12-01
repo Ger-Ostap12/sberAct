@@ -1,7 +1,11 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Grid, TextField } from '@mui/material';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import { Box, Typography, Grid } from '@mui/material';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 import { maskDate } from '../../../shared/lib/dates';
 
 interface LiquidationSectionProps {
@@ -23,7 +27,9 @@ const LiquidationSection: React.FC<LiquidationSectionProps> = ({ editedFields, o
     <Grid container spacing={2}>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Наименование ликвидатора:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Наименование ликвидатора:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.liquidatorName || ''}
@@ -36,11 +42,15 @@ const LiquidationSection: React.FC<LiquidationSectionProps> = ({ editedFields, o
       </Grid>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Номер заявления:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Номер заявления:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.liquidationApplicationNumber || ''}
-            onChange={(значение) => onFieldChange('liquidationApplicationNumber', sanitizeNumber(значение))}
+            onChange={(значение) =>
+              onFieldChange('liquidationApplicationNumber', sanitizeNumber(значение))
+            }
             size="small"
             margin="dense"
             inputProps={{ inputMode: 'numeric' }}
@@ -49,7 +59,9 @@ const LiquidationSection: React.FC<LiquidationSectionProps> = ({ editedFields, o
       </Grid>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата ликвидации:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Дата ликвидации:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.liquidationDate || ''}

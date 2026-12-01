@@ -118,7 +118,7 @@ describe('buildSubmitData — синхронизация сумм', () => {
 });
 
 // Бэкенд склоняет фамилию судьи по падежу контекста, а род берёт из отчества.
-describe('buildSubmitData — ФИО судьи', () => {
+describe('buildSubmitData — падежи ФИО судьи', () => {
   it('короткая форма идёт в judge, полная — в judgeFullName', () => {
     const r = run({ editedFields: { judge: 'Ерёмин Филипп Фёдорович' } });
     expect(r.fields.judge).toBe('Ерёмин Ф.Ф.');
@@ -152,7 +152,12 @@ describe('buildSubmitData — выбранные акты', () => {
   });
 
   it('передаёт выбор пользователя (entityType/collateralOption/debtorStatus/applicationKind)', () => {
-    const r = run({ entityType: 'legal', collateralOption: 'no_collateral', debtorStatus: 'absent', applicationKind: 'initiation' });
+    const r = run({
+      entityType: 'legal',
+      collateralOption: 'no_collateral',
+      debtorStatus: 'absent',
+      applicationKind: 'initiation',
+    });
     expect(r.fields.selectedEntityType).toBe('legal');
     expect(r.fields.selectedCollateralOption).toBe('no_collateral');
     expect(r.fields.selectedDebtorStatus).toBe('absent');
@@ -176,29 +181,44 @@ describe('buildSubmitData — выбранные акты', () => {
   });
 });
 
-
 describe('buildSubmitData — резолютивная часть только для РТК', () => {
-  it.each([false, true])('не отправляет старый флаг инициирования, самобанкрот=%s', selfBankruptcy => {
-    const result = run({
-      applicationKind: 'initiation', selfBankruptcy, shortText: true,
-      analysisResult: baseAnalysis({ selectedShortText: 'true' }),
-      editedFields: { selectedShortText: 'true' },
-    });
-    expect(result.fields.selectedShortText).toBeUndefined();
-  });
+  it.each([false, true])(
+    'не отправляет старый флаг инициирования, самобанкрот=%s',
+    (selfBankruptcy) => {
+      const result = run({
+        applicationKind: 'initiation',
+        selfBankruptcy,
+        shortText: true,
+        analysisResult: baseAnalysis({ selectedShortText: 'true' }),
+        editedFields: { selectedShortText: 'true' },
+      });
+      expect(result.fields.selectedShortText).toBeUndefined();
+    },
+  );
   it('сохраняет выбор резолютивной части для РТК', () => {
     expect(run({ applicationKind: 'rtk', shortText: true }).fields.selectedShortText).toBe('true');
-    expect(run({ applicationKind: 'rtk', shortText: false }).fields.selectedShortText).toBeUndefined();
+    expect(
+      run({ applicationKind: 'rtk', shortText: false }).fields.selectedShortText,
+    ).toBeUndefined();
   });
 });
 
-
 it('выбранный акт РТК заменяет скрытый вариант анализа и не отправляет снятые акты', () => {
   const result = run({
-    applicationKind: 'rtk', entityType: 'individual',
-    analysisResult: baseAnalysis({ introducedProcedure: 'competition', final_rtk_inclusion_variant: 'competition' }),
+    applicationKind: 'rtk',
+    entityType: 'individual',
+    analysisResult: baseAnalysis({
+      introducedProcedure: 'competition',
+      final_rtk_inclusion_variant: 'competition',
+    }),
     selectedActs: [
-      { id: 'final_rtk_inclusion', name: 'Реализация', category: 'final', selected: true, rtkVariant: 'realization' },
+      {
+        id: 'final_rtk_inclusion',
+        name: 'Реализация',
+        category: 'final',
+        selected: true,
+        rtkVariant: 'realization',
+      },
       { id: 'final_competition', name: 'Конкурсное', category: 'final', selected: false },
     ],
   });
@@ -210,32 +230,44 @@ it('выбранный акт РТК заменяет скрытый вариа�
 });
 
 it('снятый акт РТК не оставляет скрытого варианта из анализа', () => {
-  expect(run({
-    applicationKind: 'initiation',
-    analysisResult: baseAnalysis({ final_rtk_inclusion_variant: 'competition' }),
-    selectedActs: [],
-  }).fields.final_rtk_inclusion_variant).toBeUndefined();
+  expect(
+    run({
+      applicationKind: 'initiation',
+      analysisResult: baseAnalysis({ final_rtk_inclusion_variant: 'competition' }),
+      selectedActs: [],
+    }).fields.final_rtk_inclusion_variant,
+  ).toBeUndefined();
 });
-
 
 it('снятый пользователем статус заменяет старый статус анализа', () => {
   const result = run({
-    entityType: 'legal', debtorStatus: null,
-    analysisResult: baseAnalysis({ selectedDebtorStatus: 'liquidation', debtorStatus: 'liquidation' }),
+    entityType: 'legal',
+    debtorStatus: null,
+    analysisResult: baseAnalysis({
+      selectedDebtorStatus: 'liquidation',
+      debtorStatus: 'liquidation',
+    }),
   });
   expect(result.fields.selectedDebtorStatus).toBe('');
 });
 
-
 it('сохраняет скрытые публикации и отдельно передаёт исправленные даты штампа и Моего Арбитра', () => {
   const hidden = {
-    messageNumber: '998877665', efirsbPublicationDate: '12.08.2026',
-    kommersantNumber: '321', kommersantDate: '14.08.2026',
+    messageNumber: '998877665',
+    efirsbPublicationDate: '12.08.2026',
+    kommersantNumber: '321',
+    kommersantDate: '14.08.2026',
   };
-  const r = run({ analysisResult: baseAnalysis(hidden), editedFields: {
-    applicationReceiptDate23: '2026-08-17', courtSubmissionDate24: '2026-08-18',
-  } });
-  expect(r.fields).toMatchObject({ ...hidden,
-    applicationReceiptDate23: '2026-08-17', courtSubmissionDate24: '2026-08-18',
+  const r = run({
+    analysisResult: baseAnalysis(hidden),
+    editedFields: {
+      applicationReceiptDate23: '2026-08-17',
+      courtSubmissionDate24: '2026-08-18',
+    },
+  });
+  expect(r.fields).toMatchObject({
+    ...hidden,
+    applicationReceiptDate23: '2026-08-17',
+    courtSubmissionDate24: '2026-08-18',
   });
 });

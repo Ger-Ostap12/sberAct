@@ -5,7 +5,11 @@ import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid } from '@mui/material';
 import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 
 interface PaymentOrdersSectionProps {
   editedFields: Record<string, string>;
@@ -23,7 +27,9 @@ const PaymentOrdersSection: React.FC<PaymentOrdersSectionProps> = ({
     <Grid container spacing={2}>
       <Grid item xs={12} sm={6}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата ПП депозит:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Дата ПП депозит:
+          </Typography>
           <FieldInput
             fullWidth
             type="date"
@@ -37,7 +43,9 @@ const PaymentOrdersSection: React.FC<PaymentOrdersSectionProps> = ({
       </Grid>
       <Grid item xs={12} sm={6}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата ПП ГП:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Дата ПП ГП:
+          </Typography>
           <FieldInput
             fullWidth
             type="date"

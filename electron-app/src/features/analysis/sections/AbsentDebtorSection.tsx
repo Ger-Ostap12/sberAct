@@ -1,7 +1,11 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Grid, TextField } from '@mui/material';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import { Box, Typography, Grid } from '@mui/material';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 import { maskDate, isValidDateStr } from '../../../shared/lib/dates';
 
 interface AbsentDebtorSectionProps {
@@ -21,7 +25,10 @@ const FIELDS: ReadonlyArray<[label: string, key: string]> = [
  *  Признак отсутствующего должника (ст. 227, 230 Закона о банкротстве) — прекращение
  *  деятельности: год нет отчётности и операций по счетам. Даты вводятся вручную,
  *  маска дд.мм.гггг + проверка существования даты; генерацию ошибка не блокирует. */
-const AbsentDebtorSection: React.FC<AbsentDebtorSectionProps> = ({ editedFields, onFieldChange }) => (
+const AbsentDebtorSection: React.FC<AbsentDebtorSectionProps> = ({
+  editedFields,
+  onFieldChange,
+}) => (
   <Box sx={{ ...BLOCK_BOX_SX, mt: 3 }}>
     <Typography variant="h6" gutterBottom sx={{ mb: 2, color: 'primary.main' }}>
       Информация по счетам
@@ -33,7 +40,9 @@ const AbsentDebtorSection: React.FC<AbsentDebtorSectionProps> = ({ editedFields,
         return (
           <Grid item xs={12} key={key}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>{label}</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                {label}
+              </Typography>
               <FieldInput
                 fullWidth
                 value={value}

@@ -7,7 +7,10 @@ import {
 
 describe('initiationFinalActs', () => {
   it('физлицо и ИП — реализация и реструктуризация', () => {
-    expect(initiationFinalActs('individual', null)).toEqual(['final_realization', 'final_restructuring']);
+    expect(initiationFinalActs('individual', null)).toEqual([
+      'final_realization',
+      'final_restructuring',
+    ]);
     expect(initiationFinalActs('ip', null)).toEqual(['final_realization', 'final_restructuring']);
   });
 
@@ -36,7 +39,11 @@ describe('initiationFinalActs', () => {
 
 describe('rtkVariantsForEntity', () => {
   it('физлицу и ИП — реализация, реструктуризация, за реестр', () => {
-    expect(rtkVariantsForEntity('individual')).toEqual(['realization', 'restructuring', 'registry']);
+    expect(rtkVariantsForEntity('individual')).toEqual([
+      'realization',
+      'restructuring',
+      'registry',
+    ]);
     expect(rtkVariantsForEntity('ip')).toEqual(['realization', 'restructuring', 'registry']);
   });
 
@@ -80,6 +87,8 @@ describe('finalActsContextKey', () => {
   });
 
   it('тот же контекст даёт тот же ключ', () => {
-    expect(finalActsContextKey('rtk', 'ip', 'deceased')).toBe(finalActsContextKey('rtk', 'ip', 'deceased'));
+    expect(finalActsContextKey('rtk', 'ip', 'deceased')).toBe(
+      finalActsContextKey('rtk', 'ip', 'deceased'),
+    );
   });
 });

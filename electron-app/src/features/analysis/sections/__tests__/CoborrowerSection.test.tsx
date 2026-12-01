@@ -14,7 +14,12 @@ const makeParty = (over: Partial<PartyLite> = {}): PartyLite => ({
 describe('CoborrowerSection', () => {
   it('заголовок и пустой список без карточек', () => {
     render(
-      <CoborrowerSection coborrowers={[]} onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} />,
+      <CoborrowerSection
+        coborrowers={[]}
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+      />,
     );
     expect(screen.getByText('Созаёмщик')).toBeInTheDocument();
     expect(screen.queryByText(/Созаёмщик 1/)).not.toBeInTheDocument();

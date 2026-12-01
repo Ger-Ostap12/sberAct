@@ -2,9 +2,13 @@
 // Плоское поле editedFields.respondentRepresentativeName.
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Grid, TextField } from '@mui/material';
+import { Box, Typography, Grid } from '@mui/material';
 import { isValidFio } from '../../../shared/lib/validators';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 
 interface RespondentRepresentativeSectionProps {
   editedFields: Record<string, string>;
@@ -22,7 +26,9 @@ const RespondentRepresentativeSection: React.FC<RespondentRepresentativeSectionP
     <Grid container spacing={2}>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ФИО:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            ФИО:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.respondentRepresentativeName || ''}
@@ -30,7 +36,11 @@ const RespondentRepresentativeSection: React.FC<RespondentRepresentativeSectionP
             size="small"
             margin="dense"
             error={!isValidFio(editedFields.respondentRepresentativeName)}
-            helperText={!isValidFio(editedFields.respondentRepresentativeName) ? 'ФИО: Фамилия Имя Отчество или Фамилия И.О.' : undefined}
+            helperText={
+              !isValidFio(editedFields.respondentRepresentativeName)
+                ? 'ФИО: Фамилия Имя Отчество или Фамилия И.О.'
+                : undefined
+            }
           />
         </Box>
       </Grid>

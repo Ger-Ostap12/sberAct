@@ -12,7 +12,12 @@ describe('ClaimResolutionSection', () => {
   });
 
   it('отражает уже выбранное значение claimResolution', () => {
-    render(<ClaimResolutionSection editedFields={{ claimResolution: 'partial' }} onFieldChange={() => {}} />);
+    render(
+      <ClaimResolutionSection
+        editedFields={{ claimResolution: 'partial' }}
+        onFieldChange={() => {}}
+      />,
+    );
     expect(screen.getByRole('radio', { name: 'Удовлетворить частично' })).toBeChecked();
   });
 

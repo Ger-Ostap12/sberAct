@@ -7,7 +7,7 @@ describe('EditableCard', () => {
     render(
       <EditableCard title="Обязательство 1" onRemove={() => {}} removeLabel="Удалить">
         <div>поля карточки</div>
-      </EditableCard>
+      </EditableCard>,
     );
     expect(screen.getByText('Обязательство 1')).toBeInTheDocument();
     expect(screen.getByText('поля карточки')).toBeInTheDocument();
@@ -16,13 +16,9 @@ describe('EditableCard', () => {
   it('вызывает onRemove по клику на кнопку удаления', () => {
     const onRemove = jest.fn();
     render(
-      <EditableCard
-        title="Залог 2"
-        onRemove={onRemove}
-        removeLabel="Удалить залог"
-      >
+      <EditableCard title="Залог 2" onRemove={onRemove} removeLabel="Удалить залог">
         <div />
-      </EditableCard>
+      </EditableCard>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Удалить залог' }));
     expect(onRemove).toHaveBeenCalledTimes(1);

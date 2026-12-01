@@ -16,7 +16,13 @@ describe('CreditorSection — почтовый адрес', () => {
 
   it('в ипотеке подпись про истца', () => {
     render(
-      <CreditorSection editedFields={{}} onFieldChange={noop} onCreditorChange={noop} banks={[]} mode="mortgage" />,
+      <CreditorSection
+        editedFields={{}}
+        onFieldChange={noop}
+        onCreditorChange={noop}
+        banks={[]}
+        mode="mortgage"
+      />,
     );
     expect(screen.getByText('Почтовый адрес истца:')).toBeInTheDocument();
   });
@@ -30,7 +36,9 @@ describe('CreditorSection — почтовый адрес', () => {
         banks={[]}
       />,
     );
-    expect(screen.getByDisplayValue('109052, г. Москва, ул. Смирновская, д. 10')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('109052, г. Москва, ул. Смирновская, д. 10'),
+    ).toBeInTheDocument();
   });
 
   it('правка уходит в поле creditorPostalAddress, а не в юридический адрес', () => {
@@ -62,6 +70,8 @@ describe('CreditorSection — почтовый адрес', () => {
       />,
     );
     expect(screen.getByDisplayValue('117312, г. Москва, ул. Вавилова, д. 19')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('109052, г. Москва, ул. Смирновская, д. 10')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('109052, г. Москва, ул. Смирновская, д. 10'),
+    ).toBeInTheDocument();
   });
 });

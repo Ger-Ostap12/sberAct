@@ -8,7 +8,13 @@ const debtor: Debtor = { id: 'd1', name: 'Иванов Иван', address: 'ад
 describe('DebtorsSection — режим ипотеки (Ответчик)', () => {
   it('банкротство: заголовок «Данные должника», паспорта нет', () => {
     render(
-      <DebtorsSection debtors={[debtor]} entityType="individual" onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} />,
+      <DebtorsSection
+        debtors={[debtor]}
+        entityType="individual"
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+      />,
     );
     expect(screen.getByText('Данные должника')).toBeInTheDocument();
     // В банкротстве должник один — добавлять второго нечем.
@@ -18,7 +24,14 @@ describe('DebtorsSection — режим ипотеки (Ответчик)', () =
 
   it('ипотека: заголовок «Данные ответчика», кнопка «Добавить ответчика», паспорт есть', () => {
     render(
-      <DebtorsSection debtors={[debtor]} entityType="individual" onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} mode="mortgage" />,
+      <DebtorsSection
+        debtors={[debtor]}
+        entityType="individual"
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+        mode="mortgage"
+      />,
     );
     expect(screen.getByText('Данные ответчика')).toBeInTheDocument();
     expect(screen.getByText('Добавить ответчика')).toBeInTheDocument();
@@ -28,7 +41,14 @@ describe('DebtorsSection — режим ипотеки (Ответчик)', () =
 
   it('ипотека: подписи «ФИО:» и «Адрес ответчика:» (не «должника»)', () => {
     render(
-      <DebtorsSection debtors={[debtor]} entityType="individual" onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} mode="mortgage" />,
+      <DebtorsSection
+        debtors={[debtor]}
+        entityType="individual"
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+        mode="mortgage"
+      />,
     );
     expect(screen.getByText('ФИО:')).toBeInTheDocument();
     expect(screen.getByText('Адрес ответчика:')).toBeInTheDocument();

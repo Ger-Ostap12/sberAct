@@ -9,15 +9,43 @@ export const MILITARY_FLAGS = [
 ] as const;
 
 export const MILITARY_AMOUNTS = [
-  { key: 'mortgageAwardPrincipal', label: 'Банк: присуждённый основной долг', source: 'principalDebt' },
+  {
+    key: 'mortgageAwardPrincipal',
+    label: 'Банк: присуждённый основной долг',
+    source: 'principalDebt',
+  },
   { key: 'mortgageAwardInterest', label: 'Банк: присуждённые проценты', source: 'interest' },
-  { key: 'mortgageAwardPenalty', label: 'Банк: присуждённая неустойка на основной долг', source: 'forfeit' },
-  { key: 'mortgageAwardInterestPenalty', label: 'Банк: присуждённая неустойка на проценты', source: 'forfeitInterest1362' },
-  { key: 'mortgageAwardDuty', label: 'Банк: присуждённые расходы по госпошлине', source: 'stateDuty16' },
-  { key: 'militaryAwardCzzPrincipal', label: 'ЦЖЗ: присуждённый основной долг', source: 'milPrincipalCzz' },
-  { key: 'militaryAwardCzzInterest', label: 'ЦЖЗ: присуждённые проценты', source: 'milLoanInterest' },
+  {
+    key: 'mortgageAwardPenalty',
+    label: 'Банк: присуждённая неустойка на основной долг',
+    source: 'forfeit',
+  },
+  {
+    key: 'mortgageAwardInterestPenalty',
+    label: 'Банк: присуждённая неустойка на проценты',
+    source: 'forfeitInterest1362',
+  },
+  {
+    key: 'mortgageAwardDuty',
+    label: 'Банк: присуждённые расходы по госпошлине',
+    source: 'stateDuty16',
+  },
+  {
+    key: 'militaryAwardCzzPrincipal',
+    label: 'ЦЖЗ: присуждённый основной долг',
+    source: 'milPrincipalCzz',
+  },
+  {
+    key: 'militaryAwardCzzInterest',
+    label: 'ЦЖЗ: присуждённые проценты',
+    source: 'milLoanInterest',
+  },
   { key: 'militaryAwardCzzPenalty', label: 'ЦЖЗ: присуждённые пени', source: 'milPenaltySum' },
-  { key: 'militaryAwardBudgetDuty', label: 'Присуждённая госпошлина в бюджет', source: 'stateDutyLocalBudget1363' },
+  {
+    key: 'militaryAwardBudgetDuty',
+    label: 'Присуждённая госпошлина в бюджет',
+    source: 'stateDutyLocalBudget1363',
+  },
 ] as const;
 
 type Fields = Record<string, string | undefined>;
@@ -35,7 +63,10 @@ export const militaryValue = (fields: Fields, key: string): string => {
 
 export const militaryAmountActive = (fields: Fields, key: string): boolean => {
   if (key === 'mortgageAwardDuty' || key === 'militaryAwardBudgetDuty') return true;
-  return fields[key.startsWith('militaryAwardCzz') ? 'militaryAwardCzzDebt' : 'mortgageAwardDebt'] !== 'false';
+  return (
+    fields[key.startsWith('militaryAwardCzz') ? 'militaryAwardCzzDebt' : 'mortgageAwardDebt'] !==
+    'false'
+  );
 };
 
 const number = (value: string): number | null => {
@@ -47,8 +78,9 @@ const number = (value: string): number | null => {
 };
 
 export const militaryTotal = (fields: Fields): number | null => {
-  const amounts = MILITARY_AMOUNTS.filter(({ key }) => militaryAmountActive(fields, key))
-    .map(({ key }) => number(militaryValue(fields, key)));
+  const amounts = MILITARY_AMOUNTS.filter(({ key }) => militaryAmountActive(fields, key)).map(
+    ({ key }) => number(militaryValue(fields, key)),
+  );
   if (amounts.some((value) => value === null)) return null;
   return amounts.reduce<number>((sum, value) => sum + Math.round((value ?? 0) * 100), 0) / 100;
 };
@@ -58,11 +90,17 @@ export const militaryError = (fields: Fields): string | null => {
   if (!MILITARY_FLAGS.some(({ key }) => fields[key] !== 'false')) {
     return 'Все требования отклонены. Выберите «Отказать в удовлетворении».';
   }
-  if (militaryTotal(fields) === null) return 'Присуждённые суммы должны быть неотрицательными числами с точностью до копеек.';
-  for (const [flag, prefix] of [['mortgageAwardDebt', 'mortgageAward'], ['militaryAwardCzzDebt', 'militaryAwardCzz']]) {
-    const total = MILITARY_AMOUNTS.filter(({ key }) => key.startsWith(prefix)
-      && key !== 'mortgageAwardDuty').reduce((sum, { key }) => sum + (number(militaryValue(fields, key)) ?? 0), 0);
-    if (fields[flag] !== 'false' && total <= 0) return 'Укажите положительную присуждённую задолженность или снимите требование взыскания.';
+  if (militaryTotal(fields) === null)
+    return 'Присуждённые суммы должны быть неотрицательными числами с точностью до копеек.';
+  for (const [flag, prefix] of [
+    ['mortgageAwardDebt', 'mortgageAward'],
+    ['militaryAwardCzzDebt', 'militaryAwardCzz'],
+  ]) {
+    const total = MILITARY_AMOUNTS.filter(
+      ({ key }) => key.startsWith(prefix) && key !== 'mortgageAwardDuty',
+    ).reduce((sum, { key }) => sum + (number(militaryValue(fields, key)) ?? 0), 0);
+    if (fields[flag] !== 'false' && total <= 0)
+      return 'Укажите положительную присуждённую задолженность или снимите требование взыскания.';
   }
   return null;
 };
@@ -70,7 +108,11 @@ export const militaryError = (fields: Fields): string | null => {
 export const withMilitaryAwards = (fields: Fields): Fields => {
   if (fields.claimResolution !== 'partial') return fields;
   const result = { ...fields };
-  MILITARY_FLAGS.forEach(({ key }) => { result[key] = fields[key] === 'false' ? 'false' : 'true'; });
-  MILITARY_AMOUNTS.forEach(({ key }) => { result[key] = militaryValue(fields, key); });
+  MILITARY_FLAGS.forEach(({ key }) => {
+    result[key] = fields[key] === 'false' ? 'false' : 'true';
+  });
+  MILITARY_AMOUNTS.forEach(({ key }) => {
+    result[key] = militaryValue(fields, key);
+  });
   return result;
 };

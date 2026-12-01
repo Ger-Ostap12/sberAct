@@ -12,14 +12,27 @@ const obl: Obligation = {
 
 describe('ObligationsSection — период взыскания (ипотека)', () => {
   it('банкротство: периода взыскания нет', () => {
-    render(<ObligationsSection obligations={[obl]} onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} />);
+    render(
+      <ObligationsSection
+        obligations={[obl]}
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+      />,
+    );
     expect(screen.queryByText('Период взыскания с:')).not.toBeInTheDocument();
     expect(screen.queryByText('Период взыскания по:')).not.toBeInTheDocument();
   });
 
   it('ипотека: у обязательства появляются даты «с/по»', () => {
     render(
-      <ObligationsSection obligations={[obl]} onUpdate={() => {}} onAdd={() => {}} onRemove={() => {}} mode="mortgage" />,
+      <ObligationsSection
+        obligations={[obl]}
+        onUpdate={() => {}}
+        onAdd={() => {}}
+        onRemove={() => {}}
+        mode="mortgage"
+      />,
     );
     expect(screen.getByText('Период взыскания с:')).toBeInTheDocument();
     expect(screen.getByText('Период взыскания по:')).toBeInTheDocument();
@@ -28,7 +41,13 @@ describe('ObligationsSection — период взыскания (ипотека
   it('ипотека: правка даты «с» патчит collectionPeriodFrom', () => {
     const onUpdate = jest.fn();
     render(
-      <ObligationsSection obligations={[obl]} onUpdate={onUpdate} onAdd={() => {}} onRemove={() => {}} mode="mortgage" />,
+      <ObligationsSection
+        obligations={[obl]}
+        onUpdate={onUpdate}
+        onAdd={() => {}}
+        onRemove={() => {}}
+        mode="mortgage"
+      />,
     );
     // Первый date-инпут «Период взыскания с» (после «Дата договора»).
     const dateInputs = document.querySelectorAll('input[type="date"]');

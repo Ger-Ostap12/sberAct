@@ -7,7 +7,8 @@ export const ALL_TEMPLATES: TemplateType[] = [
   {
     id: 'rtk_single_obligation',
     name: 'Решение о включении в РТК (одно обязательство)',
-    description: 'Шаблон для судебного акта о включении в реестр требований кредиторов по одному обязательству',
+    description:
+      'Шаблон для судебного акта о включении в реестр требований кредиторов по одному обязательству',
     category: 'РТК',
     fields: [
       { name: 'applicantName', label: 'ФИО заявителя', type: 'text', required: true },
@@ -15,26 +16,33 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
       { name: 'debtAmount', label: 'Сумма долга', type: 'number', required: true },
       { name: 'creditorName', label: 'Кредитор', type: 'text', required: true },
-      { name: 'debtorName', label: 'Должник', type: 'text', required: true }
-    ]
+      { name: 'debtorName', label: 'Должник', type: 'text', required: true },
+    ],
   },
   {
     id: 'rtk_multiple_obligations',
     name: 'Решение о включении в РТК (несколько обязательств)',
-    description: 'Шаблон для судебного акта о включении в реестр требований кредиторов по нескольким обязательствам',
+    description:
+      'Шаблон для судебного акта о включении в реестр требований кредиторов по нескольким обязательствам',
     category: 'РТК',
     fields: [
       { name: 'applicantName', label: 'ФИО заявителя', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
       { name: 'totalAmount', label: 'Общая сумма долга', type: 'number', required: true },
-      { name: 'obligationsCount', label: 'Количество обязательств', type: 'number', required: true }
-    ]
+      {
+        name: 'obligationsCount',
+        label: 'Количество обязательств',
+        type: 'number',
+        required: true,
+      },
+    ],
   },
   {
     id: 'mortgage',
     name: 'Пакет по ипотеке (6 актов)',
-    description: 'Повестка, определения о принятии (короткое и длинное), извещение, решение-резолютивка и полное решение',
+    description:
+      'Повестка, определения о принятии (короткое и длинное), извещение, решение-резолютивка и полное решение',
     category: 'Ипотека',
     // Поля старой ипотечной схемы ([002], [2.2], [111]) убраны вместе со схемой —
     // в предпросмотре они показывали «Не указано» для несуществующих полей.
@@ -43,25 +51,51 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'courtAddress', label: 'Адрес суда [001]', type: 'text', required: false },
       { name: 'caseNumber', label: 'Номер дела [1]', type: 'text', required: true },
       { name: 'creditorName', label: 'Истец [989]', type: 'text', required: true },
-      { name: 'representativeName', label: 'Представитель истца [1440]', type: 'text', required: false },
-      { name: 'contractNumber', label: 'Номер кредитного договора [110]', type: 'text', required: false },
-      { name: 'contractDate', label: 'Дата кредитного договора [100]', type: 'text', required: false },
+      {
+        name: 'representativeName',
+        label: 'Представитель истца [1440]',
+        type: 'text',
+        required: false,
+      },
+      {
+        name: 'contractNumber',
+        label: 'Номер кредитного договора [110]',
+        type: 'text',
+        required: false,
+      },
+      {
+        name: 'contractDate',
+        label: 'Дата кредитного договора [100]',
+        type: 'text',
+        required: false,
+      },
       { name: 'totalDebt', label: 'Общая сумма долга [12]', type: 'text', required: false },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета ипотеки [1221]', type: 'textarea', required: false },
-      { name: 'mortgageStartingPrice1225', label: 'Начальная продажная цена [1225]', type: 'text', required: false }
-    ]
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета ипотеки [1221]',
+        type: 'textarea',
+        required: false,
+      },
+      {
+        name: 'mortgageStartingPrice1225',
+        label: 'Начальная продажная цена [1225]',
+        type: 'text',
+        required: false,
+      },
+    ],
   },
   {
     id: 'initiation_physical',
     name: 'Инициирование банкротства (физ лицо)',
-    description: 'Комплект актов: принятие заявления, введение реструктуризации и введение реализации имущества',
+    description:
+      'Комплект актов: принятие заявления, введение реструктуризации и введение реализации имущества',
     category: 'Инициирование',
     fields: [
       { name: 'applicantName', label: 'ФИО должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'totalDebt', label: 'Размер задолженности', type: 'number', required: true }
-    ]
+      { name: 'totalDebt', label: 'Размер задолженности', type: 'number', required: true },
+    ],
   },
   {
     id: 'initiation_legal',
@@ -73,58 +107,77 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
       { name: 'totalDebt', label: 'Размер задолженности', type: 'number', required: true },
-      { name: 'debtSnapshotDate88', label: 'Дата состояния задолженности [88]', type: 'text', required: false }
-    ]
+      {
+        name: 'debtSnapshotDate88',
+        label: 'Дата состояния задолженности [88]',
+        type: 'text',
+        required: false,
+      },
+    ],
   },
   {
     id: 'initiation_legal_competition_absent',
     name: 'Инициирование ЮЛ конкурсное (отсутствующий)',
-    description: 'Комплект актов: принятие заявления, наблюдение и конкурсное (отсутствующий должник)',
+    description:
+      'Комплект актов: принятие заявления, наблюдение и конкурсное (отсутствующий должник)',
     category: 'Инициирование',
     fields: [
       { name: 'applicantName', label: 'Наименование должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
       { name: 'totalDebt', label: 'Размер задолженности', type: 'number', required: true },
-      { name: 'debtSnapshotDate88', label: 'Дата состояния задолженности [88]', type: 'text', required: false }
-    ]
+      {
+        name: 'debtSnapshotDate88',
+        label: 'Дата состояния задолженности [88]',
+        type: 'text',
+        required: false,
+      },
+    ],
   },
   {
     id: 'initiation_legal_competition_liquidation',
     name: 'Инициирование ЮЛ конкурсное (ликвидируемый)',
-    description: 'Комплект актов: принятие заявления, наблюдение и конкурсное (ликвидируемый должник)',
+    description:
+      'Комплект актов: принятие заявления, наблюдение и конкурсное (ликвидируемый должник)',
     category: 'Инициирование',
     fields: [
       { name: 'applicantName', label: 'Наименование должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
       { name: 'totalDebt', label: 'Размер задолженности', type: 'number', required: true },
-      { name: 'debtSnapshotDate88', label: 'Дата состояния задолженности [88]', type: 'text', required: false }
-    ]
+      {
+        name: 'debtSnapshotDate88',
+        label: 'Дата состояния задолженности [88]',
+        type: 'text',
+        required: false,
+      },
+    ],
   },
   {
     id: 'observation_single',
     name: 'Наблюдение (одно обязательство)',
-    description: 'Комплект актов по процедуре наблюдения для юридического лица с одним обязательством',
+    description:
+      'Комплект актов по процедуре наблюдения для юридического лица с одним обязательством',
     category: 'Наблюдение',
     fields: [
       { name: 'applicantName', label: 'Наименование должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true }
-    ]
+      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true },
+    ],
   },
   {
     id: 'observation_multiple',
     name: 'Наблюдение (несколько обязательств)',
-    description: 'Комплект актов по процедуре наблюдения для юридического лица с несколькими обязательствами',
+    description:
+      'Комплект актов по процедуре наблюдения для юридического лица с несколькими обязательствами',
     category: 'Наблюдение',
     fields: [
       { name: 'applicantName', label: 'Наименование должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true }
-    ]
+      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true },
+    ],
   },
   {
     id: 'observation_collateral',
@@ -135,31 +188,73 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'applicantName', label: 'Наименование должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'competition_collateral',
     name: 'Конкурсное производство с залогом',
-    description: 'Комплект актов по процедуре конкурсного производства для юридического лица с залогом',
+    description:
+      'Комплект актов по процедуре конкурсного производства для юридического лица с залогом',
     category: 'Конкурсное',
     fields: [
       { name: 'applicantName', label: 'Наименование должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'ip_enforcement_realization',
     name: 'ИП Реализация (без залога)',
-    description: 'Комплект актов для взыскания с ИП в процедуре реализации (принятие иска и решение)',
+    description:
+      'Комплект актов для взыскания с ИП в процедуре реализации (принятие иска и решение)',
     category: 'ИП',
     fields: [
       { name: 'applicantName', label: 'ИП (ФИО)', type: 'text', required: true },
@@ -167,8 +262,8 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'ogrnip', label: 'ОГРНИП', type: 'text', required: true },
       { name: 'creditAmount', label: 'Сумма кредита', type: 'number', required: true },
       { name: 'principalDebt13', label: 'Основной долг', type: 'number', required: true },
-      { name: 'interest14', label: 'Проценты', type: 'number', required: true }
-    ]
+      { name: 'interest14', label: 'Проценты', type: 'number', required: true },
+    ],
   },
   {
     id: 'ip_enforcement_realization_collateral',
@@ -179,16 +274,37 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'applicantName', label: 'ИП (ФИО)', type: 'text', required: true },
       { name: 'inn', label: 'ИНН ИП', type: 'text', required: true },
       { name: 'ogrnip', label: 'ОГРНИП', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'ip_enforcement_restructuring',
     name: 'ИП Реструктуризация (без залога)',
-    description: 'Комплект актов для взыскания с ИП в процедуре реструктуризации (принятие иска и решение)',
+    description:
+      'Комплект актов для взыскания с ИП в процедуре реструктуризации (принятие иска и решение)',
     category: 'ИП',
     fields: [
       { name: 'applicantName', label: 'ИП (ФИО)', type: 'text', required: true },
@@ -196,8 +312,8 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'ogrnip', label: 'ОГРНИП', type: 'text', required: true },
       { name: 'creditAmount', label: 'Сумма кредита', type: 'number', required: true },
       { name: 'principalDebt13', label: 'Основной долг', type: 'number', required: true },
-      { name: 'interest14', label: 'Проценты', type: 'number', required: true }
-    ]
+      { name: 'interest14', label: 'Проценты', type: 'number', required: true },
+    ],
   },
   {
     id: 'ip_enforcement_restructuring_collateral',
@@ -208,11 +324,31 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'applicantName', label: 'ИП (ФИО)', type: 'text', required: true },
       { name: 'inn', label: 'ИНН ИП', type: 'text', required: true },
       { name: 'ogrnip', label: 'ОГРНИП', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'ip_collection',
@@ -225,13 +361,14 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'ogrnip', label: 'ОГРНИП', type: 'text', required: true },
       { name: 'bankCommission', label: 'Комиссия Банка [122]', type: 'number', required: false },
       { name: 'principalDebt13', label: 'Основной долг', type: 'number', required: true },
-      { name: 'interest14', label: 'Проценты', type: 'number', required: true }
-    ]
+      { name: 'interest14', label: 'Проценты', type: 'number', required: true },
+    ],
   },
   {
     id: 'ip_collection_collateral',
     name: 'Взыскания ИП + Залог',
-    description: 'Комплект актов для искового заявления о взыскании с ИП с залогом: принятие иска и решение',
+    description:
+      'Комплект актов для искового заявления о взыскании с ИП с залогом: принятие иска и решение',
     category: 'ИП',
     fields: [
       { name: 'applicantName', label: 'ИП (ФИО)', type: 'text', required: true },
@@ -240,16 +377,37 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'bankCommission', label: 'Комиссия Банка [122]', type: 'number', required: false },
       { name: 'principalDebt13', label: 'Основной долг', type: 'number', required: true },
       { name: 'interest14', label: 'Проценты', type: 'number', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'date', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'date',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'ip_collection_collateral_auto',
     name: 'Взыскание ИП залог авто',
-    description: 'Комплект актов для искового заявления о взыскании с ИП с залогом авто: принятие иска и решение. [1221] — описание авто (марка, модель, год, VIN).',
+    description:
+      'Комплект актов для искового заявления о взыскании с ИП с залогом авто: принятие иска и решение. [1221] — описание авто (марка, модель, год, VIN).',
     category: 'ИП',
     fields: [
       { name: 'applicantName', label: 'ИП (ФИО)', type: 'text', required: true },
@@ -258,16 +416,37 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'bankCommission', label: 'Комиссия Банка [122]', type: 'number', required: false },
       { name: 'principalDebt13', label: 'Основной долг', type: 'number', required: true },
       { name: 'interest14', label: 'Проценты', type: 'number', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'date', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога (авто) [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'date',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога (авто) [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'legal_collection',
     name: 'Взыскание с ЮЛ',
-    description: 'Комплект актов для искового заявления о взыскании с юридического лица: принятие иска и решение',
+    description:
+      'Комплект актов для искового заявления о взыскании с юридического лица: принятие иска и решение',
     category: 'ЮЛ',
     fields: [
       { name: 'applicantName', label: 'Название организации', type: 'text', required: true },
@@ -276,13 +455,14 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'principalDebt13', label: 'Основной долг', type: 'number', required: true },
       { name: 'interest14', label: 'Проценты', type: 'number', required: true },
       { name: 'forfeit15', label: 'Неустойка', type: 'number', required: false },
-      { name: 'totalDebt', label: 'Общая сумма долга', type: 'number', required: true }
-    ]
+      { name: 'totalDebt', label: 'Общая сумма долга', type: 'number', required: true },
+    ],
   },
   {
     id: 'legal_collection_collateral',
     name: 'Взыскание с ЮЛ + Залог',
-    description: 'Комплект актов для искового заявления о взыскании с ЮЛ с залогом: принятие иска и решение',
+    description:
+      'Комплект актов для искового заявления о взыскании с ЮЛ с залогом: принятие иска и решение',
     category: 'ЮЛ',
     fields: [
       { name: 'applicantName', label: 'Название организации', type: 'text', required: true },
@@ -292,16 +472,37 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'interest14', label: 'Проценты', type: 'number', required: true },
       { name: 'forfeit15', label: 'Неустойка', type: 'number', required: false },
       { name: 'totalDebt', label: 'Общая сумма долга', type: 'number', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'date', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'date',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'legal_collection_collateral_auto',
     name: 'Взыскание с ЮЛ залог авто',
-    description: 'Комплект актов для искового заявления о взыскании с ЮЛ с залогом авто: принятие иска и решение. [1221] — описание авто (марка, модель, год, VIN).',
+    description:
+      'Комплект актов для искового заявления о взыскании с ЮЛ с залогом авто: принятие иска и решение. [1221] — описание авто (марка, модель, год, VIN).',
     category: 'ЮЛ',
     fields: [
       { name: 'applicantName', label: 'Название организации', type: 'text', required: true },
@@ -311,11 +512,31 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'interest14', label: 'Проценты', type: 'number', required: true },
       { name: 'forfeit15', label: 'Неустойка', type: 'number', required: false },
       { name: 'totalDebt', label: 'Общая сумма долга', type: 'number', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'date', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога (авто) [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'date',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога (авто) [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'physical_realization_collateral',
@@ -324,11 +545,31 @@ export const ALL_TEMPLATES: TemplateType[] = [
     category: 'Реализация',
     fields: [
       { name: 'applicantName', label: 'ФИО должника', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'physical_restructuring_collateral',
@@ -337,11 +578,31 @@ export const ALL_TEMPLATES: TemplateType[] = [
     category: 'Реструктуризация',
     fields: [
       { name: 'applicantName', label: 'ФИО должника', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'kfh_observation',
@@ -353,41 +614,64 @@ export const ALL_TEMPLATES: TemplateType[] = [
       { name: 'kfhHeadName', label: 'ФИО главы КФХ', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true }
-    ]
+      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true },
+    ],
   },
   {
     id: 'kfh_observation_collateral',
     name: 'КФХ с залогом',
-    description: 'Комплект актов для КФХ (наблюдение с залогом): принятие заявления и введение наблюдения',
+    description:
+      'Комплект актов для КФХ (наблюдение с залогом): принятие заявления и введение наблюдения',
     category: 'КФХ',
     fields: [
       { name: 'applicantName', label: 'Глава КФХ ИП (ФИО)', type: 'text', required: true },
       { name: 'kfhHeadName', label: 'ФИО главы КФХ', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'ipCollateralContractNumber', label: 'Номер договора залога [0005]', type: 'text', required: true },
-      { name: 'ipCollateralContractDate', label: 'Дата договора залога [0006]', type: 'text', required: true },
-      { name: 'ipCollateralClaimAmount', label: 'Сумма требований [0007]', type: 'number', required: true },
-      { name: 'mortgageCollateralDescription1221', label: 'Описание предмета залога [1221]', type: 'textarea', required: true }
-    ]
+      {
+        name: 'ipCollateralContractNumber',
+        label: 'Номер договора залога [0005]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralContractDate',
+        label: 'Дата договора залога [0006]',
+        type: 'text',
+        required: true,
+      },
+      {
+        name: 'ipCollateralClaimAmount',
+        label: 'Сумма требований [0007]',
+        type: 'number',
+        required: true,
+      },
+      {
+        name: 'mortgageCollateralDescription1221',
+        label: 'Описание предмета залога [1221]',
+        type: 'textarea',
+        required: true,
+      },
+    ],
   },
   {
     id: 'deceased',
     name: 'Умерший',
-    description: 'Комплект актов для процедуры банкротства умершего должника: принятие заявления и решение',
+    description:
+      'Комплект актов для процедуры банкротства умершего должника: принятие заявления и решение',
     category: 'Умерший',
     fields: [
       { name: 'applicantName', label: 'ФИО должника', type: 'text', required: true },
       { name: 'courtName', label: 'Название суда', type: 'text', required: true },
       { name: 'caseNumber', label: 'Номер дела', type: 'text', required: true },
-      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true }
-    ]
+      { name: 'totalDebt', label: 'Сумма требований', type: 'number', required: true },
+    ],
   },
 ];
 
 const getSourceDocumentType = (extractedData: ExtractedData): string =>
-  (extractedData.fields && (extractedData.fields as any).sourceDocumentType) ||
+  (extractedData.fields &&
+    String((extractedData.fields as Record<string, unknown>).sourceDocumentType || '')) ||
   extractedData.documentType ||
   '';
 
@@ -401,7 +685,7 @@ const hasFilledCollaterals = (extractedData: ExtractedData): boolean => {
       (c.cadastralNumber && c.cadastralNumber.trim() !== '') ||
       (c.address && c.address.trim() !== '') ||
       (c.vin && c.vin.trim() !== '') ||
-      (c.brandModel && c.brandModel.trim() !== '')
+      (c.brandModel && c.brandModel.trim() !== ''),
   );
 };
 
@@ -442,7 +726,7 @@ const pickTemplateId = (extractedData: ExtractedData, category?: DocumentCategor
       ip_enforcement_restructuring: 'ip_enforcement_restructuring_collateral',
       physical_realization: 'physical_realization_collateral',
       physical_restructuring: 'physical_restructuring_collateral',
-      ip_enforcement_statement: 'ip_enforcement_statement_collateral'
+      ip_enforcement_statement: 'ip_enforcement_statement_collateral',
     };
     sourceDocumentType = toCollateral[sourceDocumentType] || sourceDocumentType;
   }
@@ -475,7 +759,10 @@ const pickTemplateId = (extractedData: ExtractedData, category?: DocumentCategor
     return 'ip_enforcement_restructuring';
   } else if (sourceDocumentType === 'ip_enforcement_restructuring_collateral') {
     return 'ip_enforcement_restructuring_collateral';
-  } else if (sourceDocumentType === 'ip_enforcement_statement' || sourceDocumentType === 'ip_enforcement_statement_collateral') {
+  } else if (
+    sourceDocumentType === 'ip_enforcement_statement' ||
+    sourceDocumentType === 'ip_enforcement_statement_collateral'
+  ) {
     // Для обратной совместимости - по умолчанию реализация
     return sourceDocumentType === 'ip_enforcement_statement_collateral'
       ? 'ip_enforcement_realization_collateral'
@@ -487,10 +774,11 @@ const pickTemplateId = (extractedData: ExtractedData, category?: DocumentCategor
   } else if (isDeceasedProcedure(extractedData)) {
     return 'deceased';
   } else if (extractedData.fields?.isKfh) {
-    const hasCollateral = extractedData.fields?.ipCollateralContractNumber ||
-                          extractedData.fields?.mortgageCollateralDescription1221 ||
-                          sourceDocumentType === 'observation_collateral' ||
-                          hasFilledCollaterals(extractedData);
+    const hasCollateral =
+      extractedData.fields?.ipCollateralContractNumber ||
+      extractedData.fields?.mortgageCollateralDescription1221 ||
+      sourceDocumentType === 'observation_collateral' ||
+      hasFilledCollaterals(extractedData);
     return hasCollateral ? 'kfh_observation_collateral' : 'kfh_observation';
   } else if (extractedData.entityType === 'legal' || extractedData.fields?.entityType === 'legal') {
     const obligationsCount = extractedData.obligations?.length || 0;
@@ -498,7 +786,10 @@ const pickTemplateId = (extractedData: ExtractedData, category?: DocumentCategor
       return 'observation_collateral';
     }
     return obligationsCount > 1 ? 'observation_multiple' : 'observation_single';
-  } else if (sourceDocumentType === 'rtk_application' || extractedData.documentType === 'rtk_application') {
+  } else if (
+    sourceDocumentType === 'rtk_application' ||
+    extractedData.documentType === 'rtk_application'
+  ) {
     const obligationsCount = extractedData.obligations?.length || 0;
     return obligationsCount > 1 ? 'rtk_multiple_obligations' : 'rtk_single_obligation';
   }
@@ -511,7 +802,10 @@ const pickTemplateId = (extractedData: ExtractedData, category?: DocumentCategor
  * Возвращает полностью автоматически подобранный шаблон судебного акта.
  * Используется в App при переходе анализ → предпросмотр (страница выбора удалена).
  */
-export const pickTemplate = (extractedData: ExtractedData, category?: DocumentCategory): TemplateType => {
+export const pickTemplate = (
+  extractedData: ExtractedData,
+  category?: DocumentCategory,
+): TemplateType => {
   const id = pickTemplateId(extractedData, category);
   const tpl = ALL_TEMPLATES.find((t) => t.id === id);
   if (!tpl) {

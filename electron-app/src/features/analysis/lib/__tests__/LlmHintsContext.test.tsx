@@ -60,8 +60,20 @@ describe('LlmHintsProvider — поля, перешедшие на карточ�
       blocksDone: 1,
       blocksTotal: 1,
       hints: [
-        { field: 'debtors[0].name', label: 'Должник', block: 'debtors', regexValue: 'Иванов', llmValue: 'Иванов Иван Иванович' },
-        { field: 'debtors[0].inn', label: 'ИНН', block: 'debtors', regexValue: '', llmValue: '644986285759' },
+        {
+          field: 'debtors[0].name',
+          label: 'Должник',
+          block: 'debtors',
+          regexValue: 'Иванов',
+          llmValue: 'Иванов Иван Иванович',
+        },
+        {
+          field: 'debtors[0].inn',
+          label: 'ИНН',
+          block: 'debtors',
+          regexValue: '',
+          llmValue: '644986285759',
+        },
       ],
     });
     render(

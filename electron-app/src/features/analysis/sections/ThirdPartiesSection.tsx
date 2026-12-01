@@ -1,11 +1,15 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Card, IconButton, Grid, TextField, Button } from '@mui/material';
+import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { ThirdParty } from '../../../types';
 import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
 
 interface ThirdPartiesSectionProps {
@@ -47,7 +51,10 @@ const ThirdPartiesSection: React.FC<ThirdPartiesSectionProps> = ({
         <Grid container spacing={2}>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ФИО/наименование :<LlmHintPending field={`thirdParties[${index}].name`} block="thirdParties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                ФИО/наименование :
+                <LlmHintPending field={`thirdParties[${index}].name`} block="thirdParties" />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={thirdParty.name || ''}
@@ -60,7 +67,9 @@ const ThirdPartiesSection: React.FC<ThirdPartiesSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата рождения:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Дата рождения:
+              </Typography>
               <FieldInput
                 fullWidth
                 type="date"
@@ -76,7 +85,10 @@ const ThirdPartiesSection: React.FC<ThirdPartiesSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Адрес:<LlmHintPending field={`thirdParties[${index}].address`} block="thirdParties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Адрес:
+                <LlmHintPending field={`thirdParties[${index}].address`} block="thirdParties" />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={thirdParty.address || ''}
@@ -90,7 +102,10 @@ const ThirdPartiesSection: React.FC<ThirdPartiesSectionProps> = ({
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ИНН:<LlmHintPending field={`thirdParties[${index}].inn`} block="thirdParties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                ИНН:
+                <LlmHintPending field={`thirdParties[${index}].inn`} block="thirdParties" />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={thirdParty.inn || ''}
@@ -102,22 +117,26 @@ const ThirdPartiesSection: React.FC<ThirdPartiesSectionProps> = ({
             <LlmFieldHint field={`thirdParties[${index}].inn`} block="thirdParties" />
           </Grid>
           {mode === 'mortgage' && (
-          <Grid item xs={12}>
-            <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>ОГРН:</Typography>
-              <FieldInput
-                fullWidth
-                value={thirdParty.ogrn || ''}
-                onChange={(значение) => onUpdate(index, 'ogrn', значение)}
-                size="small"
-                margin="dense"
-              />
-            </Box>
-          </Grid>
+            <Grid item xs={12}>
+              <Box sx={LABEL_OVERLAP_BOX}>
+                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                  ОГРН:
+                </Typography>
+                <FieldInput
+                  fullWidth
+                  value={thirdParty.ogrn || ''}
+                  onChange={(значение) => onUpdate(index, 'ogrn', значение)}
+                  size="small"
+                  margin="dense"
+                />
+              </Box>
+            </Grid>
           )}
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>СНИЛС:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                СНИЛС:
+              </Typography>
               <FieldInput
                 fullWidth
                 value={thirdParty.snils || ''}
@@ -130,13 +149,7 @@ const ThirdPartiesSection: React.FC<ThirdPartiesSectionProps> = ({
         </Grid>
       </Card>
     ))}
-    <Button
-      startIcon={<AddIcon />}
-      onClick={onAdd}
-      variant="outlined"
-      size="small"
-      sx={{ mt: 1 }}
-    >
+    <Button startIcon={<AddIcon />} onClick={onAdd} variant="outlined" size="small" sx={{ mt: 1 }}>
       Добавить третье лицо
     </Button>
   </Box>

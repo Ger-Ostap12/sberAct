@@ -1,8 +1,12 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Grid, TextField } from '@mui/material';
+import { Box, Typography, Grid } from '@mui/material';
 import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import {
+  LABEL_OVERLAP_BOX,
+  LABEL_OVERLAP_SX,
+  BLOCK_BOX_SX,
+} from '../../../shared/styles/formStyles';
 
 interface PriorCollectionSectionProps {
   editedFields: Record<string, string>;
@@ -26,7 +30,9 @@ const PriorCollectionSection: React.FC<PriorCollectionSectionProps> = ({
     <Grid container spacing={2}>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Кем взыскано:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Кем взыскано:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.priorCourtName || ''}
@@ -39,7 +45,9 @@ const PriorCollectionSection: React.FC<PriorCollectionSectionProps> = ({
       </Grid>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Номер дела:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Номер дела:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.priorCaseNumber || ''}
@@ -52,7 +60,9 @@ const PriorCollectionSection: React.FC<PriorCollectionSectionProps> = ({
       </Grid>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Взысканная сумма:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Взысканная сумма:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.priorAmount || ''}
@@ -65,7 +75,9 @@ const PriorCollectionSection: React.FC<PriorCollectionSectionProps> = ({
       </Grid>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата решения:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Дата решения:
+          </Typography>
           <FieldInput
             fullWidth
             type="date"
@@ -79,7 +91,9 @@ const PriorCollectionSection: React.FC<PriorCollectionSectionProps> = ({
       </Grid>
       <Grid item xs={12}>
         <Box sx={LABEL_OVERLAP_BOX}>
-          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Госпошлина:</Typography>
+          <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+            Госпошлина:
+          </Typography>
           <FieldInput
             fullWidth
             value={editedFields.priorStateDuty || ''}

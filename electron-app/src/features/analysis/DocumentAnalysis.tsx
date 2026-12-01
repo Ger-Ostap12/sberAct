@@ -13,11 +13,29 @@ import {
   Chip,
   Alert,
   CircularProgress,
-  Divider
+  Divider,
 } from '@mui/material';
 import BackIcon from '@mui/icons-material/ArrowBack';
 import CheckIcon from '@mui/icons-material/CheckCircle';
-import { DocumentData, ExtractedData, Obligation, Collateral, CollateralType, EntityType, CollateralOption, DebtorStatus, ApplicationKind, SelectedAct, ThirdParty, Creditor, Debtor, Heir, PartyLite, MortgageKind, MortgageProperty } from '../../types';
+import {
+  DocumentData,
+  ExtractedData,
+  Obligation,
+  Collateral,
+  CollateralType,
+  EntityType,
+  CollateralOption,
+  DebtorStatus,
+  ApplicationKind,
+  SelectedAct,
+  ThirdParty,
+  Creditor,
+  Debtor,
+  Heir,
+  PartyLite,
+  MortgageKind,
+  MortgageProperty,
+} from '../../types';
 import { useBanks } from './hooks/useBanks';
 import { useGuardianshipOffices } from './hooks/useGuardianshipOffices';
 import { extractCollateralData } from '../../shared/lib/collateral';
@@ -117,7 +135,8 @@ const DOCUMENT_TYPE_LABEL: Record<string, string> = {
   ip_enforcement_realization: 'Заявление о банкротстве ИП (реализация имущества)',
   ip_enforcement_realization_collateral: 'Заявление о банкротстве ИП (реализация, с залогом)',
   ip_enforcement_restructuring: 'Заявление о банкротстве ИП (реструктуризация долгов)',
-  ip_enforcement_restructuring_collateral: 'Заявление о банкротстве ИП (реструктуризация, с залогом)',
+  ip_enforcement_restructuring_collateral:
+    'Заявление о банкротстве ИП (реструктуризация, с залогом)',
   legal_collection: 'Исковое заявление о взыскании с ЮЛ',
   legal_collection_collateral: 'Исковое заявление о взыскании с ЮЛ (с залогом)',
   legal_collection_collateral_auto: 'Исковое заявление о взыскании с ЮЛ (залог — авто)',
@@ -142,7 +161,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   mode = 'bankruptcy',
   onAnalysisComplete,
   onBack,
-  onMainMenu
+  onMainMenu,
 }) => {
   const isMortgage = mode === 'mortgage';
   const [isAnalyzing, setIsAnalyzing] = useState(true);
@@ -158,7 +177,11 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const [entityType, setEntityType] = useState<EntityType | null>(null);
   const [collateralOption, setCollateralOption] = useState<CollateralOption | null>(null);
   // Виды залога для блока «Выбор залога» (можно несколько: недвижка, транспорт, иное).
-  const [collateralKinds, setCollateralKinds] = useState<{ realEstate: boolean; auto: boolean; other: boolean }>({ realEstate: false, auto: false, other: false });
+  const [collateralKinds, setCollateralKinds] = useState<{
+    realEstate: boolean;
+    auto: boolean;
+    other: boolean;
+  }>({ realEstate: false, auto: false, other: false });
   const [selectedActs, setSelectedActs] = useState<SelectedAct[]>([]);
   const [recommendationsApplied, setRecommendationsApplied] = useState(false);
   // Статус должника (банкротство): отсутствующий / ликвидируемый / умерший.
@@ -196,8 +219,8 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   // иначе ручной выбор юриста молча возвращался бы к автоматическому.
   const finalAppliedFor = useRef<string | null>(null);
 
-  const introducedProcedure = (analysisResult?.fields as any)?.introducedProcedure as
-    IntroducedProcedure | undefined;
+  const introducedProcedure = (analysisResult?.fields as Record<string, unknown> | undefined)
+    ?.introducedProcedure as IntroducedProcedure | undefined;
 
   // Набор финальных актов различается по виду заявления: у инициирования —
   // процедурные акты, у включения в РТК — виды акта ВКЛ.
@@ -209,19 +232,24 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
 
     if (applicationKind === 'rtk') {
       const вид = defaultRtkVariant(introducedProcedure, entityType);
-      setSelectedActs(prev => prev.map(act => {
-        if (act.category !== 'final') return act;
-        if (act.id !== 'final_rtk_inclusion') return { ...act, selected: false };
-        const прежний = act.rtkVariant;
-        const годится = прежний && rtkVariantsForEntity(entityType).includes(прежний);
-        return { ...act, selected: true, rtkVariant: годится ? прежний : (вид || undefined) };
-      }));
+      setSelectedActs((prev) =>
+        prev.map((act) => {
+          if (act.category !== 'final') return act;
+          if (act.id !== 'final_rtk_inclusion') return { ...act, selected: false };
+          const прежний = act.rtkVariant;
+          const годится = прежний && rtkVariantsForEntity(entityType).includes(прежний);
+          return { ...act, selected: true, rtkVariant: годится ? прежний : вид || undefined };
+        }),
+      );
       return;
     }
 
     const отмечаем = initiationFinalActs(entityType, debtorStatus);
-    setSelectedActs(prev => prev.map(act =>
-      act.category === 'final' ? { ...act, selected: отмечаем.includes(act.id) } : act));
+    setSelectedActs((prev) =>
+      prev.map((act) =>
+        act.category === 'final' ? { ...act, selected: отмечаем.includes(act.id) } : act,
+      ),
+    );
   }, [applicationKind, entityType, debtorStatus, introducedProcedure, selectedActs.length]);
 
   // Если тип лица сменили на несовместимый со статусом — сбрасываем статус
@@ -229,8 +257,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   useEffect(() => {
     if (!debtorStatus) return;
     if (debtorStatus === 'deceased' && entityType !== 'individual') setDebtorStatus(null);
-    if ((debtorStatus === 'absent' || debtorStatus === 'liquidation') && entityType !== 'legal') setDebtorStatus(null);
-  }, [entityType]);
+    if ((debtorStatus === 'absent' || debtorStatus === 'liquidation') && entityType !== 'legal')
+      setDebtorStatus(null);
+  }, [entityType, debtorStatus]);
 
   // Сводим выбранные виды залога к одному значению collateralOption (для генерации):
   // ничего → no_collateral; только транспорт → collateral_auto; иначе → collateral.
@@ -257,28 +286,35 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   // руками — эффект перебьёт выбор только при следующей смене залога.
   useEffect(() => {
     const доступен = collateralNoDutyAvailable(applicationKind);
-    setSelectedActs(prev => prev.map(act =>
-      act.id === COLLATERAL_NO_DUTY_ID
-        ? { ...act, selected: доступен && anyKind(collateralKinds) }
-        : act));
+    setSelectedActs((prev) =>
+      prev.map((act) =>
+        act.id === COLLATERAL_NO_DUTY_ID
+          ? { ...act, selected: доступен && anyKind(collateralKinds) }
+          : act,
+      ),
+    );
   }, [collateralKinds, applicationKind]);
 
   // У ФНС госпошлины не бывает — акта «Б/Д нет ГП» для неё нет ни в одном
   // шаблоне, галку гасим (решение юристов).
   useEffect(() => {
-    setSelectedActs(prev => prev.map(act =>
-      act.id === 'acceptance_no_motion_no_duty'
-        ? { ...act, selected: !fnsCreditor }
-        : act));
+    setSelectedActs((prev) =>
+      prev.map((act) =>
+        act.id === 'acceptance_no_motion_no_duty' ? { ...act, selected: !fnsCreditor } : act,
+      ),
+    );
   }, [fnsCreditor, selectedActs.length]);
 
   // Акты упрощёнки — только у включения в РТК. Идут за видом заявления, как
   // и залоговый акт за составом залога: юрист может поставить их руками.
   useEffect(() => {
-    setSelectedActs(prev => prev.map(act =>
-      SIMPLIFIED_ACT_IDS.includes(act.id)
-        ? { ...act, selected: simplifiedActsSelected(applicationKind) }
-        : act));
+    setSelectedActs((prev) =>
+      prev.map((act) =>
+        SIMPLIFIED_ACT_IDS.includes(act.id)
+          ? { ...act, selected: simplifiedActsSelected(applicationKind) }
+          : act,
+      ),
+    );
   }, [applicationKind, selectedActs.length]);
 
   // Инициализация списка актов. Принятие и Промежуточные включены сразу:
@@ -288,25 +324,107 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       // Финальные СА
       { id: 'final_realization', name: 'Решение реализация', category: 'final', selected: false },
       { id: 'final_competition', name: 'Решение конкурсное', category: 'final', selected: false },
-      { id: 'final_restructuring', name: 'Определение реструктуризация', category: 'final', selected: false },
-      { id: 'final_observation', name: 'Определение Наблюдение', category: 'final', selected: false },
-      { id: 'final_rtk_inclusion', name: 'Определение ВКЛ в РТК', category: 'final', selected: false },
+      {
+        id: 'final_restructuring',
+        name: 'Определение реструктуризация',
+        category: 'final',
+        selected: false,
+      },
+      {
+        id: 'final_observation',
+        name: 'Определение Наблюдение',
+        category: 'final',
+        selected: false,
+      },
+      {
+        id: 'final_rtk_inclusion',
+        name: 'Определение ВКЛ в РТК',
+        category: 'final',
+        selected: false,
+      },
       // Принятие
-      { id: 'acceptance_definition', name: 'Определение о принятии', category: 'acceptance', selected: true, additionalFields: { courtRequests: '' } },
-      { id: 'acceptance_no_motion_no_duty', name: 'Определение Б/Д нет ГП', category: 'acceptance', selected: true },
-      { id: 'acceptance_no_motion_no_duty_collateral', name: 'Определение Б/Д нет ГП залог', category: 'acceptance', selected: false },
-      { id: 'acceptance_no_motion_other', name: 'Определение Б/Д иное', category: 'acceptance', selected: true, additionalFields: { reason: '', forParties: '' } },
-      { id: 'acceptance_after_no_motion', name: 'Принятие после Б/Д', category: 'acceptance', selected: true, additionalFields: { courtRequests: '' } },
+      {
+        id: 'acceptance_definition',
+        name: 'Определение о принятии',
+        category: 'acceptance',
+        selected: true,
+        additionalFields: { courtRequests: '' },
+      },
+      {
+        id: 'acceptance_no_motion_no_duty',
+        name: 'Определение Б/Д нет ГП',
+        category: 'acceptance',
+        selected: true,
+      },
+      {
+        id: 'acceptance_no_motion_no_duty_collateral',
+        name: 'Определение Б/Д нет ГП залог',
+        category: 'acceptance',
+        selected: false,
+      },
+      {
+        id: 'acceptance_no_motion_other',
+        name: 'Определение Б/Д иное',
+        category: 'acceptance',
+        selected: true,
+        additionalFields: { reason: '', forParties: '' },
+      },
+      {
+        id: 'acceptance_after_no_motion',
+        name: 'Принятие после Б/Д',
+        category: 'acceptance',
+        selected: true,
+        additionalFields: { courtRequests: '' },
+      },
       // Промежуточные
       // Отложение — два отдельных акта с собственными полями, в интерфейсе
       // показаны подсписком под общей галкой «Отложение».
-      { id: POSTPONEMENT_GENERAL_ID, name: 'Общее отложение', category: 'intermediate', selected: true, additionalFields: { reason: '', forParties: '', courtRequests: '' } },
-      { id: POSTPONEMENT_THIRD_PARTY_ID, name: 'Отложение 3 лицо', category: 'intermediate', selected: true, additionalFields: { reason: '', forParties: '', courtRequests: '' } },
-      { id: 'intermediate_return_general', name: 'Общий возврат', category: 'intermediate', selected: true, additionalFields: { reason: '', forParties: '' } },
-      { id: RETURN_NO_DUTY_ID, name: 'Возврат нет ГП', category: 'intermediate', selected: true, additionalFields: { reason: '', forParties: '' } },
-      { id: 'intermediate_extend_no_motion', name: 'Продление Б/Д', category: 'intermediate', selected: true },
-      { id: 'intermediate_extend_simplified', name: 'Продление упрощёнка', category: 'intermediate', selected: true },
-      { id: 'intermediate_simplified_to_main', name: 'Переход из упрощёнки в основное производство', category: 'intermediate', selected: true },
+      {
+        id: POSTPONEMENT_GENERAL_ID,
+        name: 'Общее отложение',
+        category: 'intermediate',
+        selected: true,
+        additionalFields: { reason: '', forParties: '', courtRequests: '' },
+      },
+      {
+        id: POSTPONEMENT_THIRD_PARTY_ID,
+        name: 'Отложение 3 лицо',
+        category: 'intermediate',
+        selected: true,
+        additionalFields: { reason: '', forParties: '', courtRequests: '' },
+      },
+      {
+        id: 'intermediate_return_general',
+        name: 'Общий возврат',
+        category: 'intermediate',
+        selected: true,
+        additionalFields: { reason: '', forParties: '' },
+      },
+      {
+        id: RETURN_NO_DUTY_ID,
+        name: 'Возврат нет ГП',
+        category: 'intermediate',
+        selected: true,
+        additionalFields: { reason: '', forParties: '' },
+      },
+      {
+        id: 'intermediate_extend_no_motion',
+        name: 'Продление Б/Д',
+        category: 'intermediate',
+        selected: true,
+      },
+      {
+        id: 'intermediate_extend_simplified',
+        name: 'Продление упрощёнка',
+        category: 'intermediate',
+        selected: true,
+      },
+      {
+        id: 'intermediate_simplified_to_main',
+        name: 'Переход из упрощёнки в основное производство',
+        category: 'intermediate',
+        selected: true,
+      },
     ];
     setSelectedActs(allActs);
   }, []);
@@ -314,9 +432,16 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   // Применяем рекомендации после инициализации актов и получения данных
   useEffect(() => {
     if (selectedActs.length > 0 && analysisResult && !recommendationsApplied) {
-      const recommendedActs = (analysisResult as any).recommendedActs;
+      // Рекомендации приходят от бэкенда и в типе разбора не описаны (§S.3.8).
+      const recommendedActs = (analysisResult as unknown as Record<string, unknown>)
+        .recommendedActs as
+        | {
+            entityType?: string;
+            collateralOption?: string;
+            recommendedActIds?: string[];
+          }
+        | undefined;
       if (recommendedActs) {
-
         // Устанавливаем рекомендуемый тип лица
         if (recommendedActs.entityType) {
           setEntityType(recommendedActs.entityType as EntityType);
@@ -330,9 +455,12 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         // Авто-статус должника: по флагу backend (debtorStatusHint) либо, для
         // умершего, по процедуре — процедурный путь остаётся как запасной для
         // документов, где детект по тексту не сработал.
-        const procType = (analysisResult.fields as any)?.procedureType
-          || (analysisResult.fields as any)?.procedureTypeRaw || '';
-        if (String(procType).toLowerCase().includes('умер') || String(procType).toLowerCase() === 'deceased') {
+        const поля = analysisResult.fields as Record<string, unknown> | undefined;
+        const procType = String(поля?.procedureType || поля?.procedureTypeRaw || '');
+        if (
+          String(procType).toLowerCase().includes('умер') ||
+          String(procType).toLowerCase() === 'deceased'
+        ) {
           setDebtorStatus('deceased');
         } else if (analysisResult.debtorStatusHint === 'liquidation') {
           setDebtorStatus('liquidation');
@@ -371,7 +499,6 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   useEffect(() => {
     // Анализ уже выполнен в DocumentUpload, данные переданы через props
     if (documentData) {
-
       if (propExtractedData) {
         // Используем данные, переданные через props
 
@@ -385,11 +512,12 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           address: '',
           vin: '',
           brandModel: '',
-          otherDescription: ''
+          otherDescription: '',
         });
 
         // Проверяем, есть ли данные о залоге в извлеченных полях
-        const mortgageCollateralDescription = propExtractedData.fields?.mortgageCollateralDescription1221;
+        const mortgageCollateralDescription =
+          propExtractedData.fields?.mortgageCollateralDescription1221;
         let initialCollaterals: Collateral[] = [];
 
         const existingCollaterals = (propExtractedData as ExtractedData).collaterals;
@@ -397,15 +525,30 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           // Если уже есть массив collaterals из backend (может содержать несколько предметов залога), обрабатываем каждый
           initialCollaterals = existingCollaterals.map((collateral: Collateral, idx: number) => {
             // Используем описание из collateral.description или otherDescription
-            const itemDescription = (collateral as any).description || collateral.otherDescription || '';
+            const itemDescription = String(
+              (collateral as unknown as Record<string, unknown>).description ||
+                collateral.otherDescription ||
+                '',
+            );
 
             // Если у залога есть описание, определяем тип и извлекаем данные
             if (itemDescription && itemDescription.trim()) {
               const desc = itemDescription.toLowerCase();
               const detectedType = (() => {
-                if (desc.includes('автомобил') || desc.includes('vin') || desc.includes('марка') || desc.includes('модель')) {
+                if (
+                  desc.includes('автомобил') ||
+                  desc.includes('vin') ||
+                  desc.includes('марка') ||
+                  desc.includes('модель')
+                ) {
                   return 'auto';
-                } else if (desc.includes('недвижим') || desc.includes('квартир') || desc.includes('дом') || desc.includes('земел') || desc.includes('кадастр')) {
+                } else if (
+                  desc.includes('недвижим') ||
+                  desc.includes('квартир') ||
+                  desc.includes('дом') ||
+                  desc.includes('земел') ||
+                  desc.includes('кадастр')
+                ) {
                   return 'real_estate';
                 } else {
                   return 'other';
@@ -424,17 +567,17 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 // Наименование — из бэкенда (вид объекта). Для «иное» оставляем пустым.
                 objectName: collateral.objectName || '',
                 // Описание показываем только для «иное»; для недвижимости/авто его нет.
-                otherDescription: isOther ? (collateral.otherDescription || itemDescription) : '',
+                otherDescription: isOther ? collateral.otherDescription || itemDescription : '',
                 // Адрес/кадастр — приоритет данным бэкенда (полные), затем фронт-извлечение.
                 address: collateral.address || extractedData.address || '',
-                cadastralNumber: collateral.cadastralNumber || extractedData.cadastralNumber || ''
+                cadastralNumber: collateral.cadastralNumber || extractedData.cadastralNumber || '',
               };
             }
 
             // Если описания нет, возвращаем залог как есть
             return {
               ...collateral,
-              id: collateral.id || `collateral-${idx}`
+              id: collateral.id || `collateral-${idx}`,
             };
           });
         } else if (mortgageCollateralDescription) {
@@ -442,9 +585,20 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           // (это fallback для старых данных или случаев, когда backend не разбил на несколько предметов)
           const desc = mortgageCollateralDescription.toLowerCase();
           const detectedType = (() => {
-            if (desc.includes('автомобил') || desc.includes('vin') || desc.includes('марка') || desc.includes('модель')) {
+            if (
+              desc.includes('автомобил') ||
+              desc.includes('vin') ||
+              desc.includes('марка') ||
+              desc.includes('модель')
+            ) {
               return 'auto';
-            } else if (desc.includes('недвижим') || desc.includes('квартир') || desc.includes('дом') || desc.includes('земел') || desc.includes('кадастр')) {
+            } else if (
+              desc.includes('недвижим') ||
+              desc.includes('квартир') ||
+              desc.includes('дом') ||
+              desc.includes('земел') ||
+              desc.includes('кадастр')
+            ) {
               return 'real_estate';
             } else {
               return 'other';
@@ -457,10 +611,15 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           const collateral: Collateral = {
             ...defaultCollateral(),
             collateralType: detectedType,
-            objectName: detectedType !== 'other' ? (mortgageCollateralDescription.length < 200 ? mortgageCollateralDescription : mortgageCollateralDescription.substring(0, 200)) : '',
+            objectName:
+              detectedType !== 'other'
+                ? mortgageCollateralDescription.length < 200
+                  ? mortgageCollateralDescription
+                  : mortgageCollateralDescription.substring(0, 200)
+                : '',
             otherDescription: mortgageCollateralDescription,
             address: extractedData.address || '',
-            cadastralNumber: extractedData.cadastralNumber || ''
+            cadastralNumber: extractedData.cadastralNumber || '',
           };
           initialCollaterals = [collateral];
         } else {
@@ -474,18 +633,20 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         if (propExtractedData.thirdParties && propExtractedData.thirdParties.length > 0) {
           initialThirdParties = propExtractedData.thirdParties.map((tp, i) => ({
             ...tp,
-            id: tp.id || `thirdParty-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`
+            id: tp.id || `thirdParty-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`,
           }));
         } else if (propExtractedData.fields?.thirdPartyName) {
           // Если есть данные в старом формате (поля), создаем один объект третьего лица
-          initialThirdParties = [{
-            id: `thirdParty-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-            name: propExtractedData.fields.thirdPartyName || '',
-            birthDate: propExtractedData.fields.thirdPartyBirthDate || '',
-            address: propExtractedData.fields.thirdPartyAddress || '',
-            inn: propExtractedData.fields.thirdPartyInn || '',
-            snils: propExtractedData.fields.thirdPartySnils || ''
-          }];
+          initialThirdParties = [
+            {
+              id: `thirdParty-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              name: propExtractedData.fields.thirdPartyName || '',
+              birthDate: propExtractedData.fields.thirdPartyBirthDate || '',
+              address: propExtractedData.fields.thirdPartyAddress || '',
+              inn: propExtractedData.fields.thirdPartyInn || '',
+              snils: propExtractedData.fields.thirdPartySnils || '',
+            },
+          ];
         } else {
           // Если нет данных, создаем пустой массив (не создаем пустой объект по умолчанию)
           initialThirdParties = [];
@@ -496,31 +657,37 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         if (propExtractedData.debtors && propExtractedData.debtors.length > 0) {
           initialDebtors = propExtractedData.debtors.map((d, i) => ({
             ...d,
-            id: d.id || `debtor-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`
+            id: d.id || `debtor-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`,
           }));
         } else {
           const pf = propExtractedData.fields || {};
-          initialDebtors = [{
-            id: `debtor-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-            name: pf.applicantName || pf.debtorName || '',
-            address: pf.applicantAddress || '',
-            inn: pf.inn || pf.companyInn || '',
-            ogrn: pf.ogrn || '',
-            ogrnip: pf.ogrnip || '',
-            birthDate: pf.birthDate || '',
-            birthPlace: pf.birthPlace || '',
-            snils: pf.snils || ''
-          }];
+          initialDebtors = [
+            {
+              id: `debtor-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              name: pf.applicantName || pf.debtorName || '',
+              address: pf.applicantAddress || '',
+              inn: pf.inn || pf.companyInn || '',
+              ogrn: pf.ogrn || '',
+              ogrnip: pf.ogrnip || '',
+              birthDate: pf.birthDate || '',
+              birthPlace: pf.birthPlace || '',
+              snils: pf.snils || '',
+            },
+          ];
         }
 
         // В банкротстве должник один. Если разбор дал больше — берём первого и
         // говорим юристу: иначе лишние лица молча уехали бы в акт.
         if (!isMortgage && initialDebtors.length > 1) {
-          const лишние = initialDebtors.slice(1).map(d => d.name).filter(Boolean);
+          const лишние = initialDebtors
+            .slice(1)
+            .map((d) => d.name)
+            .filter(Boolean);
           setDebtorsNotice(
             `Разбор нашёл ${initialDebtors.length} должников, а в банкротстве должник один. ` +
-            `Оставлен первый: ${initialDebtors[0].name || 'без имени'}. ` +
-            (лишние.length ? `Не показаны: ${лишние.join(', ')}.` : ''));
+              `Оставлен первый: ${initialDebtors[0].name || 'без имени'}. ` +
+              (лишние.length ? `Не показаны: ${лишние.join(', ')}.` : ''),
+          );
           initialDebtors = initialDebtors.slice(0, 1);
         }
 
@@ -528,7 +695,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         // проставляем свои, иначе ключи карточек и правка по индексу поедут.
         const initialHeirs: Heir[] = (propExtractedData.heirs || []).map((h, i) => ({
           ...h,
-          id: h.id || `heir-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`
+          id: h.id || `heir-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`,
         }));
 
         // Ипотека: маппинг ролей (согласовано). Ответчик ← ВСЕ должники (можно
@@ -547,7 +714,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         // (несколько объектов, стоимость/НПЦ/ЕГРН реконсилированы). Фолбэк на один
         // объект из плоских полей — если бэкенд массив не дал (нестандартный формат).
         const backendProps = propExtractedData.mortgageProperties;
-        const legacyMortgageFields: Record<string, string | undefined> = Array.isArray(backendProps) ? {} : pmf;
+        const legacyMortgageFields: Record<string, string | undefined> = Array.isArray(backendProps)
+          ? {}
+          : pmf;
         const initialMortgageProperties: MortgageProperty[] =
           Array.isArray(backendProps) && backendProps.length > 0
             ? backendProps.map((p, i) => ({
@@ -565,15 +734,17 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 dduContract: p.dduContract || '',
                 dduDate: p.dduDate || '',
               }))
-            : [{
-                id: `mortgageProperty-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-                description: legacyMortgageFields.mortgageCollateralDescription1221 || '',
-                cadastralNumber: legacyMortgageFields.mortgageCadastralNumber || '',
-                address: legacyMortgageFields.mortgagePropertyAddress || '',
-                value: legacyMortgageFields.mortgageCollateralValue1224 || '',
-                startingPrice: legacyMortgageFields.mortgageStartingPrice1225 || '',
-                appraisalReport: legacyMortgageFields.mortgageAppraisalReport1223 || '',
-              }];
+            : [
+                {
+                  id: `mortgageProperty-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                  description: legacyMortgageFields.mortgageCollateralDescription1221 || '',
+                  cadastralNumber: legacyMortgageFields.mortgageCadastralNumber || '',
+                  address: legacyMortgageFields.mortgagePropertyAddress || '',
+                  value: legacyMortgageFields.mortgageCollateralValue1224 || '',
+                  startingPrice: legacyMortgageFields.mortgageStartingPrice1225 || '',
+                  appraisalReport: legacyMortgageFields.mortgageAppraisalReport1223 || '',
+                },
+              ];
 
         // Ипотека: период взыскания извлекается в плоские поля [120]/[121];
         // объект обязательства их не несёт — сеем в (единственное) обязательство,
@@ -591,10 +762,12 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         // Кредиторы приходят готовым списком из шапки самобанкрота; у прочих
         // заявлений он пуст — секция тогда не показывается. Разбор собирает всех,
         // но суд называет одного заявленного, поэтому юристу показываем первого.
-        const initialCreditors: Creditor[] = (propExtractedData.creditors || []).slice(0, 1).map((c, i) => ({
-          ...c,
-          id: c.id || `creditor-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`
-        }));
+        const initialCreditors: Creditor[] = (propExtractedData.creditors || [])
+          .slice(0, 1)
+          .map((c, i) => ({
+            ...c,
+            id: c.id || `creditor-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`,
+          }));
 
         const fullAnalysisResult = {
           ...propExtractedData,
@@ -606,7 +779,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           heirs: initialHeirs,
           coborrowers: initialCoborrowers,
           guarantors: initialGuarantors,
-          mortgageProperties: initialMortgageProperties
+          mortgageProperties: initialMortgageProperties,
         };
         setAnalysisResult(fullAnalysisResult);
 
@@ -614,7 +787,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
 
         // Устанавливаем статичные значения и фильтруем undefined
         const cleanFields: Record<string, string> = {};
-        Object.keys(fields).forEach(key => {
+        Object.keys(fields).forEach((key) => {
           if (fields[key] !== undefined && fields[key] !== null) {
             cleanFields[key] = String(fields[key]);
           }
@@ -622,7 +795,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         // Название суда берётся из документа (courtName), без хардкода — суд
         // зависит от типа дела (арбитражный / районный / городской / мировой).
         if (!cleanFields.creditorName) {
-          cleanFields.creditorName = "ПАО Сбербанк";
+          cleanFields.creditorName = 'ПАО Сбербанк';
         }
         // Синхронизируем связанные поля
         if (cleanFields.debtorName && !cleanFields.applicantName) {
@@ -670,32 +843,44 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           if (courtDefaults) {
             if (!cleanFields.courtEmail) cleanFields.courtEmail = courtDefaults.email;
             if (!cleanFields.courtSite) cleanFields.courtSite = courtDefaults.site;
-            if (!cleanFields.courtAddress && courtDefaults.address) cleanFields.courtAddress = courtDefaults.address;
-            if (!cleanFields.mortgageCourtNameGenitive) cleanFields.mortgageCourtNameGenitive = courtDefaults.genitive;
+            if (!cleanFields.courtAddress && courtDefaults.address)
+              cleanFields.courtAddress = courtDefaults.address;
+            if (!cleanFields.mortgageCourtNameGenitive)
+              cleanFields.mortgageCourtNameGenitive = courtDefaults.genitive;
           }
         }
-        setEditedFields(isMortgage ? resetMortgageChoices(resetJudgeSubstitution(cleanFields)) : resetJudgeSubstitution(cleanFields));
+        setEditedFields(
+          isMortgage
+            ? resetMortgageChoices(resetJudgeSubstitution(cleanFields))
+            : resetJudgeSubstitution(cleanFields),
+        );
         setIsAnalyzing(false);
       } else {
-        // Fallback: получаем данные из electronAPI
-        const extractedData = (window as any).electronAPI?.getExtractedData();
-        if (extractedData) {
-          setAnalysisResult(extractedData);
+        // Fallback: данные берём у Electron. Ответ асинхронный — раньше промис
+        // использовался как значение, и в analysisResult попадал он сам, а поля
+        // оставались пустыми.
+        void (async () => {
+          const extractedData = await window.electronAPI?.getExtractedData();
+          if (extractedData) {
+            setAnalysisResult(extractedData);
 
-
-          const fields = extractedData.fields || {};
-          const cleanFields: Record<string, string> = {};
-          Object.keys(fields).forEach(key => {
-            if (fields[key] !== undefined && fields[key] !== null) {
-              cleanFields[key] = String(fields[key]);
-            }
-          });
-          // courtName берётся из извлечённых данных (без хардкода)
-          // creditorName берется из извлеченных данных (маркер [987])
-          setEditedFields(isMortgage ? resetMortgageChoices(resetJudgeSubstitution(cleanFields)) : resetJudgeSubstitution(cleanFields));
-        } else {
-        }
-        setIsAnalyzing(false);
+            const fields = extractedData.fields || {};
+            const cleanFields: Record<string, string> = {};
+            Object.keys(fields).forEach((key) => {
+              if (fields[key] !== undefined && fields[key] !== null) {
+                cleanFields[key] = String(fields[key]);
+              }
+            });
+            // courtName берётся из извлечённых данных (без хардкода)
+            // creditorName берется из извлеченных данных (маркер [987])
+            setEditedFields(
+              isMortgage
+                ? resetMortgageChoices(resetJudgeSubstitution(cleanFields))
+                : resetJudgeSubstitution(cleanFields),
+            );
+          }
+          setIsAnalyzing(false);
+        })();
       }
     } else {
       setIsAnalyzing(false);
@@ -782,9 +967,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   }, [llmChecks.fills]);
 
   const handleFieldChange = (fieldName: string, value: string) => {
-    setEditedFields(prev => ({
+    setEditedFields((prev) => ({
       ...prev,
-      [fieldName]: value
+      [fieldName]: value,
     }));
   };
 
@@ -793,41 +978,41 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       // Выбрана «ФНС»: сохраняем уже распознанное детальное имя налогового органа
       // («ФНС России в лице Межрайонной ИФНС № N …») и его юр-адрес из реестра —
       // не затираем. Если имя не было ФНС, ставим общий «ФНС России» для ручного ввода.
-      setEditedFields(prev => ({
+      setEditedFields((prev) => ({
         ...prev,
-        creditorName: isFnsCreditor(prev.creditorName) ? prev.creditorName : 'ФНС России'
+        creditorName: isFnsCreditor(prev.creditorName) ? prev.creditorName : 'ФНС России',
       }));
     } else if (value === 'OTHER') {
       // Если выбран "Другой банк", очищаем автозаполненные данные, но оставляем creditorName пустым для ручного ввода
-      setEditedFields(prev => ({
+      setEditedFields((prev) => ({
         ...prev,
         creditorName: '',
         creditorAddress: '',
         creditorPostalAddress: '',
         creditorOgrn: '',
-        creditorInn: ''
+        creditorInn: '',
       }));
-    } else if (value && banks.find(b => b.display === value)) {
+    } else if (value && banks.find((b) => b.display === value)) {
       // Если выбран банк из реестра (с бэкенда), автозаполняем данные
-      const bankData = banks.find(b => b.display === value)!;
-      setEditedFields(prev => ({
+      const bankData = banks.find((b) => b.display === value)!;
+      setEditedFields((prev) => ({
         ...prev,
         creditorName: value,
         creditorAddress: bankData.address,
         // В справочнике банков почтового адреса нет — поле ручное, чистим.
         creditorPostalAddress: '',
         creditorOgrn: bankData.ogrn,
-        creditorInn: bankData.inn
+        creditorInn: bankData.inn,
       }));
     } else {
       // Если выбрано пустое значение, очищаем все поля кредитора
-      setEditedFields(prev => ({
+      setEditedFields((prev) => ({
         ...prev,
         creditorName: '',
         creditorAddress: '',
         creditorPostalAddress: '',
         creditorOgrn: '',
-        creditorInn: ''
+        creditorInn: '',
       }));
     }
   };
@@ -835,7 +1020,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   // Ипотека: при вводе/распознавании названия суда подставляем дефолты
   // (email/сайт/адрес) по справочнику, НЕ затирая уже введённые значения.
   const handleCourtNameChange = (value: string) => {
-    setEditedFields(prev => {
+    setEditedFields((prev) => {
       const next: Record<string, string> = { ...prev, courtName: value };
       const d = findCourtDefaults(value);
       if (d) {
@@ -861,7 +1046,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       address: '',
       vin: '',
       brandModel: '',
-      otherDescription: ''
+      otherDescription: '',
     };
     const collaterals = [...(analysisResult.collaterals || []), newCollateral];
     setAnalysisResult({ ...analysisResult, collaterals });
@@ -886,7 +1071,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       id: `obligation-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       contractNumber: '',
       contractDate: '',
-      obligationType: ''
+      obligationType: '',
     };
     const obligations = [...(analysisResult.obligations || []), newObligation];
     setAnalysisResult({ ...analysisResult, obligations });
@@ -914,7 +1099,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       address: '',
       inn: '',
       ogrn: '',
-      snils: ''
+      snils: '',
     };
     const thirdParties = [...(analysisResult.thirdParties || []), newThirdParty];
     setAnalysisResult({ ...analysisResult, thirdParties });
@@ -941,7 +1126,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       name: '',
       address: '',
       inn: '',
-      ogrn: ''
+      ogrn: '',
     };
     const creditors = [...(analysisResult.creditors || []), newCreditor];
     setAnalysisResult({ ...analysisResult, creditors });
@@ -970,7 +1155,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       address: '',
       value: '',
       startingPrice: '',
-      appraisalReport: ''
+      appraisalReport: '',
     };
     const mortgageProperties = [...(analysisResult.mortgageProperties || []), newProperty];
     setAnalysisResult({ ...analysisResult, mortgageProperties });
@@ -994,7 +1179,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     if (!analysisResult) return;
     const newCoborrower: PartyLite = {
       id: `coborrower-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      name: '', inn: '', address: ''
+      name: '',
+      inn: '',
+      address: '',
     };
     const coborrowers = [...(analysisResult.coborrowers || []), newCoborrower];
     setAnalysisResult({ ...analysisResult, coborrowers });
@@ -1018,7 +1205,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     if (!analysisResult) return;
     const newGuarantor: PartyLite = {
       id: `guarantor-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      name: '', inn: '', address: ''
+      name: '',
+      inn: '',
+      address: '',
     };
     const guarantors = [...(analysisResult.guarantors || []), newGuarantor];
     setAnalysisResult({ ...analysisResult, guarantors });
@@ -1043,7 +1232,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     const newHeir: Heir = {
       id: `heir-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       name: '',
-      address: ''
+      address: '',
     };
     const heirs = [...(analysisResult.heirs || []), newHeir];
     setAnalysisResult({ ...analysisResult, heirs });
@@ -1064,15 +1253,28 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
 
   // --- Должники (со-ответчики): динамический список ---
   const DEBTOR_FLAT_MAP: Record<string, string> = {
-    name: 'applicantName', address: 'applicantAddress', inn: 'inn',
-    ogrn: 'ogrn', ogrnip: 'ogrnip', birthDate: 'birthDate', birthPlace: 'birthPlace', snils: 'snils'
+    name: 'applicantName',
+    address: 'applicantAddress',
+    inn: 'inn',
+    ogrn: 'ogrn',
+    ogrnip: 'ogrnip',
+    birthDate: 'birthDate',
+    birthPlace: 'birthPlace',
+    snils: 'snils',
   };
 
   const addDebtor = () => {
     if (!analysisResult) return;
     const newDebtor: Debtor = {
       id: `debtor-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      name: '', address: '', inn: '', ogrn: '', ogrnip: '', birthDate: '', birthPlace: '', snils: ''
+      name: '',
+      address: '',
+      inn: '',
+      ogrn: '',
+      ogrnip: '',
+      birthDate: '',
+      birthPlace: '',
+      snils: '',
     };
     const debtors = [...(analysisResult.debtors || []), newDebtor];
     setAnalysisResult({ ...analysisResult, debtors });
@@ -1117,24 +1319,26 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   };
 
   const toggleActSelection = (actId: string) => {
-    setSelectedActs(prevActs =>
-      prevActs.map(act =>
-        act.id === actId ? { ...act, selected: !act.selected } : act
-      )
+    setSelectedActs((prevActs) =>
+      prevActs.map((act) => (act.id === actId ? { ...act, selected: !act.selected } : act)),
     );
   };
 
   const setActSelections = (ids: string[], selected: boolean) => {
-    setSelectedActs(previous => previous.map(act => {
-      if (!ids.includes(act.id)) return act;
-      if (act.id === 'final_rtk_inclusion' && selected) {
-        const variants = rtkVariantsForEntity(entityType);
-        const rtkVariant = act.rtkVariant && variants.includes(act.rtkVariant)
-          ? act.rtkVariant : defaultRtkVariant(introducedProcedure, entityType) || variants[0];
-        return { ...act, selected, rtkVariant };
-      }
-      return { ...act, selected };
-    }));
+    setSelectedActs((previous) =>
+      previous.map((act) => {
+        if (!ids.includes(act.id)) return act;
+        if (act.id === 'final_rtk_inclusion' && selected) {
+          const variants = rtkVariantsForEntity(entityType);
+          const rtkVariant =
+            act.rtkVariant && variants.includes(act.rtkVariant)
+              ? act.rtkVariant
+              : defaultRtkVariant(introducedProcedure, entityType) || variants[0];
+          return { ...act, selected, rtkVariant };
+        }
+        return { ...act, selected };
+      }),
+    );
   };
 
   // Смена вида заявления. Набор финальных актов переставит эффект по контексту.
@@ -1149,62 +1353,77 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const toggleCollateralKind = (kind: keyof CollateralKinds, checked: boolean) => {
     if (!checked && hasCardOfKind(kind, analysisResult?.collaterals || [])) {
       setCollateralNotice(
-        `«${KIND_LABEL[kind]}» подтверждён карточкой в блоке «Залог» — сначала удалите карточку.`);
+        `«${KIND_LABEL[kind]}» подтверждён карточкой в блоке «Залог» — сначала удалите карточку.`,
+      );
       return;
     }
     setCollateralNotice(null);
-    setCollateralKinds(prev => ({ ...prev, [kind]: checked }));
+    setCollateralKinds((prev) => ({ ...prev, [kind]: checked }));
   };
 
   const selectNoCollateral = () => {
     if ((analysisResult?.collaterals || []).length > 0) {
-      setCollateralNotice('В блоке «Залог» есть карточки — удалите их, чтобы выбрать «Без залога».');
+      setCollateralNotice(
+        'В блоке «Залог» есть карточки — удалите их, чтобы выбрать «Без залога».',
+      );
       return;
     }
     setCollateralNotice(null);
     setCollateralKinds(NO_COLLATERAL);
   };
 
-  const updateActAdditionalFields = (actId: string, field: 'reason' | 'forParties' | 'courtRequests', value: string) => {
-    setSelectedActs(prevActs =>
-      prevActs.map(act => {
+  const updateActAdditionalFields = (
+    actId: string,
+    field: 'reason' | 'forParties' | 'courtRequests',
+    value: string,
+  ) => {
+    setSelectedActs((prevActs) =>
+      prevActs.map((act) => {
         if (act.id === actId) {
           return {
             ...act,
             additionalFields: {
               ...act.additionalFields,
-              [field]: value
-            }
+              [field]: value,
+            },
           };
         }
         return act;
-      })
+      }),
     );
   };
 
   const updateActRtkVariant = (
     actId: string,
-    variant: 'realization' | 'restructuring' | 'competition' | 'observation' | 'registry'
+    variant: 'realization' | 'restructuring' | 'competition' | 'observation' | 'registry',
   ) => {
-    setSelectedActs(prevActs =>
-      prevActs.map(act =>
-        act.id === actId ? { ...act, selected: true, rtkVariant: variant } : act
-      )
+    setSelectedActs((prevActs) =>
+      prevActs.map((act) =>
+        act.id === actId ? { ...act, selected: true, rtkVariant: variant } : act,
+      ),
     );
   };
 
   const mortgageAwardError = isMortgage
-    ? mortgageChoicesError(editedFields) || mortgageAwardsError(editedFields, mortgageKind) : null;
+    ? mortgageChoicesError(editedFields) || mortgageAwardsError(editedFields, mortgageKind)
+    : null;
 
   const substitutionError = isMortgage ? '' : judgeSubstitutionError(editedFields);
 
   const handleContinue = () => {
-    if (!analysisResult || mortgageAwardError || substitutionError || datesSectionError(editedFields, mode)) return;
+    if (
+      !analysisResult ||
+      mortgageAwardError ||
+      substitutionError ||
+      datesSectionError(editedFields, mode)
+    )
+      return;
     const пустые = kindsWithoutCards(collateralKinds, analysisResult.collaterals || []);
     if (пустые.length > 0) {
       setCollateralNotice(
         `Отмечено: ${пустые.join(', ')} — но карточка залога не заполнена. ` +
-        'Заполните её в блоке «Залог» или снимите галку.');
+          'Заполните её в блоке «Залог» или снимите галку.',
+      );
       actSelectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -1223,10 +1442,9 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         shortText,
         documentCategory: isMortgage ? 'mortgage' : 'bankruptcy',
         mortgageKind: isMortgage ? mortgageKind : undefined,
-      })
+      }),
     );
   };
-
 
   if (isAnalyzing) {
     return (
@@ -1303,15 +1521,18 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                   Тип документа:
                 </Typography>
                 <Chip
-                  label={isMortgage ? 'Ипотека' : documentTypeLabel(
-                    analysisResult?.documentType,
-                    analysisResult?.applicationKind === 'self_bankruptcy'
-                  )}
+                  label={
+                    isMortgage
+                      ? 'Ипотека'
+                      : documentTypeLabel(
+                          analysisResult?.documentType,
+                          analysisResult?.applicationKind === 'self_bankruptcy',
+                        )
+                  }
                   color="primary"
                   size="small"
                 />
               </Box>
-
             </CardContent>
           </Card>
         </Grid>
@@ -1319,64 +1540,64 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
         {/* Предупреждения (backend: regex vs эмбеддинги/реквизиты) и блок выбора
             судебных актов — только в режиме банкротства, ипотека их не использует. */}
         {!isMortgage && (
-        <>
-        {/* Предупреждение о расхождении двух способов определения типа документа
+          <>
+            {/* Предупреждение о расхождении двух способов определения типа документа
             (backend: regex vs эмбеддинги) — сразу ПЕРЕД выбором «Вид заявления»,
             это ровно то, что юрист должен перепроверить, если оно показалось. */}
-        <Grid item xs={12}>
-          <DocumentTypeWarning warning={analysisResult?.documentTypeWarning} />
-        </Grid>
+            <Grid item xs={12}>
+              <DocumentTypeWarning warning={analysisResult?.documentTypeWarning} />
+            </Grid>
 
-        {/* Та же идея для имени должника (backend: regex vs NER-харвест) —
+            {/* Та же идея для имени должника (backend: regex vs NER-харвест) —
             перед полями лица, это то, что юрист должен сверить, если показалось. */}
-        <Grid item xs={12}>
-          <DebtorNameWarning warning={analysisResult?.debtorNameWarning} />
-        </Grid>
+            <Grid item xs={12}>
+              <DebtorNameWarning warning={analysisResult?.debtorNameWarning} />
+            </Grid>
 
-        {/* Та же идея для типа лица должника (backend: regex vs реквизиты) —
+            {/* Та же идея для типа лица должника (backend: regex vs реквизиты) —
             перед «Выбор лица», это то, что она предлагает перепроверить. */}
-        <Grid item xs={12}>
-          <EntityTypeWarning warning={analysisResult?.entityTypeWarning} />
-        </Grid>
+            <Grid item xs={12}>
+              <EntityTypeWarning warning={analysisResult?.entityTypeWarning} />
+            </Grid>
 
-        {/* Та же идея для залога (backend: regex-тип документа vs извлечённые
+            {/* Та же идея для залога (backend: regex-тип документа vs извлечённые
             collaterals[]) — перед блоком «Залог», это то, что она предлагает
             перепроверить. */}
-        <Grid item xs={12}>
-          <CollateralWarning warning={analysisResult?.collateralWarning} />
-        </Grid>
+            <Grid item xs={12}>
+              <CollateralWarning warning={analysisResult?.collateralWarning} />
+            </Grid>
 
-        {/* Блок выбора судебных актов */}
-        <Grid item xs={12} ref={actSelectionRef}>
-          <ActSelectionSection
-            entityType={entityType}
-            setEntityType={setEntityType}
-            collateralOption={collateralOption}
-            collateralKinds={collateralKinds}
-            toggleCollateralKind={toggleCollateralKind}
-            selectNoCollateral={selectNoCollateral}
-            collateralNotice={collateralNotice}
-            dismissCollateralNotice={() => setCollateralNotice(null)}
-            applicationKind={applicationKind}
-            setApplicationKind={handleApplicationKindChange}
-            selfBankruptcy={selfBankruptcy}
-            setSelfBankruptcy={setSelfBankruptcy}
-            debtorStatus={debtorStatus}
-            setDebtorStatus={setDebtorStatus}
-            selectedActs={selectedActs}
-            toggleActSelection={toggleActSelection}
-            setActSelections={setActSelections}
-            fnsCreditor={fnsCreditor}
-            updateActAdditionalFields={updateActAdditionalFields}
-            updateActRtkVariant={updateActRtkVariant}
-            introducedProcedure={introducedProcedure}
-            recommendationsApplied={recommendationsApplied}
-            recommendedActs={analysisResult?.recommendedActs}
-            shortText={shortText}
-            setShortText={setShortText}
-          />
-        </Grid>
-        </>
+            {/* Блок выбора судебных актов */}
+            <Grid item xs={12} ref={actSelectionRef}>
+              <ActSelectionSection
+                entityType={entityType}
+                setEntityType={setEntityType}
+                collateralOption={collateralOption}
+                collateralKinds={collateralKinds}
+                toggleCollateralKind={toggleCollateralKind}
+                selectNoCollateral={selectNoCollateral}
+                collateralNotice={collateralNotice}
+                dismissCollateralNotice={() => setCollateralNotice(null)}
+                applicationKind={applicationKind}
+                setApplicationKind={handleApplicationKindChange}
+                selfBankruptcy={selfBankruptcy}
+                setSelfBankruptcy={setSelfBankruptcy}
+                debtorStatus={debtorStatus}
+                setDebtorStatus={setDebtorStatus}
+                selectedActs={selectedActs}
+                toggleActSelection={toggleActSelection}
+                setActSelections={setActSelections}
+                fnsCreditor={fnsCreditor}
+                updateActAdditionalFields={updateActAdditionalFields}
+                updateActRtkVariant={updateActRtkVariant}
+                introducedProcedure={introducedProcedure}
+                recommendationsApplied={recommendationsApplied}
+                recommendedActs={analysisResult?.recommendedActs}
+                shortText={shortText}
+                setShortText={setShortText}
+              />
+            </Grid>
+          </>
         )}
 
         {/* Извлеченные данные */}
@@ -1400,308 +1621,372 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 onApply={applyCheckValue}
                 documentName={documentData?.fileName}
               >
-              <LlmHintsProvider
-                rawText={analysisResult?.rawText}
-                regexValues={llmRegexValues}
-                enabled={isMortgage}
-                mortgageKind={mortgageKind}
-              >
-              <LlmChecksProgress />
-              <LlmHintsProgress />
+                <LlmHintsProvider
+                  rawText={analysisResult?.rawText}
+                  regexValues={llmRegexValues}
+                  enabled={isMortgage}
+                  mortgageKind={mortgageKind}
+                >
+                  <LlmChecksProgress />
+                  <LlmHintsProgress />
 
-              <Grid container spacing={2} sx={{ width: '100%' }}>
-                {/* Вид ипотеки (гражданская/военная) — только в ипотеке, во всю ширину. */}
-                {isMortgage && (
-                <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-              <MortgageKindSection mortgageKind={mortgageKind} onChange={setMortgageKind} />
-                </Grid>
-                )}
+                  <Grid container spacing={2} sx={{ width: '100%' }}>
+                    {/* Вид ипотеки (гражданская/военная) — только в ипотеке, во всю ширину. */}
+                    {isMortgage && (
+                      <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
+                        <MortgageKindSection
+                          mortgageKind={mortgageKind}
+                          onChange={setMortgageKind}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Солидарность — только в ипотеке. Влияет на выбор акта вместе
+                    {/* Солидарность — только в ипотеке. Влияет на выбор акта вместе
                     с наличием представителей истца и ответчика. */}
-                {isMortgage && (
-                <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-              <SolidaryLiabilitySection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {isMortgage && (
+                      <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
+                        <SolidaryLiabilitySection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Удовлетворение иска — только в ипотеке, полностью ручной выбор. */}
-                {isMortgage && (
-                <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-              <ClaimResolutionSection editedFields={editedFields} onFieldChange={handleFieldChange} mortgageKind={mortgageKind} />
-                </Grid>
-                )}
+                    {/* Удовлетворение иска — только в ипотеке, полностью ручной выбор. */}
+                    {isMortgage && (
+                      <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
+                        <ClaimResolutionSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          mortgageKind={mortgageKind}
+                        />
+                      </Grid>
+                    )}
 
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              {/* Судебная информация */}
-              <CourtSection
-                editedFields={editedFields}
-                onFieldChange={handleFieldChange}
-                mode={mode}
-                onCourtNameChange={isMortgage ? handleCourtNameChange : undefined}
-              />
-                </Grid>
+                    <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                      {/* Судебная информация */}
+                      <CourtSection
+                        editedFields={editedFields}
+                        onFieldChange={handleFieldChange}
+                        mode={mode}
+                        onCourtNameChange={isMortgage ? handleCourtNameChange : undefined}
+                      />
+                    </Grid>
 
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              {/* Даты и сроки */}
-              <DatesSection editedFields={editedFields} onFieldChange={handleFieldChange} mode={mode} />
-                </Grid>
+                    <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                      {/* Даты и сроки */}
+                      <DatesSection
+                        editedFields={editedFields}
+                        onFieldChange={handleFieldChange}
+                        mode={mode}
+                      />
+                    </Grid>
 
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              {/* Данные должника / ответчика (ипотека) */}
-              <DebtorsSection
-                debtors={analysisResult?.debtors || []}
-                entityType={entityType}
-                onUpdate={updateDebtor}
-                onAdd={addDebtor}
-                onRemove={removeDebtor}
-                fieldQuality={llmChecks.quality}
-                mode={mode}
-                notice={debtorsNotice}
-                dismissNotice={() => setDebtorsNotice(null)}
-              />
-                </Grid>
+                    <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                      {/* Данные должника / ответчика (ипотека) */}
+                      <DebtorsSection
+                        debtors={analysisResult?.debtors || []}
+                        entityType={entityType}
+                        onUpdate={updateDebtor}
+                        onAdd={addDebtor}
+                        onRemove={removeDebtor}
+                        fieldQuality={llmChecks.quality}
+                        mode={mode}
+                        notice={debtorsNotice}
+                        dismissNotice={() => setDebtorsNotice(null)}
+                      />
+                    </Grid>
 
-                {/* Информация о кредиторе / истце (ипотека). У самобанкрота
+                    {/* Информация о кредиторе / истце (ипотека). У самобанкрота
                     кредитора-заявителя нет — блок скрываем. */}
-                {!isSelf && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <CreditorSection
-                editedFields={editedFields}
-                onFieldChange={handleFieldChange}
-                onCreditorChange={handleCreditorChange}
-                banks={banks}
-                fieldQuality={llmChecks.quality}
-                mode={mode}
-              />
-                </Grid>
-                )}
+                    {!isSelf && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <CreditorSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          onCreditorChange={handleCreditorChange}
+                          banks={banks}
+                          fieldQuality={llmChecks.quality}
+                          mode={mode}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Представитель истца — только в ипотеке (ФИО + срок доверенности). */}
-                {isMortgage && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <RepresentativeSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {/* Представитель истца — только в ипотеке (ФИО + срок доверенности). */}
+                    {isMortgage && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <RepresentativeSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Представитель ответчика — только в ипотеке (ФИО). */}
-                {isMortgage && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <RespondentRepresentativeSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {/* Представитель ответчика — только в ипотеке (ФИО). */}
+                    {isMortgage && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <RespondentRepresentativeSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* ФНС: две независимые колонки — слева «Управляющий» + «Финансы»
+                    {/* ФНС: две независимые колонки — слева «Управляющий» + «Финансы»
                     встык, справа «Сведения о взыскании». Построчный Grid даёт masonry-
                     пустоту (высокие Финансы), поэтому для ФНС колонки собираем вручную.
                     В режиме ипотеки ФНС-раскладки нет. */}
-                {!isMortgage && isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12}>
-                  <Grid container spacing={3}>
-                    <Grid item xs={12} md={6}>
-                      <ManagerSection editedFields={editedFields} onFieldChange={handleFieldChange} showSro={showSroField} showFio={showFioField} />
-                      {/* У самобанкрота финансов нет и в ФНС-раскладке: суммы
+                    {!isMortgage && isFnsCreditor(editedFields.creditorName) && (
+                      <Grid item xs={12}>
+                        <Grid container spacing={3}>
+                          <Grid item xs={12} md={6}>
+                            <ManagerSection
+                              editedFields={editedFields}
+                              onFieldChange={handleFieldChange}
+                              showSro={showSroField}
+                              showFio={showFioField}
+                            />
+                            {/* У самобанкрота финансов нет и в ФНС-раскладке: суммы
                           по кредиторам в его акт не попадают. */}
-                      {!isSelf && (
-                      <Box sx={{ mt: 3 }}>
-                        <FinancesSection editedFields={editedFields} onFieldChange={handleFieldChange} financeBreakdown={analysisResult?.financeBreakdown} fieldQuality={llmChecks.quality} />
-                      </Box>
-                      )}
-                    </Grid>
-                    <Grid item xs={12} md={6}>
-                      <PriorCollectionSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                    </Grid>
-                  </Grid>
-                </Grid>
-                )}
+                            {!isSelf && (
+                              <Box sx={{ mt: 3 }}>
+                                <FinancesSection
+                                  editedFields={editedFields}
+                                  onFieldChange={handleFieldChange}
+                                  financeBreakdown={analysisResult?.financeBreakdown}
+                                  fieldQuality={llmChecks.quality}
+                                />
+                              </Box>
+                            )}
+                          </Grid>
+                          <Grid item xs={12} md={6}>
+                            <PriorCollectionSection
+                              editedFields={editedFields}
+                              onFieldChange={handleFieldChange}
+                            />
+                          </Grid>
+                        </Grid>
+                      </Grid>
+                    )}
 
-                {/* Арбитражный управляющий (не-ФНС; у ФНС — в колонке выше).
+                    {/* Арбитражный управляющий (не-ФНС; у ФНС — в колонке выше).
                     В ипотеке управляющего нет. */}
-                {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <ManagerSection editedFields={editedFields} onFieldChange={handleFieldChange} showSro={showSroField} showFio={showFioField} />
-                </Grid>
-                )}
+                    {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <ManagerSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          showSro={showSroField}
+                          showFio={showFioField}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Объявление о ликвидации — только при статусе «Ликвидируемый» (ЮЛ). */}
-                {!isMortgage && debtorStatus === 'liquidation' && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <LiquidationSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {/* Объявление о ликвидации — только при статусе «Ликвидируемый» (ЮЛ). */}
+                    {!isMortgage && debtorStatus === 'liquidation' && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <LiquidationSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Информация по счетам — только при статусе «Отсутствующий» (ЮЛ). */}
-                {!isMortgage && debtorStatus === 'absent' && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <AbsentDebtorSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {/* Информация по счетам — только при статусе «Отсутствующий» (ЮЛ). */}
+                    {!isMortgage && debtorStatus === 'absent' && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <AbsentDebtorSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Сведения о смерти — только при статусе «Умерший» (физлицо). */}
-                {!isMortgage && debtorStatus === 'deceased' && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <DeceasedSection
-                editedFields={editedFields}
-                onFieldChange={handleFieldChange}
-                heirs={analysisResult?.heirs || []}
-                onHeirUpdate={updateHeir}
-                onHeirAdd={addHeir}
-                onHeirRemove={removeHeir}
-              />
-                </Grid>
-                )}
+                    {/* Сведения о смерти — только при статусе «Умерший» (физлицо). */}
+                    {!isMortgage && debtorStatus === 'deceased' && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <DeceasedSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          heirs={analysisResult?.heirs || []}
+                          onHeirUpdate={updateHeir}
+                          onHeirAdd={addHeir}
+                          onHeirRemove={removeHeir}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Третьи лица — показываем в банкротстве (не-ФНС) и в ипотеке
+                    {/* Третьи лица — показываем в банкротстве (не-ФНС) и в ипотеке
                     (роль «Третье лицо» ≠ поручитель). У ФНС третьих лиц нет. */}
-                {!isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              {/* Третьи лица */}
-              <ThirdPartiesSection
-                thirdParties={analysisResult?.thirdParties || []}
-                onUpdate={updateThirdParty}
-                onAdd={addThirdParty}
-                onRemove={removeThirdParty}
-                mode={mode}
-              />
-                </Grid>
-                )}
+                    {!isFnsCreditor(editedFields.creditorName) && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        {/* Третьи лица */}
+                        <ThirdPartiesSection
+                          thirdParties={analysisResult?.thirdParties || []}
+                          onUpdate={updateThirdParty}
+                          onAdd={addThirdParty}
+                          onRemove={removeThirdParty}
+                          mode={mode}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Кредиторы перечисляет сам должник — только в заявлении
+                    {/* Кредиторы перечисляет сам должник — только в заявлении
                     самобанкрота. У остальных список пуст, секцию не рисуем:
                     там кредитор один и живёт в блоке «Кредитор». */}
-                {(analysisResult?.creditors || []).length > 0 && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <CreditorsListSection
-                creditors={analysisResult?.creditors || []}
-                onUpdate={updateCreditor}
-                onAdd={addCreditor}
-                onRemove={removeCreditor}
-              />
-                </Grid>
-                )}
+                    {(analysisResult?.creditors || []).length > 0 && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <CreditorsListSection
+                          creditors={analysisResult?.creditors || []}
+                          onUpdate={updateCreditor}
+                          onAdd={addCreditor}
+                          onRemove={removeCreditor}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Семья должника — только у самобанкрота: от неё зависят абзацы
+                    {/* Семья должника — только у самобанкрота: от неё зависят абзацы
                     о браке, детях и привлечении органа опеки. */}
-                {isSelf && !isMortgage && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <FamilySection
-                editedFields={editedFields}
-                onFieldChange={handleFieldChange}
-                offices={guardianshipOffices}
-              />
-                </Grid>
-                )}
+                    {isSelf && !isMortgage && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <FamilySection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          offices={guardianshipOffices}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Созаёмщик — только в режиме ипотеки. */}
-                {isMortgage && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <CoborrowerSection
-                coborrowers={analysisResult?.coborrowers || []}
-                onUpdate={updateCoborrower}
-                onAdd={addCoborrower}
-                onRemove={removeCoborrower}
-              />
-                </Grid>
-                )}
+                    {/* Созаёмщик — только в режиме ипотеки. */}
+                    {isMortgage && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <CoborrowerSection
+                          coborrowers={analysisResult?.coborrowers || []}
+                          onUpdate={updateCoborrower}
+                          onAdd={addCoborrower}
+                          onRemove={removeCoborrower}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Информация о поручителе — только в режиме ипотеки. */}
-                {isMortgage && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <GuarantorSection
-                guarantors={analysisResult?.guarantors || []}
-                onUpdate={updateGuarantor}
-                onAdd={addGuarantor}
-                onRemove={removeGuarantor}
-              />
-                </Grid>
-                )}
+                    {/* Информация о поручителе — только в режиме ипотеки. */}
+                    {isMortgage && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <GuarantorSection
+                          guarantors={analysisResult?.guarantors || []}
+                          onUpdate={updateGuarantor}
+                          onAdd={addGuarantor}
+                          onRemove={removeGuarantor}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Предмет ипотеки (недвижимость) — только в режиме ипотеки. */}
-                {isMortgage && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <MortgagePropertySection
-                mortgageProperties={analysisResult?.mortgageProperties || []}
-                onUpdate={updateMortgageProperty}
-                onAdd={addMortgageProperty}
-                onRemove={removeMortgageProperty}
-                mortgageKind={mortgageKind}
-              />
-                </Grid>
-                )}
+                    {/* Предмет ипотеки (недвижимость) — только в режиме ипотеки. */}
+                    {isMortgage && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <MortgagePropertySection
+                          mortgageProperties={analysisResult?.mortgageProperties || []}
+                          onUpdate={updateMortgageProperty}
+                          onAdd={addMortgageProperty}
+                          onRemove={removeMortgageProperty}
+                          mortgageKind={mortgageKind}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Финансовые данные (не-ФНС; у ФНС — в колонке выше). У самобанкрота
+                    {/* Финансовые данные (не-ФНС; у ФНС — в колонке выше). У самобанкрота
                     блок скрыт: ни один шаблон Templates/самобанкротство/ не содержит
                     финансовых маркеров ([12]-[17]), то есть суммы туда не попадают ни
                     при каком раскладе. Показывать их — значит просить юриста выверять
                     числа, которые никуда не уедут (а разложены они по кредиторам и в
                     общий долг не складываются, так что выглядят как ошибка анализа). */}
-                {!isSelf && !isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12} md={isMortgage && mortgageKind === 'military' ? 12 : 6} sx={{ display: 'flex', minWidth: 0 }}>
-              <FinancesSection editedFields={editedFields} onFieldChange={handleFieldChange} financeBreakdown={analysisResult?.financeBreakdown} mode={mode} mortgageKind={mortgageKind} />
-                </Grid>
-                )}
+                    {!isSelf && !isFnsCreditor(editedFields.creditorName) && (
+                      <Grid
+                        item
+                        xs={12}
+                        md={isMortgage && mortgageKind === 'military' ? 12 : 6}
+                        sx={{ display: 'flex', minWidth: 0 }}
+                      >
+                        <FinancesSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          financeBreakdown={analysisResult?.financeBreakdown}
+                          mode={mode}
+                          mortgageKind={mortgageKind}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Платёжные поручения — отдельно от финансов: у самобанкрота блок
+                    {/* Платёжные поручения — отдельно от финансов: у самобанкрота блок
                     финансов скрыт, а даты ПП депозит/ГП нужны при любом заявителе.
                     Платёжные поручения бывают только при инициировании: депозит
                     и госпошлина платятся при подаче заявления о банкротстве,
                     при включении в РТК их нет. В ипотеке тоже нет. */}
-                {!isMortgage && !rtkInclusion && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <PaymentOrdersSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {!isMortgage && !rtkInclusion && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <PaymentOrdersSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Сведения о взыскании (не-ФНС; у ФНС — в правой колонке выше).
+                    {/* Сведения о взыскании (не-ФНС; у ФНС — в правой колонке выше).
                     В ипотеке блока прежнего взыскания нет. */}
-                {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              <PriorCollectionSection editedFields={editedFields} onFieldChange={handleFieldChange} />
-                </Grid>
-                )}
+                    {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        <PriorCollectionSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Обязательства — у ФНС-заявлений (уполномоченный орган) кредитных
+                    {/* Обязательства — у ФНС-заявлений (уполномоченный орган) кредитных
                     обязательств/поручительств нет, блок скрываем. */}
-                {!isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-              {/* Блок обязательств */}
-              <ObligationsSection
-                obligations={analysisResult?.obligations || []}
-                onUpdate={updateObligation}
-                onAdd={addObligation}
-                onRemove={removeObligation}
-                mode={mode}
-              />
-                </Grid>
-                )}
+                    {!isFnsCreditor(editedFields.creditorName) && (
+                      <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
+                        {/* Блок обязательств */}
+                        <ObligationsSection
+                          obligations={analysisResult?.obligations || []}
+                          onUpdate={updateObligation}
+                          onAdd={addObligation}
+                          onRemove={removeObligation}
+                          mode={mode}
+                        />
+                      </Grid>
+                    )}
 
-                {/* Залог — у ФНС-заявлений (уполномоченный орган) залога не бывает,
+                    {/* Залог — у ФНС-заявлений (уполномоченный орган) залога не бывает,
                     блок скрываем. В ипотеке предмет — в блоке «Предмет ипотеки». */}
-                {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
-                <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-                  <CollateralSection
-                    collaterals={analysisResult?.collaterals || []}
-                    onUpdate={updateCollateral}
-                    onAdd={addCollateral}
-                    onRemove={removeCollateral}
-                  />
-                </Grid>
-                )}
-              </Grid>
-              </LlmHintsProvider>
+                    {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
+                      <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
+                        <CollateralSection
+                          collaterals={analysisResult?.collaterals || []}
+                          onUpdate={updateCollateral}
+                          onAdd={addCollateral}
+                          onRemove={removeCollateral}
+                        />
+                      </Grid>
+                    )}
+                  </Grid>
+                </LlmHintsProvider>
               </LlmChecksProvider>
             </CardContent>
           </Card>
         </Grid>
       </Grid>
 
-
       <Box sx={{ textAlign: 'center', mt: 4 }}>
         {substitutionError && (
-          <Typography role="status" color="error" sx={{ mb: 1 }}>{substitutionError}</Typography>
+          <Typography role="status" color="error" sx={{ mb: 1 }}>
+            {substitutionError}
+          </Typography>
         )}
         {isMortgage && mortgageChoicesError(editedFields) && (
-          <Typography role="status" color="error" sx={{ mb: 1 }}>{mortgageChoicesError(editedFields)}</Typography>
+          <Typography role="status" color="error" sx={{ mb: 1 }}>
+            {mortgageChoicesError(editedFields)}
+          </Typography>
         )}
         <Button
           variant="contained"
@@ -1709,7 +1994,14 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
           onClick={handleContinue}
           startIcon={<CheckIcon />}
           sx={{ px: 4 }}
-          disabled={!entityType || !collateralOption || selectedActs.filter(a => a.selected).length === 0 || Boolean(mortgageAwardError) || Boolean(substitutionError) || datesSectionError(editedFields, mode)}
+          disabled={
+            !entityType ||
+            !collateralOption ||
+            selectedActs.filter((a) => a.selected).length === 0 ||
+            Boolean(mortgageAwardError) ||
+            Boolean(substitutionError) ||
+            datesSectionError(editedFields, mode)
+          }
         >
           Продолжить
         </Button>

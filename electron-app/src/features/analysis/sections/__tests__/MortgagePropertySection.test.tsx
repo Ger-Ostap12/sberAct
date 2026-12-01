@@ -89,7 +89,10 @@ describe('MortgagePropertySection', () => {
     const onUpdate = jest.fn();
     render(
       <MortgagePropertySection
-        mortgageProperties={[makeProperty(), makeProperty({ id: 'mp-2', startingPrice: '2 500 000' })]}
+        mortgageProperties={[
+          makeProperty(),
+          makeProperty({ id: 'mp-2', startingPrice: '2 500 000' }),
+        ]}
         onUpdate={onUpdate}
         onAdd={() => {}}
         onRemove={() => {}}

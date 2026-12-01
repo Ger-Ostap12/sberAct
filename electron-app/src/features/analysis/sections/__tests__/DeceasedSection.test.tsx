@@ -67,7 +67,9 @@ describe('DeceasedSection', () => {
         onHeirRemove={noop}
       />,
     );
-    expect(screen.queryByText('Введите существующую дату в формате дд.мм.гггг')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Введите существующую дату в формате дд.мм.гггг'),
+    ).not.toBeInTheDocument();
   });
 
   it('чистит недопустимые символы в свидетельстве', () => {
@@ -93,7 +95,9 @@ describe('DeceasedSection', () => {
 
   it('незаполненные поля ошибкой не считаются', () => {
     renderSection();
-    expect(screen.queryByText('Введите существующую дату в формате дд.мм.гггг')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Введите существующую дату в формате дд.мм.гггг'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(CERT_ERROR)).not.toBeInTheDocument();
   });
 

@@ -73,9 +73,12 @@ describe('ConverterSettings', () => {
     await userEvent.click(await profileSelector());
     await userEvent.click(await screen.findByRole('option', { name: 'Полный' }));
 
+    // eslint-disable-next-line testing-library/render-result-naming-convention
     const again = render(<ConverterSettings open />);
     expect(
-      await within(again.container).findByRole('combobox', { name: 'Режим использования ресурсов' })
+      await within(again.container).findByRole('combobox', {
+        name: 'Режим использования ресурсов',
+      }),
     ).toHaveTextContent('Полный');
   });
 

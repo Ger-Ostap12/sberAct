@@ -24,7 +24,9 @@ describe('DatesSection — режим ипотеки', () => {
   it('ипотека: общие даты остаются (направление/поступление/заседание)', () => {
     render(<DatesSection editedFields={{}} onFieldChange={() => {}} mode="mortgage" />);
     expect(screen.getByText('Дата направления в суд:')).toBeInTheDocument();
-    expect(screen.getByText('Дата поступления заявления в суд (согласно штампу):')).toBeInTheDocument();
+    expect(
+      screen.getByText('Дата поступления заявления в суд (согласно штампу):'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Дата и время судебного заседания:')).toBeInTheDocument();
   });
 

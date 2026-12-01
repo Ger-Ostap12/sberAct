@@ -4,9 +4,7 @@ import * as api from '../../../../services/electronApi';
 
 jest.mock('../../../../services/electronApi');
 const mockedOne = api.downloadDocument as jest.MockedFunction<typeof api.downloadDocument>;
-const mockedAll = api.downloadAllDocuments as jest.MockedFunction<
-  typeof api.downloadAllDocuments
->;
+const mockedAll = api.downloadAllDocuments as jest.MockedFunction<typeof api.downloadAllDocuments>;
 
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});

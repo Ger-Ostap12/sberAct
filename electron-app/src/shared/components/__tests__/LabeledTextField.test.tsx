@@ -8,7 +8,7 @@ describe('LabeledField', () => {
     render(
       <LabeledField label="Название суда:">
         <span>содержимое</span>
-      </LabeledField>
+      </LabeledField>,
     );
     expect(screen.getByText('Название суда:')).toBeInTheDocument();
     expect(screen.getByText('содержимое')).toBeInTheDocument();
@@ -37,10 +37,8 @@ describe('LabeledTextField', () => {
         value=""
         onChange={() => {}}
         placeholder="Арбитражный суд Ростовской области"
-      />
+      />,
     );
-    expect(
-      screen.getByPlaceholderText('Арбитражный суд Ростовской области')
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Арбитражный суд Ростовской области')).toBeInTheDocument();
   });
 });

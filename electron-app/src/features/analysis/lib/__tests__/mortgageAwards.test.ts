@@ -1,10 +1,17 @@
 import {
-  awardTotal, awardValue, civilMortgageAwardError, withCivilMortgageAwards,
+  awardTotal,
+  awardValue,
+  civilMortgageAwardError,
+  withCivilMortgageAwards,
 } from '../mortgageAwards';
 import { buildSubmitData, SubmitDataInput } from '../buildSubmitData';
 
 const fields = {
-  claimResolution: 'partial', principalDebt: '1000', interest: '200', forfeit: '50', stateDuty16: '10',
+  claimResolution: 'partial',
+  principalDebt: '1000',
+  interest: '200',
+  forfeit: '50',
+  stateDuty16: '10',
 };
 
 describe('частичное удовлетворение обычной ипотеки', () => {
@@ -31,24 +38,47 @@ describe('частичное удовлетворение обычной ипо�
     expect(civilMortgageAwardError(input, 'civil')).toBeNull();
   });
 
-  it.each(['full', 'deny'])('исход %s игнорирует прежние настройки частичного', (claimResolution) => {
-    const input = { ...fields, claimResolution, mortgageAwardDebt: 'false' };
-    expect(withCivilMortgageAwards(input)).toBe(input);
-    expect(civilMortgageAwardError(input, 'civil')).toBeNull();
-  });
+  it.each(['full', 'deny'])(
+    'исход %s игнорирует прежние настройки частичного',
+    (claimResolution) => {
+      const input = { ...fields, claimResolution, mortgageAwardDebt: 'false' };
+      expect(withCivilMortgageAwards(input)).toBe(input);
+      expect(civilMortgageAwardError(input, 'civil')).toBeNull();
+    },
+  );
 
   it.each(['-1', 'NaN', '1.001', '1,2,3'])('отклоняет некорректную сумму %s', (value) => {
-    expect(civilMortgageAwardError({ ...fields, mortgageAwardPrincipal: value }, 'civil')).toMatch(/неотрицательными/);
+    expect(civilMortgageAwardError({ ...fields, mortgageAwardPrincipal: value }, 'civil')).toMatch(
+      /неотрицательными/,
+    );
   });
 
   it('не допускает отклонения всех требований в режиме частичного', () => {
-    expect(civilMortgageAwardError({ ...fields, mortgageAwardTermination: 'false',
-      mortgageAwardDebt: 'false', mortgageAwardForeclosure: 'false' }, 'civil')).toMatch(/Все требования/);
+    expect(
+      civilMortgageAwardError(
+        {
+          ...fields,
+          mortgageAwardTermination: 'false',
+          mortgageAwardDebt: 'false',
+          mortgageAwardForeclosure: 'false',
+        },
+        'civil',
+      ),
+    ).toMatch(/Все требования/);
   });
 
   it('не допускает взыскания нулевой задолженности', () => {
-    expect(civilMortgageAwardError({ ...fields, mortgageAwardPrincipal: '',
-      mortgageAwardInterest: '', mortgageAwardPenalty: '' }, 'civil')).toMatch(/положительную сумму/);
+    expect(
+      civilMortgageAwardError(
+        {
+          ...fields,
+          mortgageAwardPrincipal: '',
+          mortgageAwardInterest: '',
+          mortgageAwardPenalty: '',
+        },
+        'civil',
+      ),
+    ).toMatch(/положительную сумму/);
   });
 
   it('не применяет проверки к ДДУ и военной ипотеке', () => {
@@ -57,19 +87,43 @@ describe('частичное удовлетворение обычной ипо�
   });
 
   it('считает копейки без хвоста двоичной дроби', () => {
-    expect(awardTotal({ ...fields, mortgageAwardPrincipal: '0,10',
-      mortgageAwardInterest: '0,20', mortgageAwardPenalty: '', mortgageAwardDuty: '' })).toBe(0.3);
+    expect(
+      awardTotal({
+        ...fields,
+        mortgageAwardPrincipal: '0,10',
+        mortgageAwardInterest: '0,20',
+        mortgageAwardPenalty: '',
+        mortgageAwardDuty: '',
+      }),
+    ).toBe(0.3);
   });
 });
 
-const submit = (kind: 'civil' | 'ddu' | 'military', category: 'mortgage' | 'bankruptcy' = 'mortgage') => {
+const submit = (
+  kind: 'civil' | 'ddu' | 'military',
+  category: 'mortgage' | 'bankruptcy' = 'mortgage',
+) => {
   const input: SubmitDataInput = {
-    analysisResult: { documentType: 'mortgage_claim', confidence: 1, entityType: 'individual',
-      fields: { ...fields }, obligations: [], collaterals: [], thirdParties: [], debtors: [],
-      rawText: '', metadata: { pageCount: 1, wordCount: 1, language: 'ru' } },
+    analysisResult: {
+      documentType: 'mortgage_claim',
+      confidence: 1,
+      entityType: 'individual',
+      fields: { ...fields },
+      obligations: [],
+      collaterals: [],
+      thirdParties: [],
+      debtors: [],
+      rawText: '',
+      metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
+    },
     editedFields: { mortgageAwardTermination: 'false', mortgageAwardPrincipal: '700' },
-    entityType: 'individual', collateralOption: null, debtorStatus: null,
-    applicationKind: 'initiation', selectedActs: [], documentCategory: category, mortgageKind: kind,
+    entityType: 'individual',
+    collateralOption: null,
+    debtorStatus: null,
+    applicationKind: 'initiation',
+    selectedActs: [],
+    documentCategory: category,
+    mortgageKind: kind,
   };
   return buildSubmitData(input).fields;
 };

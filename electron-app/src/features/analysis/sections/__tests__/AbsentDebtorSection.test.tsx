@@ -35,18 +35,28 @@ describe('AbsentDebtorSection', () => {
 
   it('показывает ошибку на несуществующей дате и молчит на корректной', () => {
     const { rerender } = render(
-      <AbsentDebtorSection editedFields={{ lastAccountOperationDate: '31.02.2025' }} onFieldChange={() => {}} />,
+      <AbsentDebtorSection
+        editedFields={{ lastAccountOperationDate: '31.02.2025' }}
+        onFieldChange={() => {}}
+      />,
     );
     expect(screen.getByText('Введите существующую дату в формате дд.мм.гггг')).toBeInTheDocument();
 
     rerender(
-      <AbsentDebtorSection editedFields={{ lastAccountOperationDate: '28.02.2025' }} onFieldChange={() => {}} />,
+      <AbsentDebtorSection
+        editedFields={{ lastAccountOperationDate: '28.02.2025' }}
+        onFieldChange={() => {}}
+      />,
     );
-    expect(screen.queryByText('Введите существующую дату в формате дд.мм.гггг')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Введите существующую дату в формате дд.мм.гггг'),
+    ).not.toBeInTheDocument();
   });
 
   it('незаполненное поле ошибкой не считается', () => {
     render(<AbsentDebtorSection editedFields={{}} onFieldChange={() => {}} />);
-    expect(screen.queryByText('Введите существующую дату в формате дд.мм.гггг')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Введите существующую дату в формате дд.мм.гггг'),
+    ).not.toBeInTheDocument();
   });
 });

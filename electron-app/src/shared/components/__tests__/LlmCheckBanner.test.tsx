@@ -94,24 +94,30 @@ describe('LlmCheckBanner — выбор из двух с цитатами', () =
   });
 
   it('у сумм показывает довод арифметики — выбор перестаёт быть вкусовым', () => {
-    mockValue = значение({}, {
-      ...РАСХОЖДЕНИЕ,
-      field: 'principalDebt',
-      parsed: '49 962,03',
-      value: '75 445,80 руб',
-      quotes: { parsed: '…49 962,03 руб. – основной долг…', model: '' },
-      arithmetic: { parsed: true, model: false },
-    });
+    mockValue = значение(
+      {},
+      {
+        ...РАСХОЖДЕНИЕ,
+        field: 'principalDebt',
+        parsed: '49 962,03',
+        value: '75 445,80 руб',
+        quotes: { parsed: '…49 962,03 руб. – основной долг…', model: '' },
+        arithmetic: { parsed: true, model: false },
+      },
+    );
     render(<LlmCheckBanner field="principalDebt" />);
     expect(screen.getByText(/с вашим значением сумма сходится с итогом/)).toBeInTheDocument();
   });
 
   it('арифметика молчит, когда не различает значения', () => {
-    mockValue = значение({}, {
-      ...РАСХОЖДЕНИЕ,
-      field: 'principalDebt',
-      arithmetic: { parsed: false, model: false },
-    });
+    mockValue = значение(
+      {},
+      {
+        ...РАСХОЖДЕНИЕ,
+        field: 'principalDebt',
+        arithmetic: { parsed: false, model: false },
+      },
+    );
     render(<LlmCheckBanner field="principalDebt" />);
     expect(screen.queryByText(/сумма сходится с итогом/)).not.toBeInTheDocument();
   });

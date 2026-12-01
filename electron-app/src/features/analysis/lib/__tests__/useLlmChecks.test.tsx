@@ -18,7 +18,12 @@ const подтверждение = (field: string) => ({
   verdict: 'confirmed' as const,
   logprob: -0.01,
   issue: null,
-  quality: { field, level: 'high' as const, reasons: ['значение подтверждено независимой проверкой'], source: 'llm-check' as const },
+  quality: {
+    field,
+    level: 'high' as const,
+    reasons: ['значение подтверждено независимой проверкой'],
+    source: 'llm-check' as const,
+  },
   fill: null,
 });
 
@@ -47,12 +52,25 @@ const подстановка = (field: string) => ({
   verdict: 'filled' as const,
   logprob: -0.01,
   issue: null,
-  quality: { field, level: 'high' as const, reasons: ['пустое поле заполнено проверкой: сумма сошлась с итогом'], source: 'llm-check' as const },
-  fill: { field, value: '2 743,00', reason: 'пустое поле заполнено проверкой: сумма сошлась с итогом' },
+  quality: {
+    field,
+    level: 'high' as const,
+    reasons: ['пустое поле заполнено проверкой: сумма сошлась с итогом'],
+    source: 'llm-check' as const,
+  },
+  fill: {
+    field,
+    value: '2 743,00',
+    reason: 'пустое поле заполнено проверкой: сумма сошлась с итогом',
+  },
 });
 
 const состояние = (results: unknown[], status = 'done') => ({
-  job_id: 'j1', status, checksDone: results.length, checksTotal: results.length, results,
+  job_id: 'j1',
+  status,
+  checksDone: results.length,
+  checksTotal: results.length,
+  results,
 });
 
 interface ProbeProps {
@@ -101,8 +119,11 @@ describe('useLlmChecks', () => {
     mockStatus.mockResolvedValue(состояние([расхождение('principalDebt')]));
     render(<Probe jobId="j1" />);
     await тик();
-    await waitFor(() => expect(screen.getByTestId('issues'))
-      .toHaveTextContent('независимая проверка указала другое значение: 75 445,80'));
+    await waitFor(() =>
+      expect(screen.getByTestId('issues')).toHaveTextContent(
+        'независимая проверка указала другое значение: 75 445,80',
+      ),
+    );
   });
 
   it('расхождение красит поле рамкой со своим поводом (7.12)', async () => {
@@ -111,8 +132,9 @@ describe('useLlmChecks', () => {
     await тик();
     // Повод проверки отличается от претензии контракта — это видно в тултипе.
     await waitFor(() => expect(screen.getByTestId('level')).toHaveTextContent('low'));
-    expect(screen.getByTestId('reasons'))
-      .toHaveTextContent('независимая проверка указала другое значение');
+    expect(screen.getByTestId('reasons')).toHaveTextContent(
+      'независимая проверка указала другое значение',
+    );
   });
 
   it('совпадение поднимает medium до high и дописывает причину', async () => {
@@ -127,7 +149,13 @@ describe('useLlmChecks', () => {
 
   it('претензия контракта остаётся низкой: согласие модели её не отменяет', async () => {
     mockStatus.mockResolvedValue(состояние([подтверждение('principalDebt')]));
-    const base = { principalDebt: { level: 'low' as const, reasons: ['контрольная сумма не сошлась'], cleared: false } };
+    const base = {
+      principalDebt: {
+        level: 'low' as const,
+        reasons: ['контрольная сумма не сошлась'],
+        cleared: false,
+      },
+    };
     render(<Probe jobId="j1" base={base} />);
     await тик();
     await waitFor(() => expect(screen.getByTestId('done')).toHaveTextContent('1'));
@@ -138,14 +166,22 @@ describe('useLlmChecks', () => {
     mockStatus.mockResolvedValue(состояние([подстановка('forfeit')]));
     render(<Probe jobId="j1" />);
     await тик();
-    await waitFor(() => expect(screen.getByTestId('fills'))
-      .toHaveTextContent('forfeit=2 743,00'));
+    await waitFor(() => expect(screen.getByTestId('fills')).toHaveTextContent('forfeit=2 743,00'));
     expect(screen.getByTestId('issues')).toHaveTextContent('');
   });
 
   it('молчание слоя не даёт ни пометки, ни доверия', async () => {
-    const молчание = { field: 'principalDebt', index: null, value: null, parsed: '1,00',
-      verdict: 'silent' as const, logprob: null, issue: null, quality: null, fill: null };
+    const молчание = {
+      field: 'principalDebt',
+      index: null,
+      value: null,
+      parsed: '1,00',
+      verdict: 'silent' as const,
+      logprob: null,
+      issue: null,
+      quality: null,
+      fill: null,
+    };
     mockStatus.mockResolvedValue(состояние([молчание]));
     render(<Probe jobId="j1" />);
     await тик();

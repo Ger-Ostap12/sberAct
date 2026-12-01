@@ -56,7 +56,10 @@ interface ProviderProps {
 }
 
 export const LlmChecksProvider: React.FC<ProviderProps> = ({
-  checks, onApply, documentName, children,
+  checks,
+  onApply,
+  documentName,
+  children,
 }) => {
   const [closed, setClosed] = useState<Set<string>>(new Set());
 
@@ -68,38 +71,53 @@ export const LlmChecksProvider: React.FC<ProviderProps> = ({
     });
   }, []);
 
-  const dismiss = useCallback((field: string) => {
-    const result = checks.resultFor(field);
-    journalAppend([markEvent(field, 'закрыта', result?.parsed, result?.value || '',
-      documentName, fieldLabel)]);
-    dismissOnly(field);
-  }, [checks, documentName, dismissOnly]);
+  const dismiss = useCallback(
+    (field: string) => {
+      const result = checks.resultFor(field);
+      void journalAppend([
+        markEvent(field, 'закрыта', result?.parsed, result?.value || '', documentName, fieldLabel),
+      ]);
+      dismissOnly(field);
+    },
+    [checks, documentName, dismissOnly],
+  );
 
-  const apply = useCallback((field: string, value: string) => {
-    onApply(field, value);
-    // Судьба пометки пишется там, где решение принято: восстановить её потом
-    // по значениям полей невозможно — юрист мог вписать то же самое руками.
-    const result = checks.resultFor(field);
-    journalAppend([markEvent(field, 'принята', result?.parsed, value, documentName, fieldLabel)]);
-    // Решение принято — баннер сворачивается, источник значения остаётся виден
-    // в карте доверия.
-    dismissOnly(field);
-  }, [onApply, dismissOnly, checks, documentName]);
+  const apply = useCallback(
+    (field: string, value: string) => {
+      onApply(field, value);
+      // Судьба пометки пишется там, где решение принято: восстановить её потом
+      // по значениям полей невозможно — юрист мог вписать то же самое руками.
+      const result = checks.resultFor(field);
+      void journalAppend([
+        markEvent(field, 'принята', result?.parsed, value, documentName, fieldLabel),
+      ]);
+      // Решение принято — баннер сворачивается, источник значения остаётся виден
+      // в карте доверия.
+      dismissOnly(field);
+    },
+    [onApply, dismissOnly, checks, documentName],
+  );
 
-  const noteShown = useCallback((field: string, parsed?: string, value?: string) => {
-    journalAppend([markEvent(field, 'показана', parsed, value, documentName, fieldLabel)]);
-  }, [documentName]);
+  const noteShown = useCallback(
+    (field: string, parsed?: string, value?: string) => {
+      void journalAppend([markEvent(field, 'показана', parsed, value, documentName, fieldLabel)]);
+    },
+    [documentName],
+  );
 
-  const value = useMemo<LlmChecksValue>(() => ({
-    running: checks.running,
-    checksDone: checks.checksDone,
-    checksTotal: checks.checksTotal,
-    current: checks.current,
-    resultFor: (field: string) => (closed.has(field) ? undefined : checks.resultFor(field)),
-    apply,
-    dismiss,
-    noteShown,
-  }), [checks, closed, apply, dismiss, noteShown]);
+  const value = useMemo<LlmChecksValue>(
+    () => ({
+      running: checks.running,
+      checksDone: checks.checksDone,
+      checksTotal: checks.checksTotal,
+      current: checks.current,
+      resultFor: (field: string) => (closed.has(field) ? undefined : checks.resultFor(field)),
+      apply,
+      dismiss,
+      noteShown,
+    }),
+    [checks, closed, apply, dismiss, noteShown],
+  );
 
   return <LlmChecksContext.Provider value={value}>{children}</LlmChecksContext.Provider>;
 };

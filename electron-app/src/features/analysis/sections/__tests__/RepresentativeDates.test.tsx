@@ -10,7 +10,11 @@ import { generateDocument } from '../../../../services/electronApi';
 jest.mock('../../../../services/electronApi');
 const send = generateDocument as jest.MockedFunction<typeof generateDocument>;
 const template: TemplateType = {
-  id: 'mortgage', name: 'Ипотека', category: 'Ипотека', description: '', fields: [],
+  id: 'mortgage',
+  name: 'Ипотека',
+  category: 'Ипотека',
+  description: '',
+  fields: [],
 };
 beforeEach(() => send.mockResolvedValue({ success: true, document_id: 'test' }));
 afterEach(() => jest.clearAllMocks());
@@ -32,7 +36,10 @@ const analysis = (): ExtractedData => ({
   metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
 });
 
-function Harness({ kind, onSubmit }: {
+function Harness({
+  kind,
+  onSubmit,
+}: {
   kind: MortgageKind;
   onSubmit: (data: ExtractedData) => void;
 }) {
@@ -43,18 +50,33 @@ function Harness({ kind, onSubmit }: {
     representativePoaTo: '31.12.2020',
   });
   const data = buildSubmitData({
-    analysisResult: source, editedFields: fields, entityType: null,
-    collateralOption: null, debtorStatus: null, applicationKind: 'initiation',
-    selectedActs: [], documentCategory: 'mortgage', mortgageKind: kind,
+    analysisResult: source,
+    editedFields: fields,
+    entityType: null,
+    collateralOption: null,
+    debtorStatus: null,
+    applicationKind: 'initiation',
+    selectedActs: [],
+    documentCategory: 'mortgage',
+    mortgageKind: kind,
   });
   const generation = useGenerateDocument(data, template, () => {});
-  return <>
-    <RepresentativeSection editedFields={fields}
-      onFieldChange={(key, value) => setFields((old) => ({ ...old, [key]: value }))} />
-    <button onClick={() => { onSubmit(data); void generation.generate(); }}>
-      Передать на генерацию
-    </button>
-  </>;
+  return (
+    <>
+      <RepresentativeSection
+        editedFields={fields}
+        onFieldChange={(key, value) => setFields((old) => ({ ...old, [key]: value }))}
+      />
+      <button
+        onClick={() => {
+          onSubmit(data);
+          void generation.generate();
+        }}
+      >
+        Передать на генерацию
+      </button>
+    </>
+  );
 }
 
 describe.each(['civil', 'ddu', 'military'] as const)('Доверенность: %s', (kind) => {
@@ -67,10 +89,15 @@ describe.each(['civil', 'ddu', 'military'] as const)('Доверенность: 
     fireEvent.blur(dates[0]);
     fireEvent.change(dates[1], { target: { value: '2034-08-22' } });
     fireEvent.blur(dates[1]);
-    await act(async () => { fireEvent.click(screen.getByText('Передать на генерацию')); });
+    // act здесь не лишний: он дожидается промисов внутри обработчика отправки.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByText('Передать на генерацию'));
+    });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].data).toMatchObject({
-      representativePoaFrom: '29.02.2032', representativePoaTo: '22.08.2034',
+      representativePoaFrom: '29.02.2032',
+      representativePoaTo: '22.08.2034',
     });
     expect(send.mock.calls[0][0].data.fields).toBeUndefined();
     expect(submitted).toHaveBeenCalledTimes(1);
@@ -92,10 +119,13 @@ describe.each(['civil', 'ddu', 'military'] as const)('Доверенность: 
     }
     fireEvent.change(dates[1], { target: { value: '' } });
     fireEvent.blur(dates[1]);
-    await act(async () => { fireEvent.click(screen.getByText('Передать на генерацию')); });
+    // act здесь не лишний: он дожидается промисов внутри обработчика отправки.
+    // eslint-disable-next-line testing-library/no-unnecessary-act
+    await act(async () => {
+      fireEvent.click(screen.getByText('Передать на генерацию'));
+    });
     expect(send.mock.calls[0][0].data.representativePoaTo).toBe('');
     expect(submitted.mock.calls[0][0].fields.representativePoaTo).toBe('');
-    expect(submitted.mock.calls[0][0].fields.representativePoaFrom)
-      .toBe(both ? '' : '01.01.2020');
+    expect(submitted.mock.calls[0][0].fields.representativePoaFrom).toBe(both ? '' : '01.01.2020');
   });
 });

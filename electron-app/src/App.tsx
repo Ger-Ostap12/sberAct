@@ -4,7 +4,16 @@ import DiagnosticsBoundary from './shared/components/DiagnosticsBoundary';
 import { initializeDiagnostics } from './shared/lib/diagnostics';
 import React, { useEffect, useRef, useState } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { CssBaseline, Box, Container, Typography, AppBar, Toolbar, IconButton, Tooltip } from '@mui/material';
+import {
+  CssBaseline,
+  Box,
+  Container,
+  Typography,
+  AppBar,
+  Toolbar,
+  IconButton,
+  Tooltip,
+} from '@mui/material';
 import DocumentIcon from '@mui/icons-material/LocalOffer';
 import DevToolsIcon from '@mui/icons-material/BugReport';
 import UpdateIcon from '@mui/icons-material/SystemUpdateAlt';
@@ -15,7 +24,13 @@ import DocumentPreview from './features/preview/DocumentPreview';
 import ConvertScreen from './features/convert/ConvertScreen';
 import CategorySelection from './features/category/CategorySelection';
 import CollectionStub from './features/category/CollectionStub';
-import { DocumentData, TemplateType, ExtractedData, AnalysisResult, DocumentCategory } from './types';
+import {
+  DocumentData,
+  TemplateType,
+  ExtractedData,
+  AnalysisResult,
+  DocumentCategory,
+} from './types';
 import { pickTemplate } from './templates';
 import { getAppVersion, hasElectronAPI } from './services/electronApi';
 import { toggleDevTools } from './services/electronApi';
@@ -61,7 +76,9 @@ const theme = createTheme({
 });
 
 function App() {
-  const [currentStep, setCurrentStep] = useState<'upload' | 'convert' | 'category' | 'collection-stub' | 'analysis' | 'preview'>('upload');
+  const [currentStep, setCurrentStep] = useState<
+    'upload' | 'convert' | 'category' | 'collection-stub' | 'analysis' | 'preview'
+  >('upload');
   /** Режим экрана анализа: банкротство (полная форма) или ипотека (без банкротных
    *  блоков, с созаёмщиком/поручителем/недвижимостью). Задаётся в меню категорий. */
   const [analysisMode, setAnalysisMode] = useState<'bankruptcy' | 'mortgage'>('bankruptcy');
@@ -73,7 +90,6 @@ function App() {
   // Номер фоновой LLM-проверки: её ставит бэкенд при анализе, форма не ждёт.
   const [llmCheckJobId, setLlmCheckJobId] = useState<string | undefined>(undefined);
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateType | null>(null);
-  const [generatedDocument, setGeneratedDocument] = useState<string | null>(null);
   /** PDF, ожидающий OCR-конвертации (шаг convert). */
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [appVersion, setAppVersion] = useState<string>('');
@@ -83,7 +99,9 @@ function App() {
   useEffect(() => initializeDiagnostics(), []);
 
   useEffect(() => {
-    getAppVersion().then(setAppVersion).catch(() => setAppVersion(''));
+    getAppVersion()
+      .then(setAppVersion)
+      .catch(() => setAppVersion(''));
   }, []);
 
   const handleDocumentUploaded = (data: DocumentData, analysisResult?: AnalysisResult) => {
@@ -123,7 +141,7 @@ function App() {
         fileSize: pdfFile.size,
         uploadDate: new Date(),
       },
-      result
+      result,
     );
   };
 
@@ -131,13 +149,15 @@ function App() {
     setExtractedData(data);
     // Шаблон судебного акта подбирается автоматически, но выбор категории «Ипотека»
     // в первом окне побеждает авто-классификацию (analysisMode = mortgage → ипотека).
-    setSelectedTemplate(pickTemplate(data, analysisMode === 'mortgage' ? 'mortgage' : 'bankruptcy'));
+    setSelectedTemplate(
+      pickTemplate(data, analysisMode === 'mortgage' ? 'mortgage' : 'bankruptcy'),
+    );
     setCurrentStep('preview');
   };
 
-  const handleDocumentGenerated = (documentPath: string) => {
-    setGeneratedDocument(documentPath);
-  };
+  // Путь готового акта наружу не нужен: его показывает и сохраняет сам экран
+  // предпросмотра. Ранее он лежал в состоянии App и не читался никем.
+  const handleDocumentGenerated = () => {};
 
   const resetToUpload = () => {
     setCurrentStep('upload');
@@ -145,7 +165,6 @@ function App() {
     setDocumentData(null);
     setExtractedData(null);
     setSelectedTemplate(null);
-    setGeneratedDocument(null);
     setPdfFile(null);
     // Конвертер намеренно НЕ гасим: его убивает сторож простоя на бэкенде
     // (CONVERTER_IDLE_TIMEOUT_S). Остановка отсюда означала холодный старт с
@@ -221,7 +240,11 @@ function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Box sx={{ flexGrow: 1 }}>
-        <AppBar position="static" elevation={0} sx={{ backgroundColor: 'white', color: 'primary.main' }}>
+        <AppBar
+          position="static"
+          elevation={0}
+          sx={{ backgroundColor: 'white', color: 'primary.main' }}
+        >
           <Toolbar>
             <DocumentIcon sx={{ mr: 2, fontSize: 32 }} />
             <Typography variant="h4" component="div" sx={{ fontWeight: 600 }}>
@@ -249,16 +272,16 @@ function App() {
               </IconButton>
             </Tooltip>
             <Tooltip title="Диагностика и отчёт об ошибке">
-              <IconButton color="inherit" onClick={() => setDiagnosticsOpen(true)} aria-label="Диагностика">
+              <IconButton
+                color="inherit"
+                onClick={() => setDiagnosticsOpen(true)}
+                aria-label="Диагностика"
+              >
                 <DiagnosticIcon />
               </IconButton>
             </Tooltip>
             <Tooltip title="Открыть консоль разработчика (F12)">
-              <IconButton
-                color="inherit"
-                onClick={handleOpenDevTools}
-                sx={{ ml: 2 }}
-              >
+              <IconButton color="inherit" onClick={handleOpenDevTools} sx={{ ml: 2 }}>
                 <DevToolsIcon />
               </IconButton>
             </Tooltip>
@@ -275,7 +298,9 @@ function App() {
         />
 
         <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-          {renderCurrentStep()}
+          {/* Без границы любая ошибка рендера размонтирует дерево, и юрист
+              получает пустое окно без следов — проверено сквозным тестом. */}
+          <DiagnosticsBoundary>{renderCurrentStep()}</DiagnosticsBoundary>
         </Container>
       </Box>
     </ThemeProvider>

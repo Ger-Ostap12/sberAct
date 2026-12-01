@@ -94,12 +94,7 @@ describe('CreditorsListSection — список кредиторов самоб�
   it('кнопка вызывает onAdd', () => {
     const onAdd = jest.fn();
     render(
-      <CreditorsListSection
-        creditors={[]}
-        onUpdate={() => {}}
-        onAdd={onAdd}
-        onRemove={() => {}}
-      />,
+      <CreditorsListSection creditors={[]} onUpdate={() => {}} onAdd={onAdd} onRemove={() => {}} />,
     );
     fireEvent.click(screen.getByText('Добавить кредитора'));
     expect(onAdd).toHaveBeenCalled();

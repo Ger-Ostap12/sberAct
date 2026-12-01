@@ -33,17 +33,27 @@ export interface MortgagePackageInput {
   fields?: Record<string, string | undefined>;
 }
 
-export const buildMortgagePackage = ({ mortgageKind, fields }: MortgagePackageInput): MortgagePackageAct[] => {
+export const buildMortgagePackage = ({
+  mortgageKind,
+  fields,
+}: MortgagePackageInput): MortgagePackageAct[] => {
   const f = fields || {};
-  const requestedKind = (f.selectedMortgageKind || mortgageKind || f.mortgageKind || 'civil').trim().toLowerCase();
-  const kind: MortgageKind = requestedKind === 'ddu' || requestedKind === 'military' ? requestedKind : 'civil';
+  const requestedKind = (f.selectedMortgageKind || mortgageKind || f.mortgageKind || 'civil')
+    .trim()
+    .toLowerCase();
+  const kind: MortgageKind =
+    requestedKind === 'ddu' || requestedKind === 'military' ? requestedKind : 'civil';
   const full: MortgagePackageAct = {
     id: 'mortgage_full_decision',
     name: `Решение (полный текст, ${KIND_LABEL[kind] || KIND_LABEL.civil})`,
   };
 
   if (kind === 'military') {
-    return [...ALWAYS, { id: 'mortgage_decision', name: 'Решение-резолютивка (военная ипотека)' }, full];
+    return [
+      ...ALWAYS,
+      { id: 'mortgage_decision', name: 'Решение-резолютивка (военная ипотека)' },
+      full,
+    ];
   }
 
   const solidary = f.solidaryLiability === 'true';
@@ -55,5 +65,9 @@ export const buildMortgagePackage = ({ mortgageKind, fields }: MortgagePackageIn
     representatives ? 'представители' : 'должник',
     solidary ? 'солидарное' : 'не солидарное',
   ];
-  return [...ALWAYS, { id: 'mortgage_decision', name: `Решение-резолютивка (${parts.join(', ')})` }, full];
+  return [
+    ...ALWAYS,
+    { id: 'mortgage_decision', name: `Решение-резолютивка (${parts.join(', ')})` },
+    full,
+  ];
 };

@@ -22,7 +22,7 @@ export const useGenerateDocument = (
   selectedTemplate: TemplateType,
   onDocumentGenerated: (documentPath: string) => void,
   parsedSnapshot?: ExtractedData,
-  documentName?: string
+  documentName?: string,
 ): UseGenerateDocument => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationResult, setGenerationResult] = useState<GenerationState | null>(null);
@@ -81,7 +81,7 @@ export const useGenerateDocument = (
         // Журнал правок пишется ПОСЛЕ успешной генерации: разбор против того,
         // что ушло в акт. Файл локальный, наружу не уходит (пункт 7.13).
         const rows = buildJournalRows(parsedSnapshot, extractedData, documentName, fieldLabel);
-        if (rows.length) journalAppend(rows);
+        if (rows.length) void journalAppend(rows);
         if (result.documents && result.document_ids) {
           // Пакет документов
           setGenerationResult({
@@ -119,7 +119,7 @@ export const useGenerateDocument = (
     } finally {
       setIsGenerating(false);
     }
-  }, [extractedData, selectedTemplate, onDocumentGenerated]);
+  }, [extractedData, selectedTemplate, onDocumentGenerated, documentName, parsedSnapshot]);
 
   return { isGenerating, generationResult, generate };
 };

@@ -1,4 +1,10 @@
-import { MILITARY_AMOUNTS, militaryValue, militaryTotal, militaryError, withMilitaryAwards } from './militaryMortgageAwards';
+import {
+  MILITARY_AMOUNTS,
+  militaryValue,
+  militaryTotal,
+  militaryError,
+  withMilitaryAwards,
+} from './militaryMortgageAwards';
 import { MortgageKind } from '../../../types';
 
 export const AWARD_OPTIONS = [
@@ -26,7 +32,8 @@ export const awardAmounts = (kind: MortgageKind = 'civil'): readonly AwardAmount
   const at = amounts.findIndex(({ key }) => key === 'mortgageAwardPenalty');
   amounts[at].label = 'Присуждённая неустойка за основной долг';
   amounts.splice(at + 1, 0, {
-    key: 'mortgageAwardInterestPenalty', label: 'Присуждённая неустойка за проценты',
+    key: 'mortgageAwardInterestPenalty',
+    label: 'Присуждённая неустойка за проценты',
   });
   return amounts;
 };
@@ -43,7 +50,9 @@ export const awardChecked = (fields: Record<string, string | undefined>, key: st
   fields[key] !== 'false';
 
 export const awardValue = (
-  fields: Record<string, string | undefined>, key: string, kind: MortgageKind = 'civil',
+  fields: Record<string, string | undefined>,
+  key: string,
+  kind: MortgageKind = 'civil',
 ): string => {
   if (kind === 'military') return militaryValue(fields, key);
   if (fields[key] !== undefined) return fields[key] ?? '';
@@ -57,8 +66,11 @@ export const awardValue = (
     };
     return values[key] ?? '';
   }
-  return (SOURCES[key] || []).map((source) => fields[source])
-    .find((value) => value !== undefined && value.trim() !== '') ?? '';
+  return (
+    (SOURCES[key] || [])
+      .map((source) => fields[source])
+      .find((value) => value !== undefined && value.trim() !== '') ?? ''
+  );
 };
 
 export const awardNumber = (value: string): number | null => {
@@ -70,7 +82,8 @@ export const awardNumber = (value: string): number | null => {
 };
 
 export const awardTotal = (
-  fields: Record<string, string | undefined>, kind: MortgageKind = 'civil',
+  fields: Record<string, string | undefined>,
+  kind: MortgageKind = 'civil',
 ): number | null => {
   if (kind === 'military') return militaryTotal(fields);
   const debt = awardChecked(fields, 'mortgageAwardDebt');
@@ -82,7 +95,8 @@ export const awardTotal = (
 };
 
 export const mortgageAwardsError = (
-  fields: Record<string, string | undefined>, kind: MortgageKind,
+  fields: Record<string, string | undefined>,
+  kind: MortgageKind,
 ): string | null => {
   if (kind === 'military') return militaryError(fields);
   if (fields.claimResolution !== 'partial') return null;
@@ -92,7 +106,8 @@ export const mortgageAwardsError = (
   if (awardTotal(fields, kind) === null) {
     return 'Присуждённые суммы должны быть неотрицательными числами с точностью до копеек.';
   }
-  const debtTotal = awardAmounts(kind).filter(({ key }) => key !== 'mortgageAwardDuty')
+  const debtTotal = awardAmounts(kind)
+    .filter(({ key }) => key !== 'mortgageAwardDuty')
     .reduce((sum, { key }) => sum + (awardNumber(awardValue(fields, key, kind)) ?? 0), 0);
   if (awardChecked(fields, 'mortgageAwardDebt') && debtTotal <= 0) {
     return 'Укажите положительную сумму задолженности или снимите отметку «Взыскать задолженность».';
@@ -101,20 +116,26 @@ export const mortgageAwardsError = (
 };
 
 export const withMortgageAwards = (
-  fields: Record<string, string | undefined>, kind: MortgageKind = 'civil',
+  fields: Record<string, string | undefined>,
+  kind: MortgageKind = 'civil',
 ): Record<string, string | undefined> => {
   if (kind === 'military') return withMilitaryAwards(fields);
   if (fields.claimResolution !== 'partial') return fields;
   const result = { ...fields };
-  AWARD_OPTIONS.forEach(({ key }) => { result[key] = awardChecked(fields, key) ? 'true' : 'false'; });
-  awardAmounts(kind).forEach(({ key }) => { result[key] = awardValue(fields, key, kind); });
+  AWARD_OPTIONS.forEach(({ key }) => {
+    result[key] = awardChecked(fields, key) ? 'true' : 'false';
+  });
+  awardAmounts(kind).forEach(({ key }) => {
+    result[key] = awardValue(fields, key, kind);
+  });
   return result;
 };
 
 // Прежние civil-входы сохраняют область действия.
 export const civilMortgageAwardError = (
-  fields: Record<string, string | undefined>, kind: MortgageKind,
-): string | null => kind === 'civil' ? mortgageAwardsError(fields, kind) : null;
+  fields: Record<string, string | undefined>,
+  kind: MortgageKind,
+): string | null => (kind === 'civil' ? mortgageAwardsError(fields, kind) : null);
 
 export const withCivilMortgageAwards = (
   fields: Record<string, string | undefined>,

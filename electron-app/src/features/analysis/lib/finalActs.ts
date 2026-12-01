@@ -1,6 +1,11 @@
 import { ApplicationKind, DebtorStatus, EntityType } from '../../../types';
 
-export type RtkVariant = 'realization' | 'restructuring' | 'competition' | 'observation' | 'registry';
+export type RtkVariant =
+  | 'realization'
+  | 'restructuring'
+  | 'competition'
+  | 'observation'
+  | 'registry';
 
 /** Процедура, введённая судом (поле бэкенда introducedProcedure). */
 export type IntroducedProcedure = 'realization' | 'restructuring' | 'competition' | 'observation';

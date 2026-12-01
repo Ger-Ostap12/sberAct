@@ -17,7 +17,9 @@ beforeEach(() => {
 describe('Настройки — выгрузка журнала правок', () => {
   it('отдаёт текст журнала файлом', async () => {
     mockedJournal.mockResolvedValue('время\tполе\n2026-11-30\tcourtName\n');
-    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const click = jest
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
     render(<SettingsDialog open onClose={jest.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Выгрузить журнал правок' }));
@@ -32,7 +34,7 @@ describe('Настройки — выгрузка журнала правок', 
 
     fireEvent.click(screen.getByRole('button', { name: 'Выгрузить журнал правок' }));
 
-    await waitFor(() => expect(screen.getByText(/Журнал пока пуст/)).toBeInTheDocument());
+    expect(await screen.findByText(/Журнал пока пуст/)).toBeInTheDocument();
   });
 
   it('отказ бэкенда не роняет настройки', async () => {
@@ -41,7 +43,7 @@ describe('Настройки — выгрузка журнала правок', 
 
     fireEvent.click(screen.getByRole('button', { name: 'Выгрузить журнал правок' }));
 
-    await waitFor(() => expect(screen.getByText(/Не удалось прочитать журнал/)).toBeInTheDocument());
+    expect(await screen.findByText(/Не удалось прочитать журнал/)).toBeInTheDocument();
   });
 
   it('рядом с кнопкой сказано, что файл локальный и с персональными данными', () => {

@@ -31,7 +31,9 @@ describe('FieldQualityMark', () => {
 
   it('не помечает high', () => {
     render(
-      <FieldQualityMark quality={{ level: 'high', reasons: ['реквизит проходит контрольную сумму ФНС'] }}>
+      <FieldQualityMark
+        quality={{ level: 'high', reasons: ['реквизит проходит контрольную сумму ФНС'] }}
+      >
         {child}
       </FieldQualityMark>,
     );
@@ -51,11 +53,15 @@ describe('FieldQualityMark', () => {
 
   it('помеченное, но не очищенное — тултип просит сверить с документом', async () => {
     render(
-      <FieldQualityMark quality={{ level: 'low', reasons: ['INN не проходит контрольную сумму'], cleared: false }}>
+      <FieldQualityMark
+        quality={{ level: 'low', reasons: ['INN не проходит контрольную сумму'], cleared: false }}
+      >
         {child}
       </FieldQualityMark>,
     );
     await userEvent.hover(screen.getByTestId('field-quality-low'));
-    expect(await screen.findByText(/Проверьте по документу.*контрольную сумму/s)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Проверьте по документу.*контрольную сумму/s),
+    ).toBeInTheDocument();
   });
 });

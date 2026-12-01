@@ -2,7 +2,7 @@
 // Объектов может быть несколько — карточки с добавлением/удалением (как «Третьи лица»).
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import { Box, Typography, Card, IconButton, Grid, TextField, Button } from '@mui/material';
+import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { MortgageProperty, MortgageKind } from '../../../types';
@@ -56,12 +56,23 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
         </Box>
         <Grid container spacing={2}>
           <Grid item xs={12}>
-            <FieldInput fullWidth size="small" label="Общая площадь (кв. м.)"
-              value={property.area || ''} onChange={(value) => onUpdate(index, 'area', value)} />
+            <FieldInput
+              fullWidth
+              size="small"
+              label="Общая площадь (кв. м.)"
+              value={property.area || ''}
+              onChange={(value) => onUpdate(index, 'area', value)}
+            />
           </Grid>
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Описание объекта:<LlmHintPending field={`mortgageProperties[${index}].description`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Описание объекта:
+                <LlmHintPending
+                  field={`mortgageProperties[${index}].description`}
+                  block="properties"
+                />
+              </Typography>
               <FieldInput
                 fullWidth
                 multiline
@@ -76,23 +87,39 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Кадастровый номер:<LlmHintPending field={`mortgageProperties[${index}].cadastralNumber`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Кадастровый номер:
+                <LlmHintPending
+                  field={`mortgageProperties[${index}].cadastralNumber`}
+                  block="properties"
+                />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={property.cadastralNumber || ''}
                 onChange={(значение) => onUpdate(index, 'cadastralNumber', значение)}
                 error={!isValidCadastralNumber(property.cadastralNumber)}
-                helperText={!isValidCadastralNumber(property.cadastralNumber) ? 'Формат: 23:50:7228765:587' : undefined}
+                helperText={
+                  !isValidCadastralNumber(property.cadastralNumber)
+                    ? 'Формат: 23:50:7228765:587'
+                    : undefined
+                }
                 size="small"
                 margin="dense"
               />
             </Box>
-            <LlmFieldHint field={`mortgageProperties[${index}].cadastralNumber`} block="properties" />
+            <LlmFieldHint
+              field={`mortgageProperties[${index}].cadastralNumber`}
+              block="properties"
+            />
           </Grid>
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Адрес объекта:<LlmHintPending field={`mortgageProperties[${index}].address`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Адрес объекта:
+                <LlmHintPending field={`mortgageProperties[${index}].address`} block="properties" />
+              </Typography>
               <FieldInput
                 fullWidth
                 multiline
@@ -107,7 +134,10 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Стоимость (оценка):<LlmHintPending field={`mortgageProperties[${index}].value`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Стоимость (оценка):
+                <LlmHintPending field={`mortgageProperties[${index}].value`} block="properties" />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={property.value || ''}
@@ -123,7 +153,13 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Начальная продажная цена:<LlmHintPending field={`mortgageProperties[${index}].startingPrice`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Начальная продажная цена:
+                <LlmHintPending
+                  field={`mortgageProperties[${index}].startingPrice`}
+                  block="properties"
+                />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={property.startingPrice || ''}
@@ -139,7 +175,13 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Стратегия определения НПЦ:<LlmHintPending field={`mortgageProperties[${index}].npcStrategy`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Стратегия определения НПЦ:
+                <LlmHintPending
+                  field={`mortgageProperties[${index}].npcStrategy`}
+                  block="properties"
+                />
+              </Typography>
               <FieldInput
                 fullWidth
                 multiline
@@ -154,13 +196,21 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Запись в ЕГРН:<LlmHintPending field={`mortgageProperties[${index}].egrnRecord`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Запись в ЕГРН:
+                <LlmHintPending
+                  field={`mortgageProperties[${index}].egrnRecord`}
+                  block="properties"
+                />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={property.egrnRecord || ''}
                 onChange={(значение) => onUpdate(index, 'egrnRecord', значение)}
                 error={!isValidEgrnRecord(property.egrnRecord)}
-                helperText={!isValidEgrnRecord(property.egrnRecord) ? 'Номер записи ЕГРН' : undefined}
+                helperText={
+                  !isValidEgrnRecord(property.egrnRecord) ? 'Номер записи ЕГРН' : undefined
+                }
                 size="small"
                 margin="dense"
               />
@@ -170,7 +220,9 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата записи ЕГРН:</Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Дата записи ЕГРН:
+              </Typography>
               <FieldInput
                 fullWidth
                 type="date"
@@ -185,7 +237,13 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
 
           <Grid item xs={12}>
             <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Отчёт об оценке:<LlmHintPending field={`mortgageProperties[${index}].appraisalReport`} block="properties" /></Typography>
+              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                Отчёт об оценке:
+                <LlmHintPending
+                  field={`mortgageProperties[${index}].appraisalReport`}
+                  block="properties"
+                />
+              </Typography>
               <FieldInput
                 fullWidth
                 value={property.appraisalReport || ''}
@@ -194,51 +252,52 @@ const MortgagePropertySection: React.FC<MortgagePropertySectionProps> = ({
                 margin="dense"
               />
             </Box>
-            <LlmFieldHint field={`mortgageProperties[${index}].appraisalReport`} block="properties" />
+            <LlmFieldHint
+              field={`mortgageProperties[${index}].appraisalReport`}
+              block="properties"
+            />
           </Grid>
 
           {/* ДДУ (вид ипотеки 'ddu'): договор долевого участия и его дата. */}
           {mortgageKind === 'ddu' && (
-          <Grid item xs={12}>
-            <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Договор долевого участия:</Typography>
-              <FieldInput
-                fullWidth
-                value={property.dduContract || ''}
-                onChange={(значение) => onUpdate(index, 'dduContract', значение)}
-                size="small"
-                margin="dense"
-              />
-            </Box>
-          </Grid>
+            <Grid item xs={12}>
+              <Box sx={LABEL_OVERLAP_BOX}>
+                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                  Договор долевого участия:
+                </Typography>
+                <FieldInput
+                  fullWidth
+                  value={property.dduContract || ''}
+                  onChange={(значение) => onUpdate(index, 'dduContract', значение)}
+                  size="small"
+                  margin="dense"
+                />
+              </Box>
+            </Grid>
           )}
 
           {mortgageKind === 'ddu' && (
-          <Grid item xs={12}>
-            <Box sx={LABEL_OVERLAP_BOX}>
-              <Typography variant="body2" sx={LABEL_OVERLAP_SX}>Дата ДДУ:</Typography>
-              <FieldInput
-                fullWidth
-                type="date"
-                value={toInputDate(property.dduDate)}
-                onChange={(значение) => onUpdate(index, 'dduDate', fromInputDate(значение))}
-                size="small"
-                margin="dense"
-                InputLabelProps={{ shrink: true }}
-              />
-            </Box>
-          </Grid>
+            <Grid item xs={12}>
+              <Box sx={LABEL_OVERLAP_BOX}>
+                <Typography variant="body2" sx={LABEL_OVERLAP_SX}>
+                  Дата ДДУ:
+                </Typography>
+                <FieldInput
+                  fullWidth
+                  type="date"
+                  value={toInputDate(property.dduDate)}
+                  onChange={(значение) => onUpdate(index, 'dduDate', fromInputDate(значение))}
+                  size="small"
+                  margin="dense"
+                  InputLabelProps={{ shrink: true }}
+                />
+              </Box>
+            </Grid>
           )}
         </Grid>
       </Card>
     ))}
-    <Button
-      startIcon={<AddIcon />}
-      onClick={onAdd}
-      variant="outlined"
-      size="small"
-      sx={{ mt: 1 }}
-    >
+    <Button startIcon={<AddIcon />} onClick={onAdd} variant="outlined" size="small" sx={{ mt: 1 }}>
       Добавить предмет ипотеки
     </Button>
   </Box>

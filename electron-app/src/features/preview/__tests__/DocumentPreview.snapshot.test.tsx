@@ -61,7 +61,7 @@ describe('DocumentPreview — снапшот предпросмотра по ш�
           onDocumentGenerated={() => {}}
           onBack={() => {}}
           onNewDocument={() => {}}
-        />
+        />,
       );
       expect(container).toMatchSnapshot();
     });

@@ -28,8 +28,11 @@ export const POSTPONEMENT_IDS = [POSTPONEMENT_GENERAL_ID, POSTPONEMENT_THIRD_PAR
 export type GroupState = 'all' | 'some' | 'none';
 
 /** Состояние родительской галки группы: отмечены все, часть или ни одного. */
-export const groupState = (selectedIds: string[], groupIds: string[] = POSTPONEMENT_IDS): GroupState => {
-  const отмечено = groupIds.filter(id => selectedIds.includes(id)).length;
+export const groupState = (
+  selectedIds: string[],
+  groupIds: string[] = POSTPONEMENT_IDS,
+): GroupState => {
+  const отмечено = groupIds.filter((id) => selectedIds.includes(id)).length;
   if (отмечено === 0) return 'none';
   return отмечено === groupIds.length ? 'all' : 'some';
 };

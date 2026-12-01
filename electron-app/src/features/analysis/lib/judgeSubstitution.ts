@@ -1,4 +1,3 @@
-
 import { isValidFio } from '../../../shared/lib/validators';
 
 export const judgeSubstitutionError = (fields: Record<string, string>): string => {

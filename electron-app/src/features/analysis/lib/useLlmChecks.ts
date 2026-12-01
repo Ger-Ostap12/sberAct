@@ -35,10 +35,7 @@ export interface LlmChecks {
   fills: { field: string; value: string; reason: string }[];
 }
 
-export function useLlmChecks(
-  jobId?: string,
-  base?: Record<string, FieldQuality>,
-): LlmChecks {
+export function useLlmChecks(jobId?: string, base?: Record<string, FieldQuality>): LlmChecks {
   const [results, setResults] = useState<LlmCheckResult[]>([]);
   const [checksDone, setChecksDone] = useState(0);
   const [checksTotal, setChecksTotal] = useState(0);
@@ -57,7 +54,9 @@ export function useLlmChecks(
     setRunning(true);
     setResults([]);
     failures.current = 0;
-    timer = setInterval(async () => {
+    // Тик опроса вынесен из setInterval: таймеру нужна функция без промиса,
+    // иначе отказ внутри неё остаётся необработанным.
+    const tick = async () => {
       try {
         const status = await llmChecksStatus(jobId);
         failures.current = 0;
@@ -76,13 +75,16 @@ export function useLlmChecks(
           setRunning(false);
         }
       }
+    };
+    timer = setInterval(() => {
+      void tick();
     }, POLL_INTERVAL_MS);
 
     return () => {
       stop();
       setRunning(false);
       // Брошенная задача держит железо: юрист уже ушёл к другому документу.
-      llmChecksCancel(jobId);
+      void llmChecksCancel(jobId);
     };
   }, [jobId]);
 
