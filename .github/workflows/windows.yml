@@ -74,8 +74,15 @@ jobs:
         run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js
       - name: Check frontend types
         run: '& .\electron-app\node_modules\.bin\tsc.cmd --noEmit -p electron-app/tsconfig.json'
+      - name: Lint frontend
+        run: npm --prefix electron-app run lint
+      - name: Check frontend formatting
+        run: npm --prefix electron-app run format:check
       - name: Test frontend
-        run: npm --prefix electron-app test -- --watchAll=false --runInBand
+        run: npm --prefix electron-app test -- --watchAll=false --runInBand --coverage
+      - name: Audit frontend dependencies
+        continue-on-error: true
+        run: npm --prefix electron-app audit --omit=dev --audit-level=high
       - name: Test diagnostics
         run: npm run test:diagnostics
       - name: Test updater
