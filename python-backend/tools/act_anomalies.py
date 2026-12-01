@@ -75,7 +75,9 @@ def main() -> int:
             if len(seen) >= (40 if args.only else 4):
                 break
     print(f"\nИТОГО вхождений: {total}, классов: {len(hits)}")
-    return 0
+    # Ноль аномалий — достигнутое состояние, и его стережёт код возврата:
+    # иначе scripts/check.ps1 не заметил бы возврата к старому.
+    return 1 if total else 0
 
 
 if __name__ == "__main__":

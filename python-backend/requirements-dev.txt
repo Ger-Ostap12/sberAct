@@ -5,3 +5,7 @@ pytest>=7.4
 # `starlette.testclient.TestClient` здесь не работает: starlette 0.27 (его требует
 # fastapi 0.104) зовёт httpx.Client(app=...), а httpx 0.28 такой параметр убрал.
 # Версии не трогаем, HTTP-тесты ходят через tests/asgi_client.py (ASGITransport).
+
+# Покрытие: `pytest --cov=app --cov-report=term-missing -m fast`.
+# Нужно, чтобы перед переносом кода (блок 6) видеть ветки без тестов.
+pytest-cov>=5.0

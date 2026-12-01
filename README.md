@@ -140,6 +140,20 @@ cd python-backend && source venv/bin/activate && python app/main.py
 cd electron-app && npm start
 ```
 
+### Проверка перед коммитом
+
+Все проверки собраны в один скрипт с одним кодом возврата:
+
+```powershell
+.\scripts\check.ps1              # ruff, быстрые тесты, инструменты (~5 минут)
+.\scripts\check.ps1 -Full        # плюс golden и ожидания (~20 минут)
+.\scripts\check.ps1 -Everything  # плюс весь pytest и node-тесты (~45 минут)
+```
+
+Ступени устроены по возрастанию цены: отказ виден раньше, чем доходит очередь
+до golden. Отдельно покрытие бэкенда:
+`venv\Scripts\python.exe -m pytest -m fast --cov=app --cov-report=term-missing`.
+
 ### API Endpoints
 
 - `GET /` - информация о сервисе
