@@ -7,6 +7,7 @@ import diagnostics
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
+from pydantic import ValidationError
 from services import archive
 
 from api import deps, errors, schemas
@@ -33,7 +34,13 @@ async def generate_document(request_data: schemas.GenerateRequest, генера�
 
     # Состав проверяет схема, а в генератор уходит ИСХОДНЫЙ словарь: приведение
     # типов изменило бы значения, которые потом печатаются в акт.
-    schemas.ДанныеГенерации.model_validate(extracted_data)
+    try:
+        schemas.ДанныеГенерации.model_validate(extracted_data)
+    except ValidationError as exc:
+        # Без перехвата отказ схемы уходил бы наружу пятисотым.
+        raise errors.ApiError(
+            "Не заполнены обязательные поля или указан неверный формат данных.",
+            status=422, code="INVALID_REQUEST") from exc
 
     # Тредпул и лок: генерация пишет в общий реестр и открывает шаблоны с диска.
     def _run():
