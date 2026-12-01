@@ -6,7 +6,7 @@ import logging
 import api_token
 import diagnostics
 import log_safety
-import paths as app_paths
+from core import logging_config, request_log
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -100,9 +100,12 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     api_token.warn_if_open()
-    # Журнал чистится от ПДн: INFO уходит в stderr, а Electron кладёт его в файл.
-    log_safety.install()
-    diagnostics.install(app, app_paths.data_root() / "logs")
+    # Уровни, ротация файла и чистка ПДн — одним местом вместо basicConfig.
+    logging_config.setup()
+    # Порядок важен: журнал запросов должен быть ВНУТРИ диагностики, иначе он не
+    # увидит incident_id, который та кладёт в состояние запроса.
+    request_log.install(app)
+    diagnostics.install(app, logging_config.log_dir())
 
     for router in (meta_router, analysis_router, documents_router,
                    journal_router, converter_router, llm_router):
