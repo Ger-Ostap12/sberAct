@@ -57,7 +57,7 @@ export default function DiagnosticDialog({
       }
     } catch (error) {
       const failure = recordFailure(error, 'Не удалось скопировать или сохранить отчёт.');
-      setNotice(failure.message + ' Номер сбоя: ' + failure.incidentId);
+      setNotice(failure.userMessage + ' Номер сбоя: ' + failure.incidentId);
     } finally {
       setBusy(false);
     }

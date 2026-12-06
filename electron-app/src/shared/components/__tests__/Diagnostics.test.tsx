@@ -10,6 +10,7 @@ import {
   recordFailure,
   redact,
 } from '../../lib/diagnostics';
+import { AppError } from '../../api';
 import type { ElectronAPI } from '../../../services/electronApi';
 
 vi.mock('../../../services/webApi', () => ({
@@ -67,10 +68,14 @@ it('сетевая ошибка получает понятный текст и 
   const action = vi.fn(async () => {
     throw new TypeError('Failed to fetch');
   });
-  await expect(guarded('Не удалось начать конвертацию.', action)).rejects.toMatchObject({
-    kind: 'offline',
-    incidentId: expect.any(String),
-  });
+  // Наружу из guarded летит AppError: его поля лежат в failure, а не на самой
+  // ошибке, поэтому проверяем их через него.
+  const failed = await guarded('Не удалось начать конвертацию.', action).catch(
+    (e: unknown) => e as AppError,
+  );
+  expect(failed).toBeInstanceOf(AppError);
+  expect(failed.kind).toBe('network');
+  expect(failed.failure.incidentId).toEqual(expect.any(String));
   expect(action).toHaveBeenCalledTimes(1);
 });
 
@@ -92,7 +97,7 @@ it('отчёт ограничен и скрывает ФИО и идентифи
   expect(redact('ИНН 123456789012')).not.toContain('123456789012');
   recordFailure({
     message: 'Ошибка проверки.',
-    raw: 'debtorName: Иванов Иван Иванович',
+    detail: 'debtorName: Иванов Иван Иванович',
     kind: 'unknown',
   });
   for (let n = 0; n < 520; n++)

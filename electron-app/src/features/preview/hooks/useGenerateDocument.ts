@@ -104,16 +104,15 @@ export const useGenerateDocument = (
         const failure = recordFailure(result, 'Не удалось сформировать документы.');
         setGenerationResult({
           success: false,
-          error: failure.message,
+          error: failure.userMessage,
           failure,
         });
       }
     } catch (err) {
       const failure = recordFailure(err, 'Не удалось сформировать документы.');
-      console.error('Error generating document:', err);
       setGenerationResult({
         success: false,
-        error: failure.message,
+        error: failure.userMessage,
         failure,
       });
     } finally {

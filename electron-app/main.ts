@@ -25,6 +25,7 @@ import { createBackendHttp } from './backendHttp';
 import { createServiceLog, captureUtf8Output } from './serviceLog';
 import {
   createDiagnostics,
+  isServiceOutput,
   redact,
   sanitize,
   reportedFailure as reportFailure,
@@ -111,7 +112,7 @@ for (const [method, level] of уровниКонсоли) {
   консоль[method as string] = (...args: unknown[]) => {
     original(...args);
     try {
-      if (/^Python (stdout|stderr):|^\\[(backend|converter)\\]/.test(String(args[0]))) return;
+      if (isServiceOutput(args[0])) return;
       diagnostics().record({
         component: 'electron',
         level,

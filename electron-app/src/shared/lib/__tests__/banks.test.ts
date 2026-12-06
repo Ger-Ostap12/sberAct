@@ -1,4 +1,4 @@
-import { matchBankKey } from '../banks';
+import { matchBankKey, normalizeBanks } from '../banks';
 import { Bank } from '../../constants/banks';
 
 // Фикстура в форме ответа /banks (подмножество единого реестра).
@@ -67,5 +67,38 @@ describe('matchBankKey', () => {
   it('приоритет — первый банк в списке, чей алиас совпал', () => {
     // «сбер» стоит раньше «втб»: строка с обоими → Сбербанк
     expect(matchBankKey('Сбербанк и ВТБ', BANKS)).toBe('Сбербанк');
+  });
+});
+
+describe('normalizeBanks — реестр приходит извне и бывает неполным', () => {
+  it('запись без aliases не уносит остальной реестр', () => {
+    const { banks, dropped } = normalizeBanks([
+      { display: 'Сбербанк', inn: '1', ogrn: '2', address: 'a', aliases: ['сбербанк'] },
+      { display: 'Банк без алиасов', inn: '3', ogrn: '4', address: 'b' },
+    ]);
+    expect(banks).toHaveLength(2);
+    expect(dropped).toBe(0);
+    expect(banks[1]?.aliases).toEqual([]);
+    expect(matchBankKey('ПАО Сбербанк', banks)).toBe('Сбербанк');
+    expect(matchBankKey('Банк без алиасов', banks)).toBe('Банк без алиасов');
+  });
+
+  it('запись без имени выбрасывается и считается', () => {
+    const { banks, dropped } = normalizeBanks([
+      { inn: '1', aliases: ['нет имени'] },
+      { display: '   ' },
+      null,
+      { display: 'ВТБ', aliases: ['втб'] },
+    ]);
+    expect(banks.map((b) => b.display)).toEqual(['ВТБ']);
+    expect(dropped).toBe(3);
+  });
+
+  it('мусор вместо массива даёт пустой реестр, а не падение', () => {
+    expect(normalizeBanks(undefined).banks).toEqual([]);
+    expect(normalizeBanks({ banks: [] }).banks).toEqual([]);
+    expect(
+      normalizeBanks([{ display: 'Банк', aliases: ['ok', 42, null] }]).banks[0]?.aliases,
+    ).toEqual(['ok']);
   });
 });

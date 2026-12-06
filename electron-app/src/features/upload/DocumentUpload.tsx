@@ -1,5 +1,5 @@
 import ErrorNotice from '../../shared/components/ErrorNotice';
-import { BackendFailure, parseBackendError } from '../../shared/lib/convertErrors';
+import { AppFailure, toAppFailure } from '../../shared/api';
 import React, { useCallback, useState } from 'react';
 import {
   Box,
@@ -49,7 +49,7 @@ const warmLlmAhead = (): void => {
 
 const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onPdfSelected }) => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [error, setError] = useState<string | BackendFailure | null>(null);
+  const [error, setError] = useState<string | AppFailure | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const onDrop = useCallback(
@@ -95,11 +95,12 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
 
           onDocumentUploaded(documentData, analysisResult);
         } else {
-          setError(parseBackendError(analysisResult, 'Не удалось проанализировать документ.'));
+          setError(toAppFailure(analysisResult, 'Не удалось проанализировать документ.'));
         }
       } catch (err) {
-        console.error('Error analyzing document:', err);
-        setError(parseBackendError(err, 'Не удалось проанализировать документ.'));
+        // Запись в журнал делает ErrorNotice по тому же отказу: он там же
+        // получает номер сбоя, который показывает юристу.
+        setError(toAppFailure(err, 'Не удалось проанализировать документ.'));
       } finally {
         setIsAnalyzing(false);
       }
@@ -110,6 +111,9 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     // dropzone ждёт обработчик без промиса: разбор идёт сам, окно его не ждёт.
     onDrop: (acceptedFiles: File[]) => void onDrop(acceptedFiles),
+    // Файл чужого формата дропзона отбрасывает сама, и раньше это проходило
+    // молча: юрист бросал скан и не получал ни ошибки, ни разбора.
+    onDropRejected: () => setError('Поддерживаются только файлы формата .docx и .pdf'),
     accept: {
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
       'application/pdf': ['.pdf'],
@@ -156,12 +160,11 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
           };
           onDocumentUploaded(documentData, analysisResult);
         } else {
-          setError(parseBackendError(analysisResult, 'Не удалось проанализировать документ.'));
+          setError(toAppFailure(analysisResult, 'Не удалось проанализировать документ.'));
         }
       }
     } catch (err) {
-      console.error('Error selecting file:', err);
-      setError(parseBackendError(err, 'Не удалось выбрать файл.'));
+      setError(toAppFailure(err, 'Не удалось выбрать файл.'));
     } finally {
       setIsAnalyzing(false);
     }
@@ -179,7 +182,19 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
       </Typography>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          // Повтор того же файла: отказ сети или сервиса чаще всего разовый, и
+          // заставлять юриста заново искать документ в диалоге незачем.
+          action={
+            uploadedFile && !isAnalyzing ? (
+              <Button size="small" onClick={() => void onDrop([uploadedFile])}>
+                Повторить
+              </Button>
+            ) : undefined
+          }
+        >
           <ErrorNotice error={error} />
         </Alert>
       )}

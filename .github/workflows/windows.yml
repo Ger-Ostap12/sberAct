@@ -75,7 +75,7 @@ jobs:
       - name: Build main process
         run: npm --prefix electron-app run build:electron
       - name: Test CI helpers
-        run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js scripts/tests/package-files.test.js
+        run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js scripts/tests/package-files.test.js scripts/tests/service-log.test.js
       - name: Check frontend types
         run: npm --prefix electron-app run typecheck
       - name: Lint frontend

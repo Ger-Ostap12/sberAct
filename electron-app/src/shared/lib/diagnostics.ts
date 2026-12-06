@@ -1,4 +1,4 @@
-import { BackendFailure, parseBackendError } from './convertErrors';
+import { AppError, AppFailure, toAppFailure } from '../api';
 import { getBackendDiagnostics } from '../../services/webApi';
 
 export interface DiagnosticEvent {
@@ -70,14 +70,14 @@ export function subscribeDiagnostics(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
-export function recordFailure(error: unknown, operation = 'Операция не выполнена'): BackendFailure {
-  const failure = parseBackendError(error, operation);
+export function recordFailure(error: unknown, operation = 'Операция не выполнена'): AppFailure {
+  const failure = toAppFailure(error, operation);
   const recent = [...entries]
     .reverse()
     .find(
       (e) =>
         e.level === 'error' &&
-        e.message === redact(failure.message) &&
+        e.message === redact(failure.userMessage) &&
         Date.now() - Date.parse(e.time) < 3000,
     );
   failure.hint = failure.hint || recent?.hint;
@@ -92,13 +92,13 @@ export function recordFailure(error: unknown, operation = 'Операция не
     time: new Date().toISOString(),
     component: 'interface',
     level: 'error',
-    message: failure.message,
+    message: failure.userMessage,
     hint: failure.hint,
     code: failure.code,
     operation,
     incidentId,
   });
-  const raw = failure.raw || (error instanceof Error ? error.stack : undefined);
+  const raw = failure.detail || (error instanceof Error ? error.stack : undefined);
   if (raw)
     appendEvent({
       time: new Date().toISOString(),
@@ -131,8 +131,8 @@ export async function guarded<T>(operation: string, action: () => Promise<T>): P
         );
         return {
           ...data,
-          error: failure.message,
-          message: failure.message,
+          error: failure.userMessage,
+          message: failure.userMessage,
           hint: failure.hint,
           code: failure.code,
           incidentId: failure.incidentId,
@@ -142,7 +142,7 @@ export async function guarded<T>(operation: string, action: () => Promise<T>): P
     return result;
   } catch (cause) {
     const failure = recordFailure(cause, operation);
-    throw Object.assign(new Error(failure.message), failure);
+    throw new AppError(failure, cause);
   }
 }
 export function initializeDiagnostics(): () => void {
@@ -234,21 +234,13 @@ export async function collectReport(): Promise<string> {
 export async function copyReport(text: string): Promise<void> {
   if (window.electronAPI?.diagnosticsCopy) {
     const result = await window.electronAPI.diagnosticsCopy(text);
-    if (result && result.error)
-      throw Object.assign(new Error(result.error), result, {
-        kind: 'unknown',
-        message: result.error,
-      });
+    if (result && result.error) throw new AppError({ kind: 'fs', userMessage: result.error });
   } else await navigator.clipboard.writeText(text);
 }
 export async function saveReport(text: string): Promise<boolean> {
   if (window.electronAPI?.diagnosticsSave) {
     const result = await window.electronAPI.diagnosticsSave(text);
-    if (result.error)
-      throw Object.assign(new Error(result.error), result, {
-        kind: 'unknown',
-        message: result.error,
-      });
+    if (result.error) throw new AppError({ kind: 'fs', userMessage: result.error });
     return result.saved;
   }
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));

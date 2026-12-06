@@ -1,5 +1,7 @@
 import { guarded } from '../shared/lib/diagnostics';
+import { log } from '../shared/lib/log';
 import type { DiagnosticEvent } from '../shared/lib/diagnostics';
+import { AppError } from '../shared/api';
 import { AnalysisResult, ExtractedData, FieldIssue } from '../types';
 import { Bank } from '../shared/constants/banks';
 import { GuardianshipOffice } from '../shared/constants/guardianship';
@@ -455,7 +457,11 @@ export const hasElectronAPI = (): boolean => typeof window !== 'undefined' && !!
 export const getElectronAPI = (): ElectronAPI => {
   const api = typeof window !== 'undefined' ? window.electronAPI : undefined;
   if (!api) {
-    throw new Error('Electron API не доступен. Убедитесь, что приложение запущено в Electron.');
+    throw new AppError({
+      kind: 'unknown',
+      userMessage: 'Это действие доступно только в установленной программе.',
+      detail: 'Мост Electron не инициализирован',
+    });
   }
   return api;
 };
@@ -649,6 +655,6 @@ export const toggleDevTools = (): void => {
   } else if (typeof window !== 'undefined' && typeof window.openDevTools === 'function') {
     window.openDevTools();
   } else {
-    console.warn('DevTools API not available');
+    log.warn('Консоль разработчика недоступна в этой сборке.', 'Открытие DevTools');
   }
 };

@@ -15,7 +15,7 @@ import {
   LlmHintsStatus,
   LlmChecksStatus,
 } from './electronApi';
-import { backendError } from '../shared/lib/convertErrors';
+import { AppError, networkError, responseError, toAppError } from '../shared/api';
 
 // Прямые fetch к бэкенду — транспорт того же контракта, что и мост Electron.
 // Название историческое: сейчас через него ходит ДЕСКТОП (конвертер, LLM,
@@ -37,6 +37,69 @@ const IDEMPOTENT_POST_PATHS = new Set(['/converter/start', '/converter/stop', '/
 
 /** Простой, после которого сокет в пуле браузера может быть уже закрыт сервером. */
 const STALE_SOCKET_AFTER_MS = 5000;
+
+/**
+ * Предел ожидания ответа. Нужен любому запросу: без него упавший бэкенд даёт
+ * не отказ, а вечный спиннер. Долгая работа (OCR, доочистка) у нас устроена
+ * задачами — запрос ставит её в очередь и отвечает сразу, поэтому общий предел
+ * щедрый, а не равный времени конвертации.
+ */
+const REQUEST_TIMEOUT_MS = 120000;
+
+/** Опции запроса поверх HTTP-метода: повторяемость и предел ожидания. */
+interface RequestOpts {
+  idempotent?: boolean | undefined;
+  timeoutMs?: number | undefined;
+}
+
+/** Отказ по истечении ожидания: отличается от сетевого — сервис ответа не дал. */
+function timeoutError(pathname: string, ms: number): AppError {
+  return new AppError({
+    kind: 'network',
+    userMessage: 'Сервис не ответил за отведённое время. Повторите действие.',
+    detail: `Ожидание ответа ${pathname} превысило ${ms} мс`,
+  });
+}
+
+/**
+ * Запрос со сторожем времени. Свой `signal` вызывающей стороны сохраняется:
+ * сработает тот, что раньше.
+ */
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit | undefined,
+  ms: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const outer = options?.signal;
+  const abort = () => controller.abort();
+  if (outer) {
+    if (outer.aborted) abort();
+    else outer.addEventListener('abort', abort);
+  }
+  const timer = setTimeout(abort, ms);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener('abort', abort);
+  }
+}
+
+/** Ожидание моста: прервать запрос в main нельзя, но ждать его вечно незачем. */
+async function withDeadline<T>(work: Promise<T>, pathname: string, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(timeoutError(pathname, ms)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /** Время последнего успешного ответа; 0 — соединения ещё не было. */
 let lastContactAt = 0;
@@ -105,7 +168,11 @@ async function describeBody(body: BodyInit | null | undefined): Promise<unknown>
     }
     return { kind: 'multipart', fields, files };
   }
-  throw new Error('Неподдерживаемое тело запроса для моста Electron');
+  throw new AppError({
+    kind: 'unknown',
+    userMessage: 'Приложение не смогло подготовить запрос к сервису.',
+    detail: 'Неподдерживаемое тело запроса для моста Electron',
+  });
 }
 
 /** Запрос через main. Ответ собираем обратно в Response: разбор не меняется. */
@@ -113,7 +180,7 @@ async function fetchViaBridge(
   api: BackendBridge,
   pathname: string,
   options?: RequestInit,
-  opts?: { idempotent?: boolean },
+  opts?: RequestOpts,
 ): Promise<Response> {
   const [path = pathname, search] = pathname.split('?');
   const query = search ? Object.fromEntries(new URLSearchParams(search)) : undefined;
@@ -172,14 +239,26 @@ function bridgeResponse(answer: {
 async function fetchBackend(
   pathname: string,
   options?: RequestInit,
-  opts?: { idempotent?: boolean },
+  opts?: RequestOpts,
 ): Promise<Response> {
+  const timeoutMs = opts?.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const desktop = bridge();
   if (desktop) {
-    const res = await fetchViaBridge(desktop, pathname, options, opts);
+    // Отказ самого моста (канал не описан, main не ответил) наружу уходит
+    // таким же AppError, как и отказ бэкенда: вызывающей стороне разницы нет.
+    let res: Response;
+    try {
+      res = await withDeadline(
+        fetchViaBridge(desktop, pathname, options, opts),
+        pathname,
+        timeoutMs,
+      );
+    } catch (e) {
+      throw toAppError(e, `Запрос ${pathname} не удался`);
+    }
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw backendError(res.status, text, `Запрос ${pathname} не удался`);
+      throw responseError(res.status, text, `Запрос ${pathname} не удался`);
     }
     return res;
   }
@@ -215,8 +294,14 @@ async function fetchBackend(
     for (let attempt = 0; attempt < attemptsPerHost; attempt++) {
       let res: Response;
       try {
-        res = await fetch(`${base}${pathname}`, options);
+        res = await fetchWithTimeout(`${base}${pathname}`, options, timeoutMs);
       } catch (e) {
+        // Прерывание по сторожу времени — не повод обходить соседние хосты:
+        // бэкенд один, и он просто не успел ответить.
+        if (e instanceof DOMException && e.name === 'AbortError')
+          throw options?.signal?.aborted
+            ? toAppError(e, 'Запрос отменён')
+            : timeoutError(pathname, timeoutMs);
         lastError = e; // сетевой отказ: вторая попытка, затем следующий хост
         continue;
       }
@@ -226,14 +311,14 @@ async function fetchBackend(
         const text = await res.text().catch(() => '');
         // Структурный detail конвертера ({code, message, hint}) разбираем здесь,
         // пока ответ в руках: иначе наружу уедет «[object Object]».
-        throw backendError(res.status, text, `Запрос ${pathname} не удался`);
+        throw responseError(res.status, text, `Запрос ${pathname} не удался`);
       }
       return res;
     }
     if (base === liveBase) liveBase = null; // хост молчит — ищем заново
   }
 
-  throw lastError instanceof Error ? lastError : new Error('Backend недоступен');
+  throw networkError(lastError);
 }
 
 /** Инициирует скачивание blob в браузере (папка «Загрузки»). */
@@ -259,7 +344,11 @@ export function fileNameFromResponse(res: Response, fallback: string): string {
 }
 
 const notSupported = (method: string) => () => {
-  throw new Error(`${method} недоступен в браузере (только в десктоп-версии Electron)`);
+  throw new AppError({
+    kind: 'unknown',
+    userMessage: 'Это действие доступно только в установленной программе.',
+    detail: `${method} недоступен в браузере (только в десктоп-версии Electron)`,
+  });
 };
 
 export const webApi: ElectronAPI = {
@@ -272,9 +361,11 @@ export const webApi: ElectronAPI = {
 
   analyzeDocument: async (input: File | PickedFile, llm?: boolean): Promise<AnalysisResult> => {
     if (!(input instanceof File)) {
-      throw new Error(
-        'В браузере анализ выбранного в приложении файла недоступен — выберите файл через диалог загрузки',
-      );
+      throw new AppError({
+        kind: 'validation',
+        userMessage:
+          'В браузере анализ выбранного в приложении файла недоступен — выберите файл через диалог загрузки.',
+      });
     }
     const formData = new FormData();
     formData.append('document', input, input.name);
@@ -584,12 +675,7 @@ export const webApi: ElectronAPI = {
 };
 
 export async function getBackendDiagnostics(): Promise<unknown> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2000);
-  try {
-    const response = await fetchBackend('/diagnostics', { signal: controller.signal });
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
+  // Диагностику ждём недолго: её собирают по кнопке, и отчёт нужен сразу.
+  const response = await fetchBackend('/diagnostics', undefined, { timeoutMs: 2000 });
+  return await response.json();
 }

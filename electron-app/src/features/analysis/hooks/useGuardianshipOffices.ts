@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { GuardianshipOffice } from '../../../shared/constants/guardianship';
 import { getGuardianshipOffices } from '../../../services/electronApi';
+import { log } from '../../../shared/lib/log';
 
 /**
  * Загружает органы опеки по районам Ростова с бэкенда (GET /guardianship) один раз
@@ -17,7 +18,7 @@ export const useGuardianshipOffices = (): GuardianshipOffice[] => {
         if (active) setOffices(Array.isArray(list) ? list : []);
       })
       .catch((e) => {
-        console.error('Не удалось загрузить органы опеки:', e);
+        log.failure(e, 'Не удалось загрузить органы опеки.');
       });
     return () => {
       active = false;

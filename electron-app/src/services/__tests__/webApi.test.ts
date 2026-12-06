@@ -1,5 +1,6 @@
 import type { MockedFunction } from 'vitest';
 import { webApi, resetLiveBase, fileNameFromResponse } from '../webApi';
+import { isAppError, OFFLINE_TEXT } from '../../shared/api';
 
 // Мокаем сеть и браузерные API скачивания.
 const okJson = (body: unknown) =>
@@ -208,7 +209,11 @@ describe('fetchBackend — выбор хоста', () => {
     const fetchMock = vi.fn(netFail);
     (global as any).fetch = fetchMock;
 
-    await expect(webApi.getBanks()).rejects.toThrow(/Failed to fetch/);
+    // Наружу уходит AppError: «Failed to fetch» юристу ничего не говорит,
+    // техническая причина остаётся в detail для диагностики.
+    const failed = await webApi.getBanks().catch((e: unknown) => e);
+    expect(isAppError(failed) && failed.kind).toBe('network');
+    expect(isAppError(failed) && failed.failure.detail).toMatch(/Failed to fetch/);
     expect(fetchMock).toHaveBeenCalledTimes(6); // 3 базы × 2 попытки
   });
 });
@@ -224,7 +229,7 @@ describe('fetchBackend — что можно повторять', () => {
     const fetchMock = vi.fn(netFail);
     (global as any).fetch = fetchMock;
 
-    await expect(webApi.convertScan(pdf())).rejects.toThrow(/Failed to fetch/);
+    await expect(webApi.convertScan(pdf())).rejects.toThrow(OFFLINE_TEXT);
     expect(fetchMock).toHaveBeenCalledTimes(3); // 3 базы × 1 попытка, а не 6
   });
 
@@ -252,7 +257,7 @@ describe('fetchBackend — что можно повторять', () => {
     (global as any).fetch = fetchMock;
 
     await webApi.getBanks();
-    await expect(webApi.convertNative(pdf())).rejects.toThrow(/Failed to fetch/);
+    await expect(webApi.convertNative(pdf())).rejects.toThrow(OFFLINE_TEXT);
     expect(fetchMock).toHaveBeenCalledTimes(2); // GET + ровно один POST
   });
 
@@ -333,7 +338,7 @@ describe('job_key — повтор без второй конвертации', 
     const fetchMock = vi.fn(netFail);
     (global as any).fetch = fetchMock;
 
-    await expect(webApi.convertScan(pdf())).rejects.toThrow(/Failed to fetch/);
+    await expect(webApi.convertScan(pdf())).rejects.toThrow(OFFLINE_TEXT);
     expect(fetchMock).toHaveBeenCalledTimes(3); // 3 базы × 1, а не × 2
   });
 });

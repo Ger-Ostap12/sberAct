@@ -50,7 +50,7 @@ import {
   docxApplyEdits,
   docxText,
 } from '../../services/electronApi';
-import { BackendFailure, parseBackendError } from '../../shared/lib/convertErrors';
+import { AppFailure, toAppFailure } from '../../shared/api';
 import { newJobKey } from '../../shared/lib/jobKey';
 import { getConverterLlm, getConverterProfile } from '../settings/settingsStore';
 import PdfPanel from './PdfPanel';
@@ -149,7 +149,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
   const [detectReason, setDetectReason] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState('');
-  const [error, setError] = useState<BackendFailure | null>(null);
+  const [error, setError] = useState<AppFailure | null>(null);
   const [docxBlob, setDocxBlob] = useState<Blob | null>(null);
   const [editedText, setEditedText] = useState('');
   const [sections, setSections] = useState<DocxSection[]>([]);
@@ -228,7 +228,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       }
       if (cancelled) return;
       if (!started.ok) {
-        setError(parseBackendError(started, 'Конвертер недоступен'));
+        setError(toAppFailure(started, 'Конвертер недоступен'));
         setPhase('error');
         return;
       }
@@ -279,7 +279,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
   const failWith = useCallback(
     (cause: unknown, fallback: string) => {
       stopPolling();
-      setError(parseBackendError(cause, fallback));
+      setError(toAppFailure(cause, fallback));
       setPhase('error');
     },
     [stopPolling],
@@ -353,14 +353,14 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
             }
             stopPolling();
             setError({
-              message: status.error || 'Ошибка конвертации',
+              userMessage: status.error || 'Ошибка конвертации',
               hint:
                 status.error_hint ||
                 (status.error_code === 'INTERRUPTED'
                   ? 'Конвертер перезапускался во время работы. Нажмите «Повторить».'
                   : undefined),
               code: status.error_code || undefined,
-              kind: 'http',
+              kind: 'converter',
             });
             setPhase('error');
           } else {
@@ -368,10 +368,10 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
           }
         } catch (e) {
           if (activeJob.current !== jobId) return;
-          const failure = parseBackendError(e, 'Потеряна связь с конвертером');
+          const failure = toAppFailure(e, 'Потеряна связь с конвертером');
           failures += 1;
           // Задачи нет — ждать нечего; остальное терпим: работа идёт на сервере.
-          if (failure.kind === 'notfound' || failures >= POLL_MAX_FAILURES) {
+          if (failure.status === 404 || failures >= POLL_MAX_FAILURES) {
             failWith(failure, 'Потеряна связь с конвертером');
             return;
           }
@@ -395,14 +395,14 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       const res = await convertCancel(id);
       if (res.state === 'cancelled') finishCancelled();
     } catch (e) {
-      const failure = parseBackendError(e, 'Не удалось отменить конвертацию');
+      const failure = toAppFailure(e, 'Не удалось отменить конвертацию');
       setCancelState('idle');
-      if (failure.kind === 'notfound') {
+      if (failure.status === 404) {
         failWith(failure, 'Не удалось отменить конвертацию');
         return;
       }
       // 409 «прервать нечем» — не ошибка: работа продолжается, просто сообщаем.
-      setNotice(failure.message);
+      setNotice(failure.userMessage);
     }
   }, [failWith, finishCancelled]);
 
@@ -421,9 +421,9 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
         setStage(status.stage || '');
         if (status.status === 'done' || status.status === 'error') return status;
       } catch (e) {
-        const failure = parseBackendError(e, 'Потеряна связь с конвертером');
+        const failure = toAppFailure(e, 'Потеряна связь с конвертером');
         failures += 1;
-        if (failure.kind === 'notfound' || failures >= POLL_MAX_FAILURES) throw e;
+        if (failure.status === 404 || failures >= POLL_MAX_FAILURES) throw e;
       }
     }
   }, []);
@@ -449,7 +449,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       // а не ошибка — поэтому остаёмся в предпросмотре.
       setNotice(final.error || final.stage || 'Текст доочищен.');
     } catch (e) {
-      setNotice(parseBackendError(e, 'Доочистка не удалась').message);
+      setNotice(toAppFailure(e, 'Доочистка не удалась').userMessage);
     } finally {
       setPolishing(false);
     }
@@ -469,7 +469,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
     try {
       setHealth(await convertHealth());
     } catch (e) {
-      setNotice(parseBackendError(e, 'Не удалось проверить готовность конвертера').message);
+      setNotice(toAppFailure(e, 'Не удалось проверить готовность конвертера').userMessage);
     } finally {
       setHealthBusy(false);
     }
@@ -483,7 +483,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       const res = await convertLog(jobId, 16384);
       setLog(res.text || 'Лог пуст.');
     } catch (e) {
-      setLog(parseBackendError(e, 'Лог задачи недоступен').message);
+      setLog(toAppFailure(e, 'Лог задачи недоступен').userMessage);
     } finally {
       setLogBusy(false);
     }
@@ -508,7 +508,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       const result = await analyzeText(editedText);
       onComplete(result);
     } catch (e) {
-      setError(parseBackendError(e, 'Ошибка анализа текста'));
+      setError(toAppFailure(e, 'Ошибка анализа текста'));
       setPhase('preview');
     }
   }, [editedText, onComplete]);
@@ -537,7 +537,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
       const blob = await docxApplyEdits(docxBlob, editedText);
       triggerDownload(blob, `${baseName} (правки).docx`);
     } catch (e) {
-      setError(parseBackendError(e, 'Не удалось собрать DOCX с правками'));
+      setError(toAppFailure(e, 'Не удалось собрать DOCX с правками'));
     }
   }, [docxBlob, editedText, baseName, triggerDownload]);
 
@@ -583,7 +583,7 @@ const ConvertScreen: React.FC<ConvertScreenProps> = ({ file, onComplete, onBack 
         </Stack>
         {error && (
           <Alert severity="error" sx={{ mb: 1 }}>
-            {error.message}
+            {error.userMessage}
             {error.hint && (
               <Typography variant="body2" sx={{ mt: 0.5 }}>
                 {error.hint}

@@ -54,6 +54,20 @@ describe('useDownloadDocument', () => {
   });
 
   it('backend вернул success:false → ошибка из error', async () => {
+    mockedAll.mockResolvedValue({ success: false, error: 'Папка недоступна для записи.' });
+    const { result } = renderHook(() => useDownloadDocument());
+
+    await act(async () => {
+      await result.current.download({ success: true, documentIds: ['a'] });
+    });
+
+    expect(result.current.downloadMessage).toEqual({
+      type: 'error',
+      text: 'Папка недоступна для записи.',
+    });
+  });
+
+  it('технический текст от бэкенда юристу не показывается', async () => {
     mockedAll.mockResolvedValue({ success: false, error: 'disk full' });
     const { result } = renderHook(() => useDownloadDocument());
 
@@ -61,6 +75,55 @@ describe('useDownloadDocument', () => {
       await result.current.download({ success: true, documentIds: ['a'] });
     });
 
-    expect(result.current.downloadMessage).toEqual({ type: 'error', text: 'disk full' });
+    expect(result.current.downloadMessage?.text).toBe('Не удалось сохранить документ.');
+  });
+});
+
+describe('отказы сохранения (§U 3.3)', () => {
+  it('нет прав на запись: сообщение про доступ вместо кода ошибки', async () => {
+    mockedOne.mockRejectedValue(new Error('EACCES: permission denied, open "C:/act.docx"'));
+    const { result } = renderHook(() => useDownloadDocument());
+
+    await act(async () => {
+      await result.current.download({ success: true, documentId: 'doc1' });
+    });
+
+    expect(result.current.downloadMessage).toEqual({
+      type: 'error',
+      text: 'Нет доступа к файлу или папке.',
+    });
+  });
+
+  it('нет места на диске: своё сообщение', async () => {
+    mockedOne.mockRejectedValue(new Error('ENOSPC: no space left on device'));
+    const { result } = renderHook(() => useDownloadDocument());
+
+    await act(async () => {
+      await result.current.download({ success: true, documentId: 'doc1' });
+    });
+
+    expect(result.current.downloadMessage?.text).toBe('Недостаточно свободного места на диске.');
+  });
+
+  it('отмена диалога сохранения доезжает как есть, без выдуманной причины', async () => {
+    mockedOne.mockResolvedValue({ success: false, error: 'Сохранение отменено пользователем' });
+    const { result } = renderHook(() => useDownloadDocument());
+
+    await act(async () => {
+      await result.current.download({ success: true, documentId: 'doc1' });
+    });
+
+    expect(result.current.downloadMessage?.text).toBe('Сохранение отменено пользователем');
+  });
+
+  it('спиннер снимается в любом случае', async () => {
+    mockedOne.mockRejectedValue(new Error('EACCES: permission denied'));
+    const { result } = renderHook(() => useDownloadDocument());
+
+    await act(async () => {
+      await result.current.download({ success: true, documentId: 'doc1' });
+    });
+
+    expect(result.current.isDownloading).toBe(false);
   });
 });

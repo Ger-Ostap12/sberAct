@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { downloadDocument, downloadAllDocuments } from '../../../services/electronApi';
+import { AppError, toAppFailure } from '../../../shared/api';
 import { GenerationState, DownloadMessage } from '../types';
 
 interface UseDownloadDocument {
@@ -40,7 +41,10 @@ export const useDownloadDocument = (): UseDownloadDocument => {
               : 'Документы успешно скачаны в папку загрузок',
           });
         } else {
-          throw new Error(result.error || 'Ошибка скачивания документов');
+          throw new AppError({
+            kind: 'fs',
+            userMessage: result.error || 'Не удалось сохранить документы.',
+          });
         }
       } else if (generationResult?.documentId) {
         // Один документ
@@ -51,18 +55,22 @@ export const useDownloadDocument = (): UseDownloadDocument => {
             text: `Документ успешно сохранён в: ${result.filePath || 'выбранную папку'}`,
           });
         } else {
-          throw new Error(result.error || 'Ошибка скачивания документа');
+          throw new AppError({
+            kind: 'fs',
+            userMessage: result.error || 'Не удалось сохранить документ.',
+          });
         }
       } else {
-        throw new Error('Нет доступных документов для скачивания');
+        throw new AppError({
+          kind: 'validation',
+          userMessage: 'Нет доступных документов для скачивания',
+        });
       }
     } catch (err) {
-      const e = err as { message?: string };
-      console.error('Error downloading document:', err);
-      setDownloadMessage({
-        type: 'error',
-        text: e?.message || 'Ошибка при скачивании документа',
-      });
+      // Технический текст («EACCES: permission denied») юристу ничего не
+      // говорит: показываем разобранный отказ, подробность уходит в журнал.
+      const failure = toAppFailure(err, 'Не удалось сохранить документ.');
+      setDownloadMessage({ type: 'error', text: failure.userMessage });
     } finally {
       setIsDownloading(false);
       // Автоматически скрываем сообщение через 5 секунд

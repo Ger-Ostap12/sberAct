@@ -300,7 +300,9 @@ function App() {
         <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
           {/* Без границы любая ошибка рендера размонтирует дерево, и юрист
               получает пустое окно без следов — проверено сквозным тестом. */}
-          <DiagnosticsBoundary>{renderCurrentStep()}</DiagnosticsBoundary>
+          <DiagnosticsBoundary onReset={resetToUpload} operation={'Шаг: ' + currentStep}>
+            {renderCurrentStep()}
+          </DiagnosticsBoundary>
         </Container>
       </Box>
     </ThemeProvider>

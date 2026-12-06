@@ -1,15 +1,21 @@
-// Разбор отказов бэкенда и конвертера в текст для пользователя.
+// Единая модель отказа интерфейса и единственное место, где отказ бэкенда,
+// конвертера или файловой системы превращается в русский текст.
 //
-// Разбирать приходится на стороне интерфейса, потому что сетевых слоёв два:
-// webApi.ts (браузер) отдаёт ошибку с разобранными полями, а preload.js
-// (Electron, то есть прод) кладёт тело ответа прямо в текст: «HTTP 400: {…}».
+// Разбирать приходится здесь, потому что форм отказа несколько: мост Electron
+// кладёт тело ответа в текст ошибки («HTTP 400: {…}»), бэкенд отвечает
+// конвертом `detail`, а сетевой сбой приходит сообщением браузера.
 
-/** Чем кончился запрос. Нужен интерфейсу: 404 задачи опрашивать больше незачем. */
-export type FailureKind = 'offline' | 'server' | 'notfound' | 'gone' | 'http' | 'unknown';
+/** Вид отказа: по нему интерфейс решает, что предлагать юристу. */
+export type AppErrorKind = 'network' | 'backend' | 'validation' | 'converter' | 'fs' | 'unknown';
 
-export interface BackendFailure {
-  /** Что показать пользователю. */
-  message: string;
+/**
+ * Разобранный отказ в виде простого объекта: его держат в состоянии React,
+ * спредят и пишут в диагностику, поэтому класс здесь не годится.
+ */
+export interface AppFailure {
+  kind: AppErrorKind;
+  /** Что показать юристу. */
+  userMessage: string;
   // `| undefined` явно: поля собираются из ответа, где их может не быть,
   // и при exactOptionalPropertyTypes отсутствие и undefined — разные вещи.
   /** Что с этим делать — отдельной строкой под сообщением. */
@@ -18,9 +24,42 @@ export interface BackendFailure {
   code?: string | undefined;
   status?: number | undefined;
   incidentId?: string | undefined;
-  kind: FailureKind;
-  /** Техническая подробность для лога, пользователю не показывается. */
-  raw?: string | undefined;
+  /** Техническая подробность для журнала, юристу не показывается. */
+  detail?: string | undefined;
+}
+
+/**
+ * Отказ, который бросает слой API. Ничего, кроме `AppError`, наружу из
+ * транспорта не летит: вызывающей стороне не нужно знать, сломалась сеть,
+ * ответил бэкенд или отказал конвертер.
+ */
+export class AppError extends Error {
+  readonly failure: AppFailure;
+  /** Исходная ошибка — только для журнала. */
+  readonly reason: unknown;
+
+  constructor(failure: AppFailure, reason?: unknown) {
+    super(failure.userMessage);
+    this.name = 'AppError';
+    this.failure = failure;
+    this.reason = reason;
+  }
+
+  get kind(): AppErrorKind {
+    return this.failure.kind;
+  }
+
+  get userMessage(): string {
+    return this.failure.userMessage;
+  }
+
+  get detail(): string | undefined {
+    return this.failure.detail;
+  }
+}
+
+export function isAppError(e: unknown): e is AppError {
+  return e instanceof AppError;
 }
 
 /** Сервера нет вовсе: «Failed to fetch» — сообщение браузера, по нему юристу нечего делать. */
@@ -40,56 +79,64 @@ const OFFLINE_PATTERNS = [
 /** Тело ответа: «HTTP 404: {"detail": …}» — формат обоих наших слоёв. */
 const HTTP_MESSAGE = /^HTTP (\d{3}):\s*([\s\S]*)$/;
 
-function kindOf(status: number): FailureKind {
-  if (status === 404) return 'notfound';
-  if (status === 410) return 'gone';
-  if (status >= 500) return 'server';
-  return 'http';
+/**
+ * Вид отказа по коду ответа. Всё, что ответил живой бэкенд, — `backend`;
+ * различать 404 и 410 интерфейсу позволяет `status`, а не вид.
+ */
+function kindOf(status: number): AppErrorKind {
+  if (status === 422 || status === 400) return 'validation';
+  return 'backend';
 }
 
-function localFailure(message: string): BackendFailure | null {
+function localFailure(message: string): AppFailure | null {
   if (/EACCES|EPERM|Permission denied|WinError (?:5|32)\b/i.test(message))
     return {
-      message: 'Нет доступа к файлу или папке.',
+      userMessage: 'Нет доступа к файлу или папке.',
       hint: 'Проверьте права доступа. Если документ открыт в Word, закройте его.',
       code: 'ACCESS_DENIED',
-      kind: 'unknown',
-      raw: message,
+      kind: 'fs',
+      detail: message,
     };
   if (/ENOENT|FileNotFoundError|No such file|WinError 2\b/i.test(message))
     return {
-      message: 'Не найден необходимый файл.',
+      userMessage: 'Не найден необходимый файл.',
       hint: 'Проверьте наличие документа или компонентов приложения.',
       code: 'FILE_NOT_FOUND',
-      kind: 'unknown',
-      raw: message,
+      kind: 'fs',
+      detail: message,
     };
   if (/ENOSPC|No space left|WinError 112\b/i.test(message))
     return {
-      message: 'Недостаточно свободного места на диске.',
+      userMessage: 'Недостаточно свободного места на диске.',
       hint: 'Освободите место или выберите другой диск.',
       code: 'DISK_FULL',
-      kind: 'unknown',
-      raw: message,
+      kind: 'fs',
+      detail: message,
     };
   return null;
 }
 
-/** Уже разобранный отказ: его собрал webApi, разбирать второй раз нечего. */
-function asParsed(e: unknown): BackendFailure | null {
+/** Уже разобранный отказ: его собрал слой API, разбирать второй раз нечего. */
+function asParsed(e: unknown): AppFailure | null {
   if (!e || typeof e !== 'object') return null;
-  if (e instanceof Error && !(e as Partial<BackendFailure>).kind) return null;
-  const object = e as Partial<BackendFailure> & { error?: string };
-  const message = typeof object.message === 'string' ? object.message : object.error;
+  if (e instanceof AppError) return e.failure;
+  if (e instanceof Error && !(e as Partial<AppFailure>).kind) return null;
+  const object = e as Partial<AppFailure> & { message?: string; error?: string };
+  const message =
+    typeof object.userMessage === 'string'
+      ? object.userMessage
+      : typeof object.message === 'string'
+        ? object.message
+        : object.error;
   if (!message || /^HTTP\b|^HTTP error!|failed to fetch|fetch failed/i.test(message)) return null;
   return {
-    message,
+    userMessage: message,
     kind: object.kind || 'unknown',
     hint: object.hint,
     code: object.code,
     incidentId: object.incidentId,
     status: object.status,
-    raw: object.raw,
+    detail: object.detail,
   };
 }
 
@@ -112,13 +159,17 @@ const CODE_TEXT: Record<string, [string, string]> = {
   CANCELLED: ['Конвертация отменена.', 'При необходимости запустите её заново.'],
   INTERRUPTED: ['Конвертация была прервана.', 'Повторите конвертацию.'],
 };
+
+/** Коды, которые выдаёт конвертер: отказ его, а не бэкенда. */
+const CONVERTER_CODES = new Set(Object.keys(CODE_TEXT));
+
 function publicText(text: string | undefined, fallback: string): string {
   return text && /[А-ЯЁа-яё]/.test(text) && !/Traceback|^HTTP|^TypeError:|^Error:/.test(text)
     ? text
     : fallback;
 }
 
-function fromBody(status: number, body: string, fallback: string): BackendFailure {
+function fromBody(status: number, body: string, fallback: string): AppFailure {
   const kind = kindOf(status);
   const statusMessage: Record<number, string> = {
     413: 'Файл слишком большой. Выберите файл меньшего размера.',
@@ -136,11 +187,11 @@ function fromBody(status: number, body: string, fallback: string): BackendFailur
 
   if (Array.isArray(detail))
     return {
-      message: 'Проверьте заполнение обязательных полей.',
+      userMessage: 'Проверьте заполнение обязательных полей.',
       hint: 'Повторите действие после исправления формы.',
       code: 'INVALID_REQUEST',
       status,
-      kind,
+      kind: 'validation',
     };
   if (detail && typeof detail === 'object') {
     const d = detail as {
@@ -150,29 +201,35 @@ function fromBody(status: number, body: string, fallback: string): BackendFailur
       detail?: string;
       incidentId?: string;
     };
+    const local = localFailure(d.message || '');
+    // Файловый отказ узнаётся по тексту и ведёт себя как файловый, даже если
+    // приехал в ответе бэкенда: код и подсказка берутся наши, не серверные.
+    if (local) return { ...local, status, incidentId: d.incidentId };
     return {
-      message:
-        localFailure(d.message || '')?.message ||
-        publicText(d.message, CODE_TEXT[d.code || '']?.[0] || statusMessage[status] || fallback),
+      userMessage: publicText(
+        d.message,
+        CODE_TEXT[d.code || '']?.[0] || statusMessage[status] || fallback,
+      ),
       hint: publicText(
         d.hint,
         CODE_TEXT[d.code || '']?.[1] || 'Откройте «Подробности» и сохраните отчёт.',
       ),
       code: d.code,
       status,
-      kind,
-      raw: d.detail || (d.message && !/[А-ЯЁа-яё]/.test(d.message) ? d.message : undefined),
+      kind: d.code && CONVERTER_CODES.has(d.code) ? 'converter' : kind,
+      detail: d.detail || (d.message && !/[А-ЯЁа-яё]/.test(d.message) ? d.message : undefined),
       incidentId: d.incidentId,
     };
   }
   if (typeof detail === 'string' && detail.trim()) {
+    const local = localFailure(detail);
     return {
-      ...(localFailure(detail) || {
-        message: publicText(detail.trim(), statusMessage[status] || fallback),
-        raw: !/[А-ЯЁа-яё]/.test(detail) ? detail : undefined,
+      ...(local || {
+        userMessage: publicText(detail.trim(), statusMessage[status] || fallback),
+        detail: !/[А-ЯЁа-яё]/.test(detail) ? detail : undefined,
       }),
       status,
-      kind,
+      kind: local ? 'fs' : kind,
     };
   }
   // Не JSON, а короткая строка — это объяснение от бэкенда («Конвертер не
@@ -182,18 +239,18 @@ function fromBody(status: number, body: string, fallback: string): BackendFailur
   const raw = body.slice(0, 500) || undefined;
   if (status >= 500) {
     return {
-      message: publicText(plain, statusMessage[status] || fallback),
+      userMessage: publicText(plain, statusMessage[status] || fallback),
       hint: 'Откройте «Подробности» и сохраните отчёт об ошибке.',
       status,
       kind,
-      raw,
+      detail: raw,
     };
   }
   return {
-    message: publicText(plain, statusMessage[status] || fallback),
+    userMessage: publicText(plain, statusMessage[status] || fallback),
     status,
     kind,
-    raw,
+    detail: raw,
   };
 }
 
@@ -201,19 +258,19 @@ function fromBody(status: number, body: string, fallback: string): BackendFailur
  * Приводит что угодно, прилетевшее в catch, к показываемому отказу.
  * `fallback` — чем подписать отказ без объяснения от сервера («Конвертация не удалась»).
  */
-export function parseBackendError(e: unknown, fallback = 'Запрос не удался'): BackendFailure {
+export function toAppFailure(e: unknown, fallback = 'Запрос не удался'): AppFailure {
   const parsed = asParsed(e);
   if (parsed) {
-    const known = localFailure(parsed.message);
+    const known = localFailure(parsed.userMessage);
     if (known) return { ...parsed, ...known };
     if (
-      !/[А-ЯЁа-яё]/.test(parsed.message) ||
-      /Traceback|WinError|ENOENT|EACCES/.test(parsed.message)
+      !/[А-ЯЁа-яё]/.test(parsed.userMessage) ||
+      /Traceback|WinError|ENOENT|EACCES/.test(parsed.userMessage)
     )
       return {
         ...parsed,
-        message: fallback,
-        raw: parsed.raw || parsed.message,
+        userMessage: fallback,
+        detail: parsed.detail || parsed.userMessage,
         hint: parsed.hint || 'Откройте «Подробности» и сохраните отчёт.',
       };
     return parsed;
@@ -227,10 +284,10 @@ export function parseBackendError(e: unknown, fallback = 'Запрос не уд
       : typeof e === 'string'
         ? e
         : object?.message || object?.error || '';
-  if (!message) return { message: fallback, kind: 'unknown' };
+  if (!message) return { userMessage: fallback, kind: 'unknown' };
 
   if (OFFLINE_PATTERNS.some((p) => p.test(message))) {
-    return { message: OFFLINE_TEXT, kind: 'offline', raw: message };
+    return { userMessage: OFFLINE_TEXT, kind: 'network', detail: message };
   }
 
   const legacy = /HTTP error! status: (\d{3})(?:, message: ([\s\S]*))?/.exec(message);
@@ -249,16 +306,38 @@ export function parseBackendError(e: unknown, fallback = 'Запрос не уд
     );
   if (technical)
     return {
-      message: fallback,
+      userMessage: fallback,
       hint: 'Откройте «Подробности» и сохраните отчёт.',
       kind: 'unknown',
-      raw: message,
+      detail: message,
     };
-  return { message, kind: 'unknown' };
+  return { userMessage: message, kind: 'unknown' };
 }
 
-/** Ошибка с разобранными полями — для слоя, который держит в руках сам ответ. */
-export function backendError(status: number, body: string, fallback = 'Запрос не удался'): Error {
-  const failure = fromBody(status, body, fallback);
-  return Object.assign(new Error(failure.message), failure);
+/** Любой отказ — в `AppError`: слой API не выпускает наружу ничего другого. */
+export function toAppError(e: unknown, fallback = 'Запрос не удался'): AppError {
+  if (e instanceof AppError) return e;
+  return new AppError(toAppFailure(e, fallback), e);
+}
+
+/** Отказ со стороны, которая держит ответ в руках: статус и тело известны. */
+export function responseError(
+  status: number,
+  body: string,
+  fallback = 'Запрос не удался',
+): AppError {
+  return new AppError(fromBody(status, body, fallback));
+}
+
+/** Сеть не дошла до бэкенда вовсе. */
+export function networkError(reason?: unknown): AppError {
+  return new AppError(
+    { kind: 'network', userMessage: OFFLINE_TEXT, detail: detailOf(reason) },
+    reason,
+  );
+}
+
+function detailOf(reason: unknown): string | undefined {
+  if (reason instanceof Error) return reason.message;
+  return typeof reason === 'string' && reason ? reason : undefined;
 }

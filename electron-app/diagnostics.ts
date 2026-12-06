@@ -109,6 +109,14 @@ function reportedFailure(
     incidentId: entry ? entry.incidentId : undefined,
   };
 }
+/**
+ * Строка из вывода сервиса (бэкенд, конвертер): она уже записана через
+ * `ingest`, и второй раз в журнал не идёт.
+ */
+function isServiceOutput(text: unknown): boolean {
+  return /^Python (?:stdout|stderr):|^\[(?:backend|converter)\]/.test(String(text));
+}
+
 function createDiagnostics(dir: string, publish: (event: Запись) => void = () => {}) {
   const log = createServiceLog('diagnostics', dir);
   const events: Запись[] = [];
@@ -208,4 +216,4 @@ function createDiagnostics(dir: string, publish: (event: Запись) => void =
   }
   return { record, ingest, flush, snapshot: () => ({ events: [...events] }) };
 }
-export { createDiagnostics, redact, sanitize, fileFailure, reportedFailure };
+export { createDiagnostics, redact, sanitize, fileFailure, reportedFailure, isServiceOutput };

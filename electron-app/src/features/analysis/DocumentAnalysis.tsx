@@ -70,6 +70,7 @@ import ObligationsSection from './sections/ObligationsSection';
 import CollateralSection from './sections/CollateralSection';
 import CourtSection from './sections/CourtSection';
 import FieldIssuesPanel from './sections/FieldIssuesPanel';
+import SectionBoundary from '../../shared/components/SectionBoundary';
 import { LlmHintsProvider } from './lib/LlmHintsContext';
 import { useLlmChecks } from './lib/useLlmChecks';
 import { LlmChecksProvider } from './lib/LlmChecksContext';
@@ -1596,33 +1597,35 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
 
             {/* Блок выбора судебных актов */}
             <Grid item xs={12} ref={actSelectionRef}>
-              <ActSelectionSection
-                entityType={entityType}
-                setEntityType={setEntityType}
-                collateralOption={collateralOption}
-                collateralKinds={collateralKinds}
-                toggleCollateralKind={toggleCollateralKind}
-                selectNoCollateral={selectNoCollateral}
-                collateralNotice={collateralNotice}
-                dismissCollateralNotice={() => setCollateralNotice(null)}
-                applicationKind={applicationKind}
-                setApplicationKind={handleApplicationKindChange}
-                selfBankruptcy={selfBankruptcy}
-                setSelfBankruptcy={setSelfBankruptcy}
-                debtorStatus={debtorStatus}
-                setDebtorStatus={setDebtorStatus}
-                selectedActs={selectedActs}
-                toggleActSelection={toggleActSelection}
-                setActSelections={setActSelections}
-                fnsCreditor={fnsCreditor}
-                updateActAdditionalFields={updateActAdditionalFields}
-                updateActRtkVariant={updateActRtkVariant}
-                introducedProcedure={introducedProcedure}
-                recommendationsApplied={recommendationsApplied}
-                recommendedActs={analysisResult?.recommendedActs}
-                shortText={shortText}
-                setShortText={setShortText}
-              />
+              <SectionBoundary name="Выбор актов">
+                <ActSelectionSection
+                  entityType={entityType}
+                  setEntityType={setEntityType}
+                  collateralOption={collateralOption}
+                  collateralKinds={collateralKinds}
+                  toggleCollateralKind={toggleCollateralKind}
+                  selectNoCollateral={selectNoCollateral}
+                  collateralNotice={collateralNotice}
+                  dismissCollateralNotice={() => setCollateralNotice(null)}
+                  applicationKind={applicationKind}
+                  setApplicationKind={handleApplicationKindChange}
+                  selfBankruptcy={selfBankruptcy}
+                  setSelfBankruptcy={setSelfBankruptcy}
+                  debtorStatus={debtorStatus}
+                  setDebtorStatus={setDebtorStatus}
+                  selectedActs={selectedActs}
+                  toggleActSelection={toggleActSelection}
+                  setActSelections={setActSelections}
+                  fnsCreditor={fnsCreditor}
+                  updateActAdditionalFields={updateActAdditionalFields}
+                  updateActRtkVariant={updateActRtkVariant}
+                  introducedProcedure={introducedProcedure}
+                  recommendationsApplied={recommendationsApplied}
+                  recommendedActs={analysisResult?.recommendedActs}
+                  shortText={shortText}
+                  setShortText={setShortText}
+                />
+              </SectionBoundary>
             </Grid>
           </>
         )}
@@ -1661,10 +1664,12 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     {/* Вид ипотеки (гражданская/военная) — только в ипотеке, во всю ширину. */}
                     {isMortgage && (
                       <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-                        <MortgageKindSection
-                          mortgageKind={mortgageKind}
-                          onChange={setMortgageKind}
-                        />
+                        <SectionBoundary name="Вид ипотеки">
+                          <MortgageKindSection
+                            mortgageKind={mortgageKind}
+                            onChange={setMortgageKind}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1672,90 +1677,106 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     с наличием представителей истца и ответчика. */}
                     {isMortgage && (
                       <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-                        <SolidaryLiabilitySection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Солидарность">
+                          <SolidaryLiabilitySection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Удовлетворение иска — только в ипотеке, полностью ручной выбор. */}
                     {isMortgage && (
                       <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-                        <ClaimResolutionSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                          mortgageKind={mortgageKind}
-                        />
+                        <SectionBoundary name="Удовлетворение иска">
+                          <ClaimResolutionSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                            mortgageKind={mortgageKind}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
                       {/* Судебная информация */}
-                      <CourtSection
-                        editedFields={editedFields}
-                        onFieldChange={handleFieldChange}
-                        mode={mode}
-                        onCourtNameChange={isMortgage ? handleCourtNameChange : undefined}
-                      />
+                      <SectionBoundary name="Судебная информация">
+                        <CourtSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          mode={mode}
+                          onCourtNameChange={isMortgage ? handleCourtNameChange : undefined}
+                        />
+                      </SectionBoundary>
                     </Grid>
 
                     <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
                       {/* Даты и сроки */}
-                      <DatesSection
-                        editedFields={editedFields}
-                        onFieldChange={handleFieldChange}
-                        mode={mode}
-                      />
+                      <SectionBoundary name="Даты и сроки">
+                        <DatesSection
+                          editedFields={editedFields}
+                          onFieldChange={handleFieldChange}
+                          mode={mode}
+                        />
+                      </SectionBoundary>
                     </Grid>
 
                     <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
                       {/* Данные должника / ответчика (ипотека) */}
-                      <DebtorsSection
-                        debtors={analysisResult?.debtors || []}
-                        entityType={entityType}
-                        onUpdate={updateDebtor}
-                        onAdd={addDebtor}
-                        onRemove={removeDebtor}
-                        fieldQuality={llmChecks.quality}
-                        mode={mode}
-                        notice={debtorsNotice}
-                        dismissNotice={() => setDebtorsNotice(null)}
-                      />
+                      <SectionBoundary name="Должник">
+                        <DebtorsSection
+                          debtors={analysisResult?.debtors || []}
+                          entityType={entityType}
+                          onUpdate={updateDebtor}
+                          onAdd={addDebtor}
+                          onRemove={removeDebtor}
+                          fieldQuality={llmChecks.quality}
+                          mode={mode}
+                          notice={debtorsNotice}
+                          dismissNotice={() => setDebtorsNotice(null)}
+                        />
+                      </SectionBoundary>
                     </Grid>
 
                     {/* Информация о кредиторе / истце (ипотека). У самобанкрота
                     кредитора-заявителя нет — блок скрываем. */}
                     {!isSelf && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <CreditorSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                          onCreditorChange={handleCreditorChange}
-                          banks={banks}
-                          fieldQuality={llmChecks.quality}
-                          mode={mode}
-                        />
+                        <SectionBoundary name="Кредитор">
+                          <CreditorSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                            onCreditorChange={handleCreditorChange}
+                            banks={banks}
+                            fieldQuality={llmChecks.quality}
+                            mode={mode}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Представитель истца — только в ипотеке (ФИО + срок доверенности). */}
                     {isMortgage && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <RepresentativeSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Представитель истца">
+                          <RepresentativeSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Представитель ответчика — только в ипотеке (ФИО). */}
                     {isMortgage && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <RespondentRepresentativeSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Представитель ответчика">
+                          <RespondentRepresentativeSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1767,30 +1788,36 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                       <Grid item xs={12}>
                         <Grid container spacing={3}>
                           <Grid item xs={12} md={6}>
-                            <ManagerSection
-                              editedFields={editedFields}
-                              onFieldChange={handleFieldChange}
-                              showSro={showSroField}
-                              showFio={showFioField}
-                            />
+                            <SectionBoundary name="Управляющий">
+                              <ManagerSection
+                                editedFields={editedFields}
+                                onFieldChange={handleFieldChange}
+                                showSro={showSroField}
+                                showFio={showFioField}
+                              />
+                            </SectionBoundary>
                             {/* У самобанкрота финансов нет и в ФНС-раскладке: суммы
                           по кредиторам в его акт не попадают. */}
                             {!isSelf && (
                               <Box sx={{ mt: 3 }}>
-                                <FinancesSection
-                                  editedFields={editedFields}
-                                  onFieldChange={handleFieldChange}
-                                  financeBreakdown={analysisResult?.financeBreakdown}
-                                  fieldQuality={llmChecks.quality}
-                                />
+                                <SectionBoundary name="Финансы">
+                                  <FinancesSection
+                                    editedFields={editedFields}
+                                    onFieldChange={handleFieldChange}
+                                    financeBreakdown={analysisResult?.financeBreakdown}
+                                    fieldQuality={llmChecks.quality}
+                                  />
+                                </SectionBoundary>
                               </Box>
                             )}
                           </Grid>
                           <Grid item xs={12} md={6}>
-                            <PriorCollectionSection
-                              editedFields={editedFields}
-                              onFieldChange={handleFieldChange}
-                            />
+                            <SectionBoundary name="Сведения о взыскании">
+                              <PriorCollectionSection
+                                editedFields={editedFields}
+                                onFieldChange={handleFieldChange}
+                              />
+                            </SectionBoundary>
                           </Grid>
                         </Grid>
                       </Grid>
@@ -1800,46 +1827,54 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     В ипотеке управляющего нет. */}
                     {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <ManagerSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                          showSro={showSroField}
-                          showFio={showFioField}
-                        />
+                        <SectionBoundary name="Управляющий">
+                          <ManagerSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                            showSro={showSroField}
+                            showFio={showFioField}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Объявление о ликвидации — только при статусе «Ликвидируемый» (ЮЛ). */}
                     {!isMortgage && debtorStatus === 'liquidation' && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <LiquidationSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Ликвидация">
+                          <LiquidationSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Информация по счетам — только при статусе «Отсутствующий» (ЮЛ). */}
                     {!isMortgage && debtorStatus === 'absent' && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <AbsentDebtorSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Отсутствующий должник">
+                          <AbsentDebtorSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Сведения о смерти — только при статусе «Умерший» (физлицо). */}
                     {!isMortgage && debtorStatus === 'deceased' && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <DeceasedSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                          heirs={analysisResult?.heirs || []}
-                          onHeirUpdate={updateHeir}
-                          onHeirAdd={addHeir}
-                          onHeirRemove={removeHeir}
-                        />
+                        <SectionBoundary name="Умерший должник">
+                          <DeceasedSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                            heirs={analysisResult?.heirs || []}
+                            onHeirUpdate={updateHeir}
+                            onHeirAdd={addHeir}
+                            onHeirRemove={removeHeir}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1848,13 +1883,15 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     {!isFnsCreditor(editedFields.creditorName) && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
                         {/* Третьи лица */}
-                        <ThirdPartiesSection
-                          thirdParties={analysisResult?.thirdParties || []}
-                          onUpdate={updateThirdParty}
-                          onAdd={addThirdParty}
-                          onRemove={removeThirdParty}
-                          mode={mode}
-                        />
+                        <SectionBoundary name="Третьи лица">
+                          <ThirdPartiesSection
+                            thirdParties={analysisResult?.thirdParties || []}
+                            onUpdate={updateThirdParty}
+                            onAdd={addThirdParty}
+                            onRemove={removeThirdParty}
+                            mode={mode}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1863,12 +1900,14 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     там кредитор один и живёт в блоке «Кредитор». */}
                     {(analysisResult?.creditors || []).length > 0 && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <CreditorsListSection
-                          creditors={analysisResult?.creditors || []}
-                          onUpdate={updateCreditor}
-                          onAdd={addCreditor}
-                          onRemove={removeCreditor}
-                        />
+                        <SectionBoundary name="Список кредиторов">
+                          <CreditorsListSection
+                            creditors={analysisResult?.creditors || []}
+                            onUpdate={updateCreditor}
+                            onAdd={addCreditor}
+                            onRemove={removeCreditor}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1876,48 +1915,56 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     о браке, детях и привлечении органа опеки. */}
                     {isSelf && !isMortgage && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <FamilySection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                          offices={guardianshipOffices}
-                        />
+                        <SectionBoundary name="Семья и опека">
+                          <FamilySection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                            offices={guardianshipOffices}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Созаёмщик — только в режиме ипотеки. */}
                     {isMortgage && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <CoborrowerSection
-                          coborrowers={analysisResult?.coborrowers || []}
-                          onUpdate={updateCoborrower}
-                          onAdd={addCoborrower}
-                          onRemove={removeCoborrower}
-                        />
+                        <SectionBoundary name="Созаёмщик">
+                          <CoborrowerSection
+                            coborrowers={analysisResult?.coborrowers || []}
+                            onUpdate={updateCoborrower}
+                            onAdd={addCoborrower}
+                            onRemove={removeCoborrower}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Информация о поручителе — только в режиме ипотеки. */}
                     {isMortgage && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <GuarantorSection
-                          guarantors={analysisResult?.guarantors || []}
-                          onUpdate={updateGuarantor}
-                          onAdd={addGuarantor}
-                          onRemove={removeGuarantor}
-                        />
+                        <SectionBoundary name="Поручитель">
+                          <GuarantorSection
+                            guarantors={analysisResult?.guarantors || []}
+                            onUpdate={updateGuarantor}
+                            onAdd={addGuarantor}
+                            onRemove={removeGuarantor}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
                     {/* Предмет ипотеки (недвижимость) — только в режиме ипотеки. */}
                     {isMortgage && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <MortgagePropertySection
-                          mortgageProperties={analysisResult?.mortgageProperties || []}
-                          onUpdate={updateMortgageProperty}
-                          onAdd={addMortgageProperty}
-                          onRemove={removeMortgageProperty}
-                          mortgageKind={mortgageKind}
-                        />
+                        <SectionBoundary name="Недвижимость">
+                          <MortgagePropertySection
+                            mortgageProperties={analysisResult?.mortgageProperties || []}
+                            onUpdate={updateMortgageProperty}
+                            onAdd={addMortgageProperty}
+                            onRemove={removeMortgageProperty}
+                            mortgageKind={mortgageKind}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1934,13 +1981,15 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                         md={isMortgage && mortgageKind === 'military' ? 12 : 6}
                         sx={{ display: 'flex', minWidth: 0 }}
                       >
-                        <FinancesSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                          financeBreakdown={analysisResult?.financeBreakdown}
-                          mode={mode}
-                          mortgageKind={mortgageKind}
-                        />
+                        <SectionBoundary name="Финансы">
+                          <FinancesSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                            financeBreakdown={analysisResult?.financeBreakdown}
+                            mode={mode}
+                            mortgageKind={mortgageKind}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1951,10 +2000,12 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     при включении в РТК их нет. В ипотеке тоже нет. */}
                     {!isMortgage && !rtkInclusion && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <PaymentOrdersSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Платёжные поручения">
+                          <PaymentOrdersSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1962,10 +2013,12 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     В ипотеке блока прежнего взыскания нет. */}
                     {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
-                        <PriorCollectionSection
-                          editedFields={editedFields}
-                          onFieldChange={handleFieldChange}
-                        />
+                        <SectionBoundary name="Сведения о взыскании">
+                          <PriorCollectionSection
+                            editedFields={editedFields}
+                            onFieldChange={handleFieldChange}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1974,13 +2027,15 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     {!isFnsCreditor(editedFields.creditorName) && (
                       <Grid item xs={12} md={6} sx={{ display: 'flex', minWidth: 0 }}>
                         {/* Блок обязательств */}
-                        <ObligationsSection
-                          obligations={analysisResult?.obligations || []}
-                          onUpdate={updateObligation}
-                          onAdd={addObligation}
-                          onRemove={removeObligation}
-                          mode={mode}
-                        />
+                        <SectionBoundary name="Обязательства">
+                          <ObligationsSection
+                            obligations={analysisResult?.obligations || []}
+                            onUpdate={updateObligation}
+                            onAdd={addObligation}
+                            onRemove={removeObligation}
+                            mode={mode}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
 
@@ -1988,12 +2043,14 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     блок скрываем. В ипотеке предмет — в блоке «Предмет ипотеки». */}
                     {!isMortgage && !isFnsCreditor(editedFields.creditorName) && (
                       <Grid item xs={12} sx={{ display: 'flex', minWidth: 0 }}>
-                        <CollateralSection
-                          collaterals={analysisResult?.collaterals || []}
-                          onUpdate={updateCollateral}
-                          onAdd={addCollateral}
-                          onRemove={removeCollateral}
-                        />
+                        <SectionBoundary name="Залог">
+                          <CollateralSection
+                            collaterals={analysisResult?.collaterals || []}
+                            onUpdate={updateCollateral}
+                            onAdd={addCollateral}
+                            onRemove={removeCollateral}
+                          />
+                        </SectionBoundary>
                       </Grid>
                     )}
                   </Grid>

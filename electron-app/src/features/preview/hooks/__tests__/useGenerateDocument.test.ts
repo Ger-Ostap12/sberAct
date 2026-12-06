@@ -180,7 +180,7 @@ describe('useGenerateDocument', () => {
     expect(result.current.generationResult).toMatchObject({
       success: false,
       error: 'Не удалось сформировать документы.',
-      failure: { raw: 'boom', incidentId: expect.any(String) },
+      failure: { detail: 'boom', incidentId: expect.any(String) },
     });
   });
 
@@ -196,7 +196,7 @@ describe('useGenerateDocument', () => {
     expect(result.current.generationResult).toMatchObject({
       success: false,
       error: 'Не удалось сформировать документы.',
-      failure: { raw: 'network down', incidentId: expect.any(String) },
+      failure: { detail: 'network down', incidentId: expect.any(String) },
     });
   });
 });

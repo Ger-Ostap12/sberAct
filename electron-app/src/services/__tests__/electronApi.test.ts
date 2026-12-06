@@ -7,6 +7,7 @@ import {
   downloadAllDocuments,
   toggleDevTools,
 } from '../electronApi';
+import { diagnosticEntries } from '../../shared/lib/diagnostics';
 import { webApi } from '../webApi';
 
 const makeApi = () => ({
@@ -43,7 +44,7 @@ describe('hasElectronAPI', () => {
 
 describe('getElectronAPI', () => {
   it('кидает понятную ошибку без моста', () => {
-    expect(() => getElectronAPI()).toThrow(/Electron API не доступен/);
+    expect(() => getElectronAPI()).toThrow(/только в установленной программе/);
   });
   it('возвращает объект API когда он есть', () => {
     const api = makeApi();
@@ -135,9 +136,10 @@ describe('toggleDevTools', () => {
     expect(openDevTools).toHaveBeenCalled();
   });
 
-  it('warn когда ничего не доступно', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('недоступность консоли уходит в журнал, а не в console', () => {
     toggleDevTools();
-    expect(warn).toHaveBeenCalled();
+    const entry = diagnosticEntries().at(-1)!;
+    expect(entry.level).toBe('warning');
+    expect(entry.operation).toBe('Открытие DevTools');
   });
 });

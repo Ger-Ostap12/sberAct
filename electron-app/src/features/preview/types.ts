@@ -1,4 +1,4 @@
-import type { BackendFailure } from '../../shared/lib/convertErrors';
+import type { AppFailure } from '../../shared/api';
 // Локальные типы страницы предпросмотра/генерации.
 
 /** Нормализованное состояние результата генерации (camelCase для UI). */
@@ -10,7 +10,7 @@ export interface GenerationState {
   documentIds?: string[] | undefined;
   count?: number | undefined;
   error?: string | undefined;
-  failure?: BackendFailure | undefined;
+  failure?: AppFailure | undefined;
   /** Выбранные акты, которые сгенерировать не удалось (нет шаблона/ветки маппинга). */
   warnings?: string[] | undefined;
 }

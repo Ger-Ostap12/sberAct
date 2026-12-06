@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Typography } from '@mui/material';
-import { parseBackendError } from '../lib/convertErrors';
+import { toAppFailure } from '../api';
 import { recordFailure } from '../lib/diagnostics';
 import DiagnosticDialog from './DiagnosticDialog';
 
 export default function ErrorNotice({ error }: { error: unknown }) {
-  const [failure, setFailure] = useState(() => parseBackendError(error));
+  const [failure, setFailure] = useState(() => toAppFailure(error));
   useEffect(() => {
     setFailure(recordFailure(error));
   }, [error]);
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Typography component="div">{failure.message}</Typography>
+      <Typography component="div">{failure.userMessage}</Typography>
       {failure.hint && (
         <Typography variant="body2" sx={{ mt: 0.5 }}>
           {failure.hint}
