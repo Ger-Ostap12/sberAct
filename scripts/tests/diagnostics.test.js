@@ -60,7 +60,10 @@ function preload(fetch) {
       exposeInMainWorld: (name, value) => { exposed[name] = value; },
     }, ipcRenderer: ipc } : require(name),
     console: { log() {}, warn() {}, error() {} },
-    fetch, Blob, FormData, Uint8Array, setTimeout, clearTimeout,
+    fetch, Blob, FormData, Uint8Array, TextDecoder, setTimeout, clearTimeout,
+    // preload собирается из TypeScript в CommonJS, поэтому в песочнице нужны
+    // `exports` и `module` — иначе файл падает на первой строке сборки.
+    exports: {}, module: { exports: {} },
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../electron-app/preload.js'), 'utf8'), context);
   return { api: exposed.electronAPI, ipc };

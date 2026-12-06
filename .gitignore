@@ -44,6 +44,26 @@ app/
 
 # React
 electron-app/build/
+
+# Main-процесс собирается из .ts рядом с источником: эти .js и карты к ним —
+# результат сборки (npm run build:electron), в git их нет.
+electron-app/main.js
+electron-app/preload.js
+electron-app/updater.js
+electron-app/ipcTyped.js
+electron-app/apiToken.js
+electron-app/pickedFiles.js
+electron-app/backendRoutes.js
+electron-app/backendHttp.js
+electron-app/diagnostics.js
+electron-app/serviceLog.js
+electron-app/converter-update.js
+electron-app/update-package.js
+electron-app/*.js.map
+
+# Мусор прогонов.
+python-backend/.coverage
+/test-results/
 electron-app/.env.local
 electron-app/.env.development.local
 electron-app/.env.test.local

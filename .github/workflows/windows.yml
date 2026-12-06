@@ -70,10 +70,14 @@ jobs:
         run: node scripts/ci/release-metadata.js
       - name: Prepare NSIS
         run: node scripts/ci/prepare-nsis.js
+      # Модули main-процесса — TypeScript; node-тесты и Electron работают по
+      # собранным рядом .js, поэтому компиляция идёт до них.
+      - name: Build main process
+        run: npm --prefix electron-app run build:electron
       - name: Test CI helpers
         run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js scripts/tests/package-files.test.js
       - name: Check frontend types
-        run: '& .\electron-app\node_modules\.bin\tsc.cmd --noEmit -p electron-app/tsconfig.json'
+        run: npm --prefix electron-app run typecheck
       - name: Lint frontend
         run: npm --prefix electron-app run lint
       - name: Check frontend formatting

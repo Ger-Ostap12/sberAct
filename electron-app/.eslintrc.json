@@ -1,17 +1,47 @@
 {
   "root": true,
-  "extends": ["react-app", "react-app/jest", "prettier"],
+  "extends": [
+    "react-app",
+    "react-app/jest",
+    "prettier"
+  ],
   "rules": {
-    "no-console": ["error", { "allow": ["warn", "error"] }],
-    "no-empty": ["error", { "allowEmptyCatch": false }],
-    "eqeqeq": ["error", "smart"],
+    "no-console": [
+      "error",
+      {
+        "allow": [
+          "warn",
+          "error"
+        ]
+      }
+    ],
+    "no-empty": [
+      "error",
+      {
+        "allowEmptyCatch": false
+      }
+    ],
+    "eqeqeq": [
+      "error",
+      "smart"
+    ],
     "react-hooks/exhaustive-deps": "error",
     "@typescript-eslint/no-explicit-any": "error",
-    "max-lines": ["warn", { "max": 300, "skipBlankLines": true, "skipComments": true }]
+    "max-lines": [
+      "warn",
+      {
+        "max": 300,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ]
   },
   "overrides": [
     {
-      "files": ["**/*.ts", "**/*.tsx"],
+      "files": [
+        "**/*.ts",
+        "**/*.tsx"
+      ],
       "parserOptions": {
         "project": "./tsconfig.json"
       },
@@ -19,12 +49,21 @@
         "@typescript-eslint/no-floating-promises": "error",
         "@typescript-eslint/no-misused-promises": [
           "error",
-          { "checksVoidReturn": { "attributes": false } }
+          {
+            "checksVoidReturn": {
+              "attributes": false
+            }
+          }
         ]
       }
     },
     {
-      "files": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "src/setupTests.ts"],
+      "files": [
+        "**/__tests__/**",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "src/setupTests.ts"
+      ],
       "rules": {
         "max-lines": "off",
         "no-console": "off",
@@ -37,9 +76,34 @@
       }
     },
     {
-      "files": ["scripts/**/*.mjs", "*.js"],
-      "env": { "node": true },
-      "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
+      "files": [
+        "scripts/**/*.mjs",
+        "*.js"
+      ],
+      "env": {
+        "node": true
+      },
+      "parserOptions": {
+        "ecmaVersion": 2022,
+        "sourceType": "module"
+      },
+      "rules": {
+        "no-console": "off",
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": [
+        "*.ts"
+      ],
+      "excludedFiles": [
+        "vite.config.ts",
+        "src/**",
+        "scripts/**"
+      ],
+      "parserOptions": {
+        "project": "./tsconfig.electron.json"
+      },
       "rules": {
         "no-console": "off",
         "max-lines": "off"

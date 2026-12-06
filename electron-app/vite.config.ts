@@ -31,7 +31,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}', 'src/setupTests.ts'],
+      // Описания типов (.d.ts) кода не содержат: в знаменателе им не место.
+      exclude: [
+        'src/**/__tests__/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.d.ts',
+        'src/setupTests.ts',
+      ],
       // Порог равен текущему замеру. Числа НЕ сравнимы с прежними: провайдер
       // v8 считает иначе, чем istanbul у CRA (строки выше, функции ниже).
       thresholds: { statements: 84, branches: 84, functions: 63, lines: 84 },

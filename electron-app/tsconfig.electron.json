@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": [
+      "es2022",
+      "dom"
+    ],
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "sourceMap": true,
+    "newLine": "lf"
+  },
+  "include": [
+    "ipcTyped.ts",
+    "main.ts",
+    "preload.ts",
+    "updater.ts",
+    "apiToken.ts",
+    "pickedFiles.ts",
+    "backendRoutes.ts",
+    "backendHttp.ts",
+    "diagnostics.ts",
+    "serviceLog.ts",
+    "converter-update.ts",
+    "update-package.ts",
+    "src/shared/ipc.d.ts"
+  ]
+}

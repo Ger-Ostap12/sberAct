@@ -16,16 +16,17 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build",
+    "build": "vite build && tsc -p tsconfig.electron.json",
     "test": "vitest",
-    "lint": "eslint src scripts --ext .ts,.tsx,.js,.mjs",
-    "lint:fix": "eslint src scripts --ext .ts,.tsx,.js,.mjs --fix",
-    "typecheck": "tsc --noEmit",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" vite.config.ts",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" vite.config.ts",
+    "lint": "eslint src scripts *.ts --ext .ts,.tsx,.js,.mjs",
+    "lint:fix": "eslint src scripts *.ts --ext .ts,.tsx,.js,.mjs --fix",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" \"*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" \"*.ts\"",
     "test:ci": "vitest run --coverage",
     "baseline": "node scripts/baseline.mjs",
-    "lint:strict": "eslint src scripts --ext .ts,.tsx,.js,.mjs --max-warnings=0"
+    "lint:strict": "eslint src scripts *.ts --ext .ts,.tsx,.js,.mjs --max-warnings=0",
+    "build:electron": "tsc -p tsconfig.electron.json"
   },
   "browserslist": {
     "production": [
@@ -44,8 +45,11 @@
     "@testing-library/react": "^14.3.1",
     "@testing-library/user-event": "^14.6.1",
     "@types/jest": "^29.5.14",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.10.2",
     "@types/react": "^18.2.37",
     "@types/react-dom": "^18.2.15",
+    "@types/semver": "^7.5.8",
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^2.1.8",
     "eslint-config-prettier": "^9.1.0",

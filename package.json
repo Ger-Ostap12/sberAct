@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "concurrently \"npm run dev:react\" \"npm run dev:electron\"",
     "dev:react": "npm --prefix electron-app start",
-    "dev:electron": "wait-on http://localhost:3000 && electron .",
+    "dev:electron": "npm --prefix electron-app run build:electron && wait-on http://localhost:3000 && electron .",
     "build": "cd electron-app && npm run build",
     "pack:backend": "python-backend\\venv\\Scripts\\pyinstaller.exe --noconfirm SberAct.spec",
     "pack:converter": "powershell -ExecutionPolicy Bypass -File scripts/assemble-converter.ps1",
@@ -38,12 +38,14 @@
     "files": [
       "electron-app/build/**/*",
       "!electron-app/build/**/*.map",
+      "!electron-app/*.js.map",
       "electron-app/main.js",
       "electron-app/updater.js",
       "electron-app/preload.js",
       "electron-app/diagnostics.js",
       "electron-app/serviceLog.js",
       "electron-app/apiToken.js",
+      "electron-app/ipcTyped.js",
       "electron-app/pickedFiles.js",
       "electron-app/backendRoutes.js",
       "electron-app/backendHttp.js",

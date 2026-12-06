@@ -64,7 +64,7 @@ const any = рабочие.reduce((и, ф) => и + вхождений(ф, /\bas 
 const игнор = рабочие.reduce((и, ф) => и + вхождений(ф, /@ts-(ignore|expect-error|nocheck)/g), 0);
 const консоль = рабочие.reduce((и, ф) => и + вхождений(ф, /\bconsole\.\w+\(/g), 0);
 
-const процессЭлектрона = ['main.js', 'preload.js', 'updater.js']
+const процессЭлектрона = ['main.ts', 'preload.ts', 'updater.ts']
   .map((имя) => path.join(ФРОНТ, имя))
   .filter((ф) => fs.existsSync(ф))
   .map((ф) => ({
