@@ -54,9 +54,9 @@ describe('webApi.analyzeDocument', () => {
     expect((opts.body as FormData).get('llm')).toBe('true');
   });
 
-  it('строковый путь в браузере не поддержан', async () => {
+  it('выбор из диалога приложения в браузере не поддержан', async () => {
     (global as any).fetch = jest.fn();
-    await expect(webApi.analyzeDocument('C:/f.docx')).rejects.toThrow(/браузере/);
+    await expect(webApi.analyzeDocument({ id: 'f1', name: 'f.docx' })).rejects.toThrow(/браузере/);
   });
 });
 
@@ -382,39 +382,79 @@ it('сбор диагностики не зависает вместе с нед
   }
 });
 
-describe('токен доступа', () => {
-  const okJson = (body: unknown) =>
-    ({
-      ok: true,
-      status: 200,
-      json: async () => body,
-      text: async () => '',
-    }) as unknown as Response;
-
+describe('мост Electron: запрос выполняет main', () => {
   afterEach(() => {
     delete (window as any).electronAPI;
   });
 
-  it('заголовок уходит, когда мост отдал токен', async () => {
-    (window as any).electronAPI = { apiToken: () => 'token-123' };
-    const fetchMock = jest.fn(async () => okJson({ ok: true }));
-    (global as any).fetch = fetchMock;
-
-    await webApi.converterStatus();
-
-    const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect((opts.headers as Record<string, string>)['X-SberAct-Token']).toBe('token-123');
+  const answer = (body: unknown, status = 200) => ({
+    status,
+    headers: { 'content-type': 'application/json' },
+    bytes: new TextEncoder().encode(JSON.stringify(body)),
   });
 
-  it('без моста заголовка нет: бэкенд поднят снаружи и токена не требует', async () => {
-    const fetchMock = jest.fn(async () => okJson({ ok: true }));
+  it('в десктопе fetch из окна не идёт вовсе: адрес и токен знает main', async () => {
+    const backendRequest = jest.fn(async () => answer({ running: true }));
+    (window as any).electronAPI = { backendRequest };
+    const fetchMock = jest.fn();
     (global as any).fetch = fetchMock;
 
     await webApi.converterStatus();
 
-    const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit | undefined];
-    expect(
-      (opts?.headers as Record<string, string> | undefined)?.['X-SberAct-Token'],
-    ).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(backendRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: '/converter/status', method: 'GET' }),
+    );
+  });
+
+  it('FormData раскладывается на поля и байты: через IPC объект File не ходит', async () => {
+    const backendRequest = jest.fn(async () => answer({ success: true }));
+    (window as any).electronAPI = { backendRequest };
+    (global as any).fetch = jest.fn();
+
+    await webApi.analyzeDocument(new File([new Uint8Array([80, 75])], 'заявление.docx'));
+
+    const descriptor = (
+      backendRequest.mock.calls as unknown as [
+        {
+          path: string;
+          body: { kind: string; fields: [string, string][]; files: { name: string }[] };
+        },
+      ][]
+    )[0][0] as {
+      path: string;
+      body: { kind: string; fields: [string, string][]; files: { name: string }[] };
+    };
+    expect(descriptor.path).toBe('/analyze-document');
+    expect(descriptor.body.kind).toBe('multipart');
+    expect(descriptor.body.fields).toEqual([['llm', 'true']]);
+    expect(descriptor.body.files[0].name).toBe('заявление.docx');
+  });
+
+  it('строка запроса уезжает отдельным полем, а не внутри пути', async () => {
+    const backendRequest = jest.fn(async () => answer({ lines: [] }));
+    (window as any).electronAPI = { backendRequest };
+
+    await webApi.convertLog('abc123', 50);
+
+    expect(backendRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: '/convert/log/abc123', query: { tail: '50' } }),
+    );
+  });
+
+  it('отказ бэкенда остаётся отказом с тем же разбором', async () => {
+    (window as any).electronAPI = {
+      backendRequest: async () => ({
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+        bytes: new TextEncoder().encode(
+          JSON.stringify({
+            detail: { code: 'CONVERTER_UNAVAILABLE', message: 'Конвертер не запущен' },
+          }),
+        ),
+      }),
+    };
+
+    await expect(webApi.convertHealth()).rejects.toThrow(/Конвертер не запущен/);
   });
 });

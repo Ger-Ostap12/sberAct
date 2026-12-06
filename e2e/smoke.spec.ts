@@ -95,3 +95,48 @@ test('заявление доезжает от загрузки до сформ�
   });
   expect(бэкенд.запросы).toContain('POST /generate-document');
 });
+
+// §U блок 1: окно отрезано и от файловой системы, и от сети. Проверяем в живом
+// приложении, а не в моках — именно здесь ошибка настройки была бы незаметна.
+test('окно не может прочитать файл, которого юрист не выбирал', async () => {
+  const результат = await окно.evaluate(async () => {
+    const мост = (window as unknown as { electronAPI: { readFile: (h: unknown) => Promise<unknown> } })
+      .electronAPI;
+    try {
+      await мост.readFile({ id: 'C:/Windows/win.ini', name: 'win.ini' });
+      return 'прочитал';
+    } catch (ошибка) {
+      return `отказ: ${(ошибка as Error).message}`;
+    }
+  });
+  expect(результат).toMatch(/^отказ:/);
+});
+
+test('окно не может само постучаться в бэкенд', async () => {
+  const результат = await окно.evaluate(async () => {
+    try {
+      const ответ = await fetch('http://127.0.0.1:8000/health');
+      return `дошло: ${ответ.status}`;
+    } catch (ошибка) {
+      return `заблокировано: ${(ошибка as Error).message}`;
+    }
+  });
+  expect(результат).toMatch(/^заблокировано:/);
+});
+
+test('запрос в обход белого списка отклоняет main', async () => {
+  const результат = await окно.evaluate(async () => {
+    const мост = (
+      window as unknown as {
+        electronAPI: { backendRequest: (d: unknown) => Promise<unknown> };
+      }
+    ).electronAPI;
+    try {
+      await мост.backendRequest({ path: '/openapi.json', method: 'GET' });
+      return 'прошло';
+    } catch (ошибка) {
+      return `отказ: ${(ошибка as Error).message}`;
+    }
+  });
+  expect(результат).toMatch(/не разрешён/);
+});

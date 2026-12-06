@@ -56,8 +56,9 @@ describe('обёртки делегируют в electronAPI', () => {
   it('analyzeDocument проксирует вход и флаг LLM-проверки', async () => {
     const api = makeApi();
     (window as any).electronAPI = api;
-    await analyzeDocument('C:/file.docx');
-    expect(api.analyzeDocument).toHaveBeenCalledWith('C:/file.docx', true);
+    const picked = { id: 'f1', name: 'file.docx' };
+    await analyzeDocument(picked);
+    expect(api.analyzeDocument).toHaveBeenCalledWith(picked, true);
   });
 
   it('выключенная в настройках проверка не ставится', async () => {
@@ -65,8 +66,9 @@ describe('обёртки делегируют в electronAPI', () => {
     (window as any).electronAPI = api;
     window.localStorage.setItem('sberact.llmHints.enabled', '0');
     try {
-      await analyzeDocument('C:/file.docx');
-      expect(api.analyzeDocument).toHaveBeenCalledWith('C:/file.docx', false);
+      const picked = { id: 'f1', name: 'file.docx' };
+      await analyzeDocument(picked);
+      expect(api.analyzeDocument).toHaveBeenCalledWith(picked, false);
     } finally {
       window.localStorage.removeItem('sberact.llmHints.enabled');
     }
@@ -99,10 +101,22 @@ describe('обёртки делегируют в electronAPI', () => {
     p.catch(() => {}); // подавляем отклонение (fetch недоступен в jsdom)
   });
 
-  it('getApi отдаёт electronAPI, когда мост присутствует', () => {
+  it('мост перекрывает общую реализацию, остальное берётся из неё', () => {
     const api = makeApi();
     (window as any).electronAPI = api;
-    expect(getApi()).toBe(api);
+
+    const merged = getApi();
+    // Десктопное — из моста: диалоги и сохранение умеет только он.
+    expect(merged.selectFile).toBe(api.selectFile);
+    expect(merged.downloadDocument).toBe(api.downloadDocument);
+    // Чего в мосте нет, тем занимается webApi: HTTP живёт в одном месте.
+    expect(merged.convertHealth).toBe(webApi.convertHealth);
+    expect(merged.llmWarmup).toBe(webApi.llmWarmup);
+  });
+
+  it('склейка не пересобирается на каждый вызов, пока мост тот же', () => {
+    (window as any).electronAPI = makeApi();
+    expect(getApi()).toBe(getApi());
   });
 });
 

@@ -1,13 +1,20 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DocumentUpload from '../DocumentUpload';
-import { analyzeDocument, converterStart } from '../../../services/electronApi';
+import {
+  analyzeDocument,
+  converterStart,
+  selectFile,
+  hasElectronAPI,
+  getElectronAPI,
+} from '../../../services/electronApi';
 
 jest.mock('../../../services/electronApi', () => ({
   analyzeDocument: jest.fn(),
   converterStart: jest.fn(),
   selectFile: jest.fn(),
-  hasElectronAPI: () => false,
+  // Режим задаётся в тесте: браузерная ветка и десктопная ведут себя по-разному.
+  hasElectronAPI: jest.fn(() => false),
   getElectronAPI: jest.fn(),
   // Прогрев LLM экран зовёт при выборе файла. В моке метода не было, и вызов
   // падал с «llmWarmup is not a function» ещё до маршрутизации PDF — тест
@@ -32,6 +39,61 @@ describe('DocumentUpload — кнопка «Выбрать файл»', () => {
   it('кнопка активна и подписана', () => {
     render(<DocumentUpload onDocumentUploaded={() => {}} />);
     expect(screen.getByRole('button', { name: 'Выбрать файл' })).toBeEnabled();
+  });
+});
+
+// Диалог Electron отдаёт не путь, а идентификатор выбранного файла: читать
+// произвольные файлы окно больше не может (§U блок 1.1).
+describe('DocumentUpload — выбор файла в Electron идёт по идентификатору', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (hasElectronAPI as jest.Mock).mockReturnValue(true);
+  });
+
+  it('PDF: байты запрашиваются по идентификатору, путь не используется', async () => {
+    const picked = { id: 'f1', name: 'скан.pdf' };
+    (selectFile as jest.Mock).mockResolvedValue(picked);
+    const readFile = jest.fn().mockResolvedValue(new Uint8Array([1, 2]));
+    (getElectronAPI as jest.Mock).mockReturnValue({ readFile });
+    const onPdfSelected = jest.fn();
+
+    render(<DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={onPdfSelected} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
+
+    await waitFor(() => expect(onPdfSelected).toHaveBeenCalled());
+    expect(readFile).toHaveBeenCalledWith(picked);
+    expect((onPdfSelected as jest.Mock).mock.calls[0][0].name).toBe('скан.pdf');
+    expect(analyzeDocument).not.toHaveBeenCalled();
+  });
+
+  it('DOCX: на разбор уходит идентификатор, в карточке остаётся только имя', async () => {
+    const picked = { id: 'f2', name: 'заявление.docx' };
+    (selectFile as jest.Mock).mockResolvedValue(picked);
+    (analyzeDocument as jest.Mock).mockResolvedValue({ success: true, data: {} });
+    const onDocumentUploaded = jest.fn();
+
+    render(<DocumentUpload onDocumentUploaded={onDocumentUploaded} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
+
+    await waitFor(() => expect(onDocumentUploaded).toHaveBeenCalled());
+    expect(analyzeDocument).toHaveBeenCalledWith(picked);
+    expect(onDocumentUploaded.mock.calls[0][0]).toMatchObject({
+      fileName: 'заявление.docx',
+      filePath: 'заявление.docx',
+    });
+  });
+
+  it('отказ main на незнакомый файл показывается юристу', async () => {
+    (selectFile as jest.Mock).mockResolvedValue({ id: 'нет', name: 'скан.pdf' });
+    const readFile = jest
+      .fn()
+      .mockRejectedValue(new Error('Файл не выбран в приложении: выберите его заново.'));
+    (getElectronAPI as jest.Mock).mockReturnValue({ readFile });
+
+    render(<DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
+
+    expect(await screen.findByText(/Файл не выбран в приложении/)).toBeInTheDocument();
   });
 });
 
