@@ -193,6 +193,8 @@ jobs:
           path: electron-app/build
       - name: Build backend
         run: python -m PyInstaller --noconfirm SberAct.spec
+      - name: Build main process
+        run: npm --prefix electron-app run build:electron
       - name: Build installer
         run: npx --no-install electron-builder --win --publish never
       - name: Prepare application component
