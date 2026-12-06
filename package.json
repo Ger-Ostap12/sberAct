@@ -5,7 +5,7 @@
   "main": "electron-app/main.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:react\" \"npm run dev:electron\"",
-    "dev:react": "cross-env BROWSER=none npm --prefix electron-app start",
+    "dev:react": "npm --prefix electron-app start",
     "dev:electron": "wait-on http://localhost:3000 && electron .",
     "build": "cd electron-app && npm run build",
     "pack:backend": "python-backend\\venv\\Scripts\\pyinstaller.exe --noconfirm SberAct.spec",
@@ -37,11 +37,16 @@
     ],
     "files": [
       "electron-app/build/**/*",
+      "!electron-app/build/**/*.map",
       "electron-app/main.js",
       "electron-app/updater.js",
       "electron-app/preload.js",
       "electron-app/diagnostics.js",
       "electron-app/serviceLog.js",
+      "electron-app/apiToken.js",
+      "electron-app/pickedFiles.js",
+      "electron-app/backendRoutes.js",
+      "electron-app/backendHttp.js",
       "electron-app/assets/icon.png",
       "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
       "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
@@ -122,7 +127,6 @@
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "concurrently": "^8.2.2",
-    "cross-env": "^10.1.0",
     "electron": "^38.0.0",
     "electron-builder": "24.13.3",
     "wait-on": "^7.2.0"
