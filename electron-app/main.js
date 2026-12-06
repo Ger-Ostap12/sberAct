@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, clipboard, session, shell } = require('electron');
 
 // Отключаем аппаратное ускорение: на некоторых Windows-конфигурациях
 // GPU-процесс падает ("GPU process isn't usable. Goodbye.") и окно не открывается.
@@ -7,7 +7,6 @@ app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('disable-software-rasterizer');
 app.commandLine.appendSwitch('in-process-gpu');
 app.commandLine.appendSwitch('disable-gpu-compositing');
-app.commandLine.appendSwitch('no-sandbox');
 
 const path = require('path');
 const { spawn } = require('child_process');
@@ -17,6 +16,8 @@ const isDev = require('electron-is-dev');
 const { initUpdater, shutdownUpdater } = require('./updater');
 const converterUpdate = require('./converter-update');
 const apiToken = require('./apiToken');
+const { createPickedFiles } = require('./pickedFiles');
+const { createBackendHttp } = require('./backendHttp');
 const { createServiceLog, captureUtf8Output } = require('./serviceLog');
 const { createDiagnostics, redact, sanitize, reportedFailure: reportFailure } = require('./diagnostics');
 
@@ -91,8 +92,6 @@ ipcMain.handle('diagnostics:record', (_event, entry) => {
   if (entry && typeof entry.message === 'string') diagnostics().record(entry);
 });
 // preload спрашивает токен один раз при первом запросе к бэкенду.
-ipcMain.on('sberact:api-token', (event) => { event.returnValue = apiToken.current(); });
-
 ipcMain.handle('diagnostics:snapshot', async () => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2000);
@@ -471,6 +470,53 @@ async function startPythonBackend() {
   }
 }
 
+/**
+ * CSP для окна. В проде источник один — собранный бандл; внешних адресов нет,
+ * потому что в сеть ходит main, а не окно. `wasm-unsafe-eval` нужен pdf.js,
+ * `unsafe-inline` в стилях — MUI, который вставляет стили тегом.
+ */
+function contentSecurityPolicy() {
+  const common = [
+    "default-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'"
+  ];
+  if (isDev) {
+    // Сборка в разработке держит сокет пересборки и вычисляет модули через eval.
+    return [
+      ...common,
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'",
+      "connect-src 'self' blob: data: ws://localhost:3000 http://localhost:3000"
+    ].join('; ');
+  }
+  return [
+    ...common,
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "connect-src 'self' blob: data:"
+  ].join('; ');
+}
+
+/** Внешние адреса приложение не открывает само: только системный браузер. */
+function lockNavigation(window) {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url).catch(() => undefined);
+    return { action: 'deny' };
+  });
+  window.webContents.on('will-navigate', (event, url) => {
+    const allowed = isDev ? url.startsWith('http://localhost:3000') : url.startsWith('file://');
+    if (!allowed) {
+      event.preventDefault();
+      diagnostics().record({ component: 'interface', level: 'warning', code: 'NAVIGATION_BLOCKED',
+        message: 'Переход окна наружу запрещён: ' + url });
+    }
+  });
+}
+
 function createWindow() {
   const preloadPath = isDev
     ? path.join(app.getAppPath(), 'electron-app', 'preload.js')
@@ -482,20 +528,23 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      // Песочница рендерера несовместима с `--in-process-gpu` выше: с ней
+      // процесс GPU падает (exit 0x80000003) и уносит рендерер, а без этого
+      // ключа окно на этой машине не открывается вообще. Проверено пустым
+      // preload и без ключей GPU — дело не в коде приложения. Поверхность, ради
+      // которой нужна песочница, закрыта иначе: preload не читает файлы и не
+      // ходит в сеть (§U блок 1). Пересмотреть на целевой Astra Linux.
       sandbox: false,
       preload: preloadPath,
-      // ВНИМАНИЕ: выключено и в ПРОДЕ, а не только в разработке (как обещал
-      // прежний комментарий). В десктопе запросы идут через preload/IPC, но
-      // браузерный фолбэк (services/webApi.ts) ходит fetch'ем с file://-origin
-      // на 127.0.0.1:8000 — это межисточниковый запрос, и включение флага
-      // упрётся в CORS. Побочный вред: настоящие ошибки CORS в рендере не
-      // видны, на чём уже терялось время (память false-cors-stale-keepalive).
-      // Включать только вместе с проверкой на СОБРАННОМ установщике — см. §S.3.
-      webSecurity: false
+      // Окно больше не ходит в сеть само: весь HTTP идёт каналом
+      // `backend:request` в main, поэтому межисточниковых запросов нет.
+      webSecurity: true
     },
     icon: resolveIcon(),
     title: 'SberAct Document Generator'
   });
+
+  lockNavigation(mainWindow);
 
   mainWindow.webContents.on('preload-error', (_event, _path, error) => {
     diagnostics().record({ component: 'preload', level: 'error', code: 'PRELOAD_FAILED',
@@ -614,6 +663,16 @@ async function warmConverterIfRoomy() {
 }
 
 app.whenReady().then(async () => {
+  // CSP ставим на ответы до загрузки окна: страница не должна успеть
+  // отрисоваться без политики.
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: Object.assign({}, details.responseHeaders, {
+        'Content-Security-Policy': [contentSecurityPolicy()]
+      })
+    });
+  });
+
   const updateConverterDir = process.env.CONVERTER_DIR || (isDev ? path.join(app.getAppPath(),'converter') : path.join(process.resourcesPath,'converter'));
   let pendingConverter = null;
   if (!isDev && process.platform === 'win32') {
@@ -713,6 +772,15 @@ ipcMain.handle('converter:status', async () => {
   };
 });
 
+// Единственный канал HTTP для окна: адрес и токен знает main, окно называет
+// ручку из белого списка (backendRoutes.js).
+const backendHttp = createBackendHttp({ tokenHeaders: () => apiToken.headers() });
+
+ipcMain.handle('backend:request', (_event, descriptor) => backendHttp.request(descriptor));
+
+// Файлы, выбранные системным диалогом: путь остаётся здесь.
+const pickedFiles = createPickedFiles();
+
 // IPC handlers
 ipcMain.handle('select-file', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -725,11 +793,13 @@ ipcMain.handle('select-file', async () => {
     ]
   });
 
-  if (!result.canceled) {
-    return result.filePaths[0];
+  if (!result.canceled && result.filePaths[0]) {
+    return pickedFiles.remember(result.filePaths[0]);
   }
   return null;
 });
+
+ipcMain.handle('file:read', (_event, handleId) => pickedFiles.read(handleId));
 
 ipcMain.handle('save-file', async (event, defaultName) => {
   const result = await dialog.showSaveDialog(mainWindow, {

@@ -1,84 +1,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
-const fs = require('fs');
 console.log('[preload] loaded');
 
-// Хосты бэкенда. 127.0.0.1 первым: у юристов WSL нет, а его резолв стоит
-// десятки миллисекунд на КАЖДОМ запросе.
-const BASE_URLS = [
-  'http://127.0.0.1:8000',
-  'http://localhost:8000',
-  'http://wsl.localhost:8000'
-];
-
-/** Хост, который уже отвечал: проверять остальные на каждом запросе незачем. */
-let liveBase = null;
-
-/** Токен доступа к бэкенду; пусто — бэкенд поднят снаружи и работает открыто. */
-let apiToken = null;
-
-function tokenHeaders(options) {
-  if (apiToken === null) {
-    try {
-      apiToken = ipcRenderer.sendSync('sberact:api-token') || '';
-    } catch (e) {
-      apiToken = '';
-    }
-  }
-  if (!apiToken) return options;
-  const next = Object.assign({}, options || {});
-  next.headers = Object.assign({}, next.headers || {}, { 'X-SberAct-Token': apiToken });
-  return next;
-}
-
-/**
- * Запрос к бэкенду с переходом на следующий хост, если текущий молчит.
- *
- * Два правила, без которых перебор вредит:
- *   HTTP-отказ (4xx/5xx) — это ОТВЕТ, запрос дошёл. Перебор прекращаем, иначе
- *   наружу уедет ошибка последнего хоста вместо настоящей причины, а POST
- *   выполнится на сервере столько раз, сколько хостов в списке.
- *   Сетевой сбой на POST без ключа идемпотентности не повторяем на других
- *   хостах: запрос мог дойти и уже выполняться (см. shared/lib/jobKey.ts).
- */
-async function fetchBackend(pathname, options, opts) {
-  const method = ((options && options.method) || 'GET').toUpperCase();
-  const retriable =
-    method === 'GET' || method === 'HEAD' || (opts && opts.idempotent === true);
-  const ordered = liveBase
-    ? [liveBase, ...BASE_URLS.filter((b) => b !== liveBase)]
-    : [...BASE_URLS];
-  const withToken = tokenHeaders(options);
-  let lastError;
-  for (const base of ordered) {
-    const url = `${base}${pathname}`;
-    let res;
-    try {
-      res = await fetch(url, withToken);
-    } catch (e) {
-      lastError = e;
-      console.warn('[preload] fetch failed for', url, e.message || e);
-      if (base === liveBase) liveBase = null;
-      if (!retriable) break; // запрос мог дойти — вторая попытка создаст дубль
-      continue;
-    }
-    liveBase = base;
-    if (!res.ok) {
-      let text = '';
-      try { text = await res.text(); } catch (_) {}
-      // Тело кладём в текст: разбирает shared/lib/convertErrors.
-      throw new Error(`HTTP ${res.status}: ${text}`);
-    }
-    return res;
-  }
-  throw lastError || new Error('All backend hosts failed');
+// HTTP живёт в main: адрес бэкенда и токен окну не нужны и не выдаются.
+// Разрешённые ручки перечислены в backendRoutes.js.
+function backendRequest(descriptor) {
+  return ipcRenderer.invoke('backend:request', descriptor);
 }
 
 console.log('[preload] Exposing electronAPI to renderer...');
 try {
   contextBridge.exposeInMainWorld('electronAPI', {
   isReady: () => true,
-  // Рендерер зовёт конвертер, LLM и журнал напрямую (services/webApi.ts).
-  apiToken: () => { tokenHeaders(); return apiToken || ''; },
+  // Единственная дорога к бэкенду: путь проверяет main по белому списку.
+  backendRequest,
   diagnosticsRecord: entry => ipcRenderer.invoke('diagnostics:record', entry),
   diagnosticsSnapshot: () => ipcRenderer.invoke('diagnostics:snapshot'),
   diagnosticsSave: text => ipcRenderer.invoke('diagnostics:save', text),
@@ -96,143 +30,53 @@ try {
   selectFile: () => ipcRenderer.invoke('select-file'),
   saveFile: (defaultName) => ipcRenderer.invoke('save-file', defaultName),
 
-  // Чтение файлов
-  readFile: (filePath) => {
-    try {
-      const buffer = fs.readFileSync(filePath);
-      return buffer;
-    } catch (error) {
-      console.error('Error reading file:', error);
-      throw error;
-    }
+  // Чтение только того файла, который юрист выбрал диалогом: путь знает main,
+  // рендер держит идентификатор.
+  readFile: async (handle) => {
+    const buffer = await ipcRenderer.invoke('file:read', handle && handle.id);
+    return new Uint8Array(buffer);
   },
 
-  // API для работы с документами
+  // Разбор заявления: байты собираем здесь, запрос выполняет main.
   analyzeDocument: async (input, llm) => {
-    try {
-      let blob;
-      let fileName = 'document.docx';
+    const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    let fileName = 'document.docx';
+    let bytes;
 
-      if (typeof input === 'string') {
-        console.log('[preload] analyzeDocument(): reading file from path', input);
-        const path = require('path');
-        fileName = path.basename(input) || fileName;
-        const ext = path.extname(fileName).toLowerCase();
-        const mime = ext === '.pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        const fileContent = fs.readFileSync(input);
-        blob = new Blob([fileContent], { type: mime });
-      } else if (input && typeof input.arrayBuffer === 'function') {
-        console.log('[preload] analyzeDocument(): got File/Blob from renderer');
-        fileName = input.name || fileName;
-        const ext = fileName.toLowerCase().endsWith('.pdf') ? '.pdf' : '.docx';
-        const mime = ext === '.pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        const buffer = await input.arrayBuffer();
-        blob = new Blob([new Uint8Array(buffer)], { type: mime });
-      } else if (input instanceof Uint8Array) {
-        console.log('[preload] analyzeDocument(): got Uint8Array');
-        blob = new Blob([input], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-      } else {
-        throw new Error('Unsupported input for analyzeDocument');
-      }
-
-      const formData = new FormData();
-      formData.append('document', blob, fileName);
-      formData.append('llm', llm === false ? 'false' : 'true');
-
-      console.log('[preload] POST /analyze-document');
-      const response = await fetchBackend('/analyze-document', {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) {
-        let bodyText = '';
-        try { bodyText = await response.text(); } catch (e) {}
-        console.error('[preload] analyzeDocument() error response:', response.status, bodyText);
-        throw new Error(`HTTP ${response.status}: ${bodyText || 'Unknown error'}`);
-      }
-
-      const result = await response.json();
-      console.log('[preload] analyzeDocument() OK');
-      try {
-        await ipcRenderer.invoke('set-extracted-data', result && result.data ? result.data : result);
-      } catch (e) {
-        // ignore
-      }
-      return result;
-    } catch (error) {
-      console.error('Error analyzing document:', error);
-      throw error;
+    if (typeof input === 'string') {
+      // Путь больше не принимаем: иначе окно снова сможет читать что угодно.
+      throw new Error('analyzeDocument ждёт файл или выбор из диалога, не путь');
+    } else if (input && typeof input.id === 'string') {
+      fileName = input.name || fileName;
+      bytes = new Uint8Array(await ipcRenderer.invoke('file:read', input.id));
+    } else if (input && typeof input.arrayBuffer === 'function') {
+      fileName = input.name || fileName;
+      bytes = new Uint8Array(await input.arrayBuffer());
+    } else if (input instanceof Uint8Array) {
+      bytes = input;
+    } else {
+      throw new Error('Unsupported input for analyzeDocument');
     }
-  },
 
-  generateDocument: async (requestData) => {
-    try {
-
-      if (!requestData.template_type || !requestData.data) {
-        throw new Error('Missing template_type or data in requestData');
+    const type = fileName.toLowerCase().endsWith('.pdf') ? 'application/pdf' : DOCX;
+    const response = await backendRequest({
+      path: '/analyze-document',
+      method: 'POST',
+      body: {
+        kind: 'multipart',
+        fields: [['llm', llm === false ? 'false' : 'true']],
+        files: [{ field: 'document', name: fileName, type, bytes }]
       }
-
-      const response = await fetchBackend('/generate-document', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestData)
-      });
-
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status + ': ' + await response.text());
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error generating document:', error);
-      throw error;
+    });
+    const text = new TextDecoder().decode(response.bytes);
+    if (response.status >= 400) {
+      throw new Error(`HTTP ${response.status}: ${text || 'Unknown error'}`);
     }
-  },
-
-  getTemplates: async () => {
-    try {
-      const response = await fetchBackend('/templates');
-
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status + ': ' + await response.text());
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error getting templates:', error);
-      throw error;
-    }
-  },
-
-  // Органы опеки Ростова по районам с бэкенда (GET /guardianship)
-  getGuardianshipOffices: async () => {
-    try {
-      const response = await fetchBackend('/guardianship');
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status + ': ' + await response.text());
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('Error getting guardianship offices:', error);
-      throw error;
-    }
-  },
-
-  // Единый реестр банков-кредиторов с бэкенда (GET /banks)
-  getBanks: async () => {
-    try {
-      const response = await fetchBackend('/banks');
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status + ': ' + await response.text());
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('Error getting banks:', error);
-      throw error;
-    }
+    const result = JSON.parse(text);
+    // Данные кладём в main, чтобы шаг анализа пережил перезагрузку окна.
+    await ipcRenderer.invoke('set-extracted-data', result && result.data ? result.data : result)
+      .catch(() => undefined);
+    return result;
   },
 
   downloadDocument: async (documentId) => {
@@ -279,136 +123,6 @@ try {
   converterStop: () => ipcRenderer.invoke('converter:stop'),
   converterStatus: () => ipcRenderer.invoke('converter:status'),
 
-  // Convert-шаг: HTTP только на наш бэкенд (:8000) — прокси /convert/* сам
-  // ходит на порт конвертера, рендер о нём не знает.
-  analyzeText: async (text, pageCount, llm) => {
-    const response = await fetchBackend('/analyze-text', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, page_count: pageCount ?? null, llm: llm !== false })
-    });
-    return await response.json();
-  },
-
-  convertAnalyze: async (file) => {
-    const formData = new FormData();
-    formData.append('file', file, file.name || 'document.pdf');
-    const response = await fetchBackend('/convert/analyze', { method: 'POST', body: formData });
-    return await response.json();
-  },
-
-  // Просьба загрузить движок OCR заранее; нативному PDF он не нужен.
-  converterWarmup: async () => {
-    await fetchBackend('/convert/warmup', { method: 'POST' });
-  },
-
-  convertScan: async (file, flags, jobKey) => {
-    const formData = new FormData();
-    formData.append('file', file, file.name || 'document.pdf');
-    Object.entries(flags || {}).forEach(([key, value]) => {
-      if (value !== undefined) formData.append(key, String(value));
-    });
-    if (jobKey) formData.append('job_key', jobKey);
-    const response = await fetchBackend(
-      '/convert/scan',
-      { method: 'POST', body: formData },
-      { idempotent: Boolean(jobKey) }
-    );
-    return await response.json();
-  },
-
-  convertNative: async (file, jobKey) => {
-    const formData = new FormData();
-    formData.append('file', file, file.name || 'document.pdf');
-    if (jobKey) formData.append('job_key', jobKey);
-    const response = await fetchBackend(
-      '/convert/native',
-      { method: 'POST', body: formData },
-      { idempotent: Boolean(jobKey) }
-    );
-    return await response.json();
-  },
-
-  convertStatus: async (jobId) => {
-    const response = await fetchBackend(`/convert/status/${encodeURIComponent(jobId)}`);
-    return await response.json();
-  },
-
-  convertHealth: async () => {
-    const response = await fetchBackend('/convert/health');
-    return await response.json();
-  },
-
-  convertProfile: async () => {
-    const response = await fetchBackend('/convert/profile');
-    return await response.json();
-  },
-
-  convertSettings: async () => {
-    const response = await fetchBackend('/convert/settings');
-    return await response.json();
-  },
-
-  // Сохранение той же настройки дважды ничего не меняет — повтор безопасен.
-  convertSaveSettings: async (patch) => {
-    const formData = new FormData();
-    Object.entries(patch || {}).forEach(([key, value]) => {
-      if (value !== undefined) formData.append(key, String(value));
-    });
-    const response = await fetchBackend(
-      '/convert/settings',
-      { method: 'POST', body: formData },
-      { idempotent: true }
-    );
-    return await response.json();
-  },
-
-  // Отмена идемпотентна по смыслу: повторная просьба остановить ничего не ломает.
-  convertCancel: async (jobId) => {
-    const response = await fetchBackend(
-      `/convert/cancel/${encodeURIComponent(jobId)}`,
-      { method: 'POST' },
-      { idempotent: true }
-    );
-    return await response.json();
-  },
-
-  // Повторный запуск доочистки конвертер отклоняет сам (409), так что ретрай
-  // после сетевого сбоя второй прогон модели не создаст.
-  convertPolish: async (jobId) => {
-    const response = await fetchBackend(
-      `/convert/polish/${encodeURIComponent(jobId)}`,
-      { method: 'POST' },
-      { idempotent: true }
-    );
-    return await response.json();
-  },
-
-  convertLog: async (jobId, tail) => {
-    const query = tail ? `?tail=${tail}` : '';
-    const response = await fetchBackend(`/convert/log/${encodeURIComponent(jobId)}${query}`);
-    return await response.json();
-  },
-
-  convertDownload: async (jobId) => {
-    const response = await fetchBackend(`/convert/download/${encodeURIComponent(jobId)}`);
-    return await response.blob();
-  },
-
-  docxText: async (docx) => {
-    const formData = new FormData();
-    formData.append('document', docx, 'converted.docx');
-    const response = await fetchBackend('/docx-text', { method: 'POST', body: formData });
-    return await response.json();
-  },
-
-  docxApplyEdits: async (docx, editedText) => {
-    const formData = new FormData();
-    formData.append('document', docx, 'converted.docx');
-    formData.append('edited_text', editedText);
-    const response = await fetchBackend('/docx-apply-edits', { method: 'POST', body: formData });
-    return await response.blob();
-  },
 
   // Метод для открытия DevTools из рендерера
   toggleDevTools: () => ipcRenderer.invoke('toggle-devtools'),

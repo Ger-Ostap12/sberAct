@@ -127,31 +127,30 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
       return;
     }
     try {
-      // Electron: системный диалог по пути через мост preload.
-      const filePath = await selectFile();
-      if (filePath) {
+      // Electron: системный диалог в main; окно получает id файла, не путь.
+      const picked = await selectFile();
+      if (picked) {
         warmLlmAhead();
-        // PDF — на convert-шаг: читаем байты через мост и отдаём как File
-        if (filePath.toLowerCase().endsWith('.pdf') && onPdfSelected) {
-          const fileName = filePath.split(/[\\/]/).pop() || 'document.pdf';
-          const bytes = getElectronAPI().readFile(filePath);
-          const file = new File([new Uint8Array(bytes)], fileName, { type: 'application/pdf' });
+        // PDF — на convert-шаг: байты читает main, окно отдаёт их как File
+        if (picked.name.toLowerCase().endsWith('.pdf') && onPdfSelected) {
+          const bytes = await getElectronAPI().readFile(picked);
+          const file = new File([bytes], picked.name, { type: 'application/pdf' });
           setError(null);
           setUploadedFile(file);
           onPdfSelected(file);
           return;
         }
 
-        // Сразу запускаем анализ по выбранному пути
+        // Сразу запускаем анализ выбранного файла
         setIsAnalyzing(true);
         setError(null);
 
-        const analysisResult = await analyzeDocument(filePath);
+        const analysisResult = await analyzeDocument(picked);
 
         if (analysisResult.success) {
-          const fileName = filePath.split(/[\\/]/).pop() || 'document.docx';
+          const fileName = picked.name;
           const documentData: DocumentData = {
-            filePath,
+            filePath: fileName,
             fileName,
             fileSize: 0,
             uploadDate: new Date(),

@@ -5,6 +5,7 @@ import {
   GenerateDocumentResult,
   DownloadAllDocumentsRequest,
   DownloadResult,
+  PickedFile,
   ConvertClassifyResult,
   ConvertScanFlags,
   ConvertJobStatus,
@@ -40,21 +41,6 @@ const STALE_SOCKET_AFTER_MS = 5000;
 /** Время последнего успешного ответа; 0 — соединения ещё не было. */
 let lastContactAt = 0;
 
-/**
- * Токен доступа к бэкенду. В десктопе его выдаёт Electron и отдаёт через
- * preload; в dev бэкенд поднят снаружи и токена не требует.
- */
-function withToken(options?: RequestInit): RequestInit | undefined {
-  const токен = (
-    window as unknown as { electronAPI?: { apiToken?: () => string } }
-  ).electronAPI?.apiToken?.();
-  if (!токен) return options;
-  return {
-    ...(options || {}),
-    headers: { ...((options || {}).headers || {}), 'X-SberAct-Token': токен },
-  };
-}
-
 /** Сброс запомненного хоста — для тестов. */
 export function resetLiveBase(): void {
   liveBase = null;
@@ -80,6 +66,98 @@ async function warmConnection(): Promise<void> {
 }
 
 /**
+ * Мост Electron: HTTP выполняет main, окно только называет ручку. Описание
+ * запроса должно пережить структурное копирование IPC, поэтому тело
+ * раскладывается на поля и байты — FormData и Blob через IPC не ходят.
+ */
+interface BackendBridge {
+  backendRequest: (descriptor: {
+    path: string;
+    method: string;
+    query?: Record<string, string>;
+    body?: unknown;
+    idempotent?: boolean;
+  }) => Promise<{ status: number; headers: Record<string, string>; bytes: Uint8Array }>;
+}
+
+function bridge(): BackendBridge | undefined {
+  const api = (window as unknown as { electronAPI?: Partial<BackendBridge> }).electronAPI;
+  return api && typeof api.backendRequest === 'function' ? (api as BackendBridge) : undefined;
+}
+
+async function describeBody(body: BodyInit | null | undefined): Promise<unknown> {
+  if (body === undefined || body === null) return { kind: 'none' };
+  if (typeof body === 'string') return { kind: 'json', value: body };
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    const fields: [string, string][] = [];
+    const files: { field: string; name: string; type: string; bytes: Uint8Array }[] = [];
+    for (const [name, value] of Array.from(body.entries())) {
+      if (typeof value === 'string') {
+        fields.push([name, value]);
+      } else {
+        files.push({
+          field: name,
+          name: value.name || 'file',
+          type: value.type || 'application/octet-stream',
+          bytes: new Uint8Array(await value.arrayBuffer()),
+        });
+      }
+    }
+    return { kind: 'multipart', fields, files };
+  }
+  throw new Error('Неподдерживаемое тело запроса для моста Electron');
+}
+
+/** Запрос через main. Ответ собираем обратно в Response: разбор не меняется. */
+async function fetchViaBridge(
+  api: BackendBridge,
+  pathname: string,
+  options?: RequestInit,
+  opts?: { idempotent?: boolean },
+): Promise<Response> {
+  const [path, search] = pathname.split('?');
+  const query = search ? Object.fromEntries(new URLSearchParams(search)) : undefined;
+  const answer = await api.backendRequest({
+    path,
+    method: (options?.method ?? 'GET').toUpperCase(),
+    query,
+    body: await describeBody(options?.body),
+    idempotent: opts?.idempotent === true,
+  });
+  return bridgeResponse(answer);
+}
+
+/**
+ * Ответ моста в виде Response: вызывающая сторона не должна знать, пришёл он
+ * по fetch или через IPC. Своя обёртка, а не `new Response`, потому что
+ * конструктор есть не во всех средах, где этот код проверяется.
+ */
+function bridgeResponse(answer: {
+  status: number;
+  headers: Record<string, string>;
+  bytes: Uint8Array;
+}): Response {
+  const headers = new Map(
+    Object.entries(answer.headers || {}).map(([name, value]) => [name.toLowerCase(), value]),
+  );
+  const text = () => Promise.resolve(new TextDecoder().decode(answer.bytes));
+  return {
+    ok: answer.status >= 200 && answer.status < 300,
+    status: answer.status,
+    headers: { get: (name: string) => headers.get(name.toLowerCase()) ?? null },
+    text,
+    json: () => text().then((body) => (body ? JSON.parse(body) : null)),
+    blob: () =>
+      Promise.resolve(
+        new Blob([answer.bytes], {
+          type: headers.get('content-type') || 'application/octet-stream',
+        }),
+      ),
+    arrayBuffer: () => Promise.resolve(answer.bytes.buffer),
+  } as unknown as Response;
+}
+
+/**
  * Запрос к backend с перебором хостов.
  *
  * Перебор идёт ТОЛЬКО по сетевому отказу (fetch отклонён). HTTP-ошибка — это
@@ -96,6 +174,16 @@ async function fetchBackend(
   options?: RequestInit,
   opts?: { idempotent?: boolean },
 ): Promise<Response> {
+  const desktop = bridge();
+  if (desktop) {
+    const res = await fetchViaBridge(desktop, pathname, options, opts);
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw backendError(res.status, text, `Запрос ${pathname} не удался`);
+    }
+    return res;
+  }
+
   const method = (options?.method ?? 'GET').toUpperCase();
   // GET/HEAD/DELETE идемпотентны по семантике HTTP; из POST — явный список и
   // запросы с ключом идемпотентности (job_key конвертера).
@@ -127,7 +215,7 @@ async function fetchBackend(
     for (let attempt = 0; attempt < attemptsPerHost; attempt++) {
       let res: Response;
       try {
-        res = await fetch(`${base}${pathname}`, withToken(options));
+        res = await fetch(`${base}${pathname}`, options);
       } catch (e) {
         lastError = e; // сетевой отказ: вторая попытка, затем следующий хост
         continue;
@@ -182,10 +270,10 @@ export const webApi: ElectronAPI = {
   saveFile: async () => null,
   readFile: notSupported('readFile') as unknown as ElectronAPI['readFile'],
 
-  analyzeDocument: async (input: File | string, llm?: boolean): Promise<AnalysisResult> => {
-    if (typeof input === 'string') {
+  analyzeDocument: async (input: File | PickedFile, llm?: boolean): Promise<AnalysisResult> => {
+    if (!(input instanceof File)) {
       throw new Error(
-        'В браузере анализ по пути к файлу недоступен — выберите файл через диалог загрузки',
+        'В браузере анализ выбранного в приложении файла недоступен — выберите файл через диалог загрузки',
       );
     }
     const formData = new FormData();

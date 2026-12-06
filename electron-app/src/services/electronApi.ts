@@ -41,6 +41,12 @@ export interface DownloadResult {
   error?: string;
 }
 
+/** Файл, выбранный системным диалогом: путь остаётся в main, окно держит id. */
+export interface PickedFile {
+  id: string;
+  name: string;
+}
+
 // ── OCR-конвертер PDF→DOCX (sidecar; все HTTP-вызовы идут через прокси
 //    /convert/* нашего бэкенда — порт конвертера наружу не течёт) ──
 
@@ -286,13 +292,11 @@ export interface ElectronAPI {
   }>;
   onDiagnostic?: (callback: (entry: DiagnosticEvent) => void) => () => void;
   isReady: () => boolean;
-  /** Токен доступа к бэкенду; пусто — бэкенд поднят снаружи и токена не требует. */
-  apiToken?: () => string;
-  selectFile: () => Promise<string | null>;
+  selectFile: () => Promise<PickedFile | null>;
   saveFile: (defaultName: string) => Promise<string | null>;
-  readFile: (filePath: string) => Uint8Array;
+  readFile: (handle: PickedFile) => Promise<Uint8Array>;
   /** `llm` — ставить ли фоновую LLM-проверку; выключатель живёт в настройках. */
-  analyzeDocument: (input: File | string, llm?: boolean) => Promise<AnalysisResult>;
+  analyzeDocument: (input: File | PickedFile, llm?: boolean) => Promise<AnalysisResult>;
   generateDocument: (req: GenerateDocumentRequest) => Promise<GenerateDocumentResult>;
   getTemplates: () => Promise<unknown>;
   /** Единый реестр банков-кредиторов с бэкенда (GET /banks). */
@@ -460,12 +464,25 @@ export const getElectronAPI = (): ElectronAPI => {
  * Активный API документа: мост Electron (десктоп) либо веб-адаптер на fetch
  * (браузер). Единая точка для операций, которые должны работать в обоих режимах.
  */
-export const getApi = (): ElectronAPI =>
-  typeof window !== 'undefined' && window.electronAPI ? window.electronAPI : webApi;
+/**
+ * Мост Electron поверх общей реализации: HTTP-ручки живут в одном месте
+ * (`webApi` через канал main), а мост добавляет то, что умеет только десктоп —
+ * диалоги, сохранение файлов, жизненный цикл конвертера и обновление.
+ */
+let merged: { bridge: Partial<ElectronAPI>; api: ElectronAPI } | null = null;
+
+export const getApi = (): ElectronAPI => {
+  const bridge = typeof window !== 'undefined' ? window.electronAPI : undefined;
+  if (!bridge) return webApi;
+  if (!merged || merged.bridge !== bridge) {
+    merged = { bridge, api: { ...webApi, ...bridge } as ElectronAPI };
+  }
+  return merged.api;
+};
 
 // ── Тонкие обёртки: единый вход для компонентов (работают и в Electron, и в браузере) ──
 
-export const analyzeDocument = (input: File | string): Promise<AnalysisResult> =>
+export const analyzeDocument = (input: File | PickedFile): Promise<AnalysisResult> =>
   guarded('Не удалось проанализировать документ.', () =>
     getApi().analyzeDocument(input, isLlmHintsEnabled()),
   );
@@ -482,7 +499,7 @@ export const downloadAllDocuments = (data: DownloadAllDocumentsRequest): Promise
 export const getExtractedData = (): Promise<ExtractedData | null> =>
   guarded('Не удалось выполнить действие.', () => getApi().getExtractedData());
 
-export const selectFile = (): Promise<string | null> =>
+export const selectFile = (): Promise<PickedFile | null> =>
   guarded('Не удалось выбрать файл.', () => getApi().selectFile());
 
 export const getBanks = (): Promise<Bank[]> =>
