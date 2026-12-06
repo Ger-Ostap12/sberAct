@@ -22,7 +22,7 @@ describe('ClaimResolutionSection', () => {
   });
 
   it('клик по «Отказать в удовлетворении» пишет claimResolution="deny"', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(<ClaimResolutionSection editedFields={{}} onFieldChange={onFieldChange} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Отказать в удовлетворении' }));
     expect(onFieldChange).toHaveBeenCalledWith('claimResolution', 'deny');

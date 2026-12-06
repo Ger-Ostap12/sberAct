@@ -24,11 +24,11 @@ export interface LlmChecks {
   checksDone: number;
   checksTotal: number;
   /** Поле, которое считается прямо сейчас: его имя видно в прогрессе. */
-  current?: string | null;
+  current?: string | null | undefined;
   /** Пометки «другое значение» и «сомнительно» для панели внимания. */
   issues: FieldIssue[];
   /** Доверие с учётом проверки: подтверждение поднимает medium до high. */
-  quality?: Record<string, FieldQuality>;
+  quality?: Record<string, FieldQuality> | undefined;
   /** Исход по полю или undefined, если его ещё не проверяли. */
   resultFor: (field: string) => LlmCheckResult | undefined;
   /** Значения для пустых полей, прошедшие все пять условий. */

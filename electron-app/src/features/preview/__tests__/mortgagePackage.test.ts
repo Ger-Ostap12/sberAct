@@ -10,8 +10,8 @@ describe('buildMortgagePackage', () => {
       'mortgage_acceptance_long',
       'mortgage_notice',
     ]);
-    expect(acts[4].id).toBe('mortgage_decision');
-    expect(acts[5].id).toBe('mortgage_full_decision');
+    expect(acts[4]!.id).toBe('mortgage_decision');
+    expect(acts[5]!.id).toBe('mortgage_full_decision');
   });
 
   it('военная ипотека — без ветвлений', () => {
@@ -19,7 +19,7 @@ describe('buildMortgagePackage', () => {
       mortgageKind: 'military',
       fields: { solidaryLiability: 'true', representativeName: 'Иванов И.И.' },
     });
-    expect(acts[4].name).toContain('военная');
+    expect(acts[4]!.name).toContain('военная');
   });
 
   it.each([
@@ -32,7 +32,7 @@ describe('buildMortgagePackage', () => {
     ],
   ])('обычная ипотека: %o → %s', (fields, expected) => {
     const acts = buildMortgagePackage({ mortgageKind: 'civil', fields });
-    expect(acts[4].name).toBe(`Решение-резолютивка (${expected})`);
+    expect(acts[4]!.name).toBe(`Решение-резолютивка (${expected})`);
   });
 
   it('ДДУ ветвится так же', () => {
@@ -40,7 +40,7 @@ describe('buildMortgagePackage', () => {
       mortgageKind: 'ddu',
       fields: { solidaryLiability: 'true' },
     });
-    expect(acts[4].name).toBe('Решение-резолютивка (ДДУ, должник, солидарное)');
+    expect(acts[4]!.name).toBe('Решение-резолютивка (ДДУ, должник, солидарное)');
   });
 
   it('представитель ответчика тоже считается («хотя бы один»)', () => {
@@ -48,12 +48,12 @@ describe('buildMortgagePackage', () => {
       mortgageKind: 'civil',
       fields: { respondentRepresentativeName: 'Петров П.П.' },
     });
-    expect(acts[4].name).toContain('представители');
+    expect(acts[4]!.name).toContain('представители');
   });
 
   it('снятая галочка солидарности — пустая строка, а не "false"', () => {
     const acts = buildMortgagePackage({ mortgageKind: 'civil', fields: { solidaryLiability: '' } });
-    expect(acts[4].name).toContain('не солидарное');
+    expect(acts[4]!.name).toContain('не солидарное');
   });
 });
 
@@ -72,7 +72,7 @@ it.each([
     'mortgage_decision',
     'mortgage_full_decision',
   ]);
-  expect(acts[5].name).toBe(`Решение (полный текст, ${label})`);
+  expect(acts[5]!.name).toBe(`Решение (полный текст, ${label})`);
 });
 
 it('выбор юриста определяет вид обоих решений вместо вида анализатора', () => {
@@ -80,6 +80,6 @@ it('выбор юриста определяет вид обоих решени�
     mortgageKind: 'military',
     fields: { selectedMortgageKind: 'ddu' },
   });
-  expect(acts[4].name).toContain('ДДУ');
-  expect(acts[5].name).toBe('Решение (полный текст, ДДУ)');
+  expect(acts[4]!.name).toContain('ДДУ');
+  expect(acts[5]!.name).toBe('Решение (полный текст, ДДУ)');
 });

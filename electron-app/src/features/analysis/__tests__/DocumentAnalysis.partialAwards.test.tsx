@@ -35,7 +35,7 @@ it('проверяет частичное удовлетворение пере�
     rawText: '',
     metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
   };
-  const complete = jest.fn();
+  const complete = vi.fn();
   render(
     <DocumentAnalysis
       documentData={document}
@@ -68,7 +68,7 @@ it('проверяет частичное удовлетворение пере�
   expect(next).toBeEnabled();
   fireEvent.click(next);
   expect(complete).toHaveBeenCalledTimes(1);
-  expect(complete.mock.calls[0][0].fields).toMatchObject({
+  expect(complete.mock.calls[0]![0].fields).toMatchObject({
     claimResolution: 'partial',
     selectedMortgageKind: 'civil',
     mortgageAwardTermination: 'false',
@@ -80,9 +80,9 @@ it('проверяет частичное удовлетворение пере�
   fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить полностью' }));
   expect(screen.queryByRole('group', { name: 'Частичное удовлетворение' })).not.toBeInTheDocument();
   fireEvent.click(next);
-  expect(complete.mock.calls[1][0].fields).toMatchObject({
+  expect(complete.mock.calls[1]![0].fields).toMatchObject({
     claimResolution: 'full',
     principalDebt: '1000',
   });
-  // Форма в 1700 строк рендерится несколько раз: пяти секунд jest не хватает.
+  // Форма в 1700 строк рендерится несколько раз: пяти секунд по умолчанию не хватает.
 }, 20000);

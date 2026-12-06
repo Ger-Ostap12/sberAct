@@ -107,16 +107,16 @@ import { findCourtDefaults } from '../../shared/lib/courts';
 
 interface DocumentAnalysisProps {
   documentData: DocumentData;
-  extractedData?: ExtractedData;
+  extractedData?: ExtractedData | undefined;
   /** Номер фоновой проверки полей из ответа анализа. */
-  llmCheckJobId?: string;
+  llmCheckJobId?: string | undefined;
   /** Режим формы: 'bankruptcy' — полный функционал (по умолчанию); 'mortgage' —
    *  без блоков управляющий/акты/залог/статус/взыскание, с созаёмщиком/поручителем/
    *  предметом ипотеки. */
-  mode?: 'bankruptcy' | 'mortgage';
+  mode?: 'bankruptcy' | 'mortgage' | undefined;
   onAnalysisComplete: (data: ExtractedData) => void;
   onBack: () => void;
-  onMainMenu?: () => void;
+  onMainMenu?: (() => void) | undefined;
 }
 
 // Человекочитаемые названия для всех documentType, которые возвращает backend
@@ -685,7 +685,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
             .filter(Boolean);
           setDebtorsNotice(
             `Разбор нашёл ${initialDebtors.length} должников, а в банкротстве должник один. ` +
-              `Оставлен первый: ${initialDebtors[0].name || 'без имени'}. ` +
+              `Оставлен первый: ${initialDebtors[0]?.name || 'без имени'}. ` +
               (лишние.length ? `Не показаны: ${лишние.join(', ')}.` : ''),
           );
           initialDebtors = initialDebtors.slice(0, 1);
@@ -980,7 +980,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
       // не затираем. Если имя не было ФНС, ставим общий «ФНС России» для ручного ввода.
       setEditedFields((prev) => ({
         ...prev,
-        creditorName: isFnsCreditor(prev.creditorName) ? prev.creditorName : 'ФНС России',
+        creditorName: isFnsCreditor(prev.creditorName) ? (prev.creditorName ?? '') : 'ФНС России',
       }));
     } else if (value === 'OTHER') {
       // Если выбран "Другой банк", очищаем автозаполненные данные, но оставляем creditorName пустым для ручного ввода
@@ -1055,7 +1055,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateCollateral = (index: number, field: keyof Collateral, value: string) => {
     if (!analysisResult?.collaterals) return;
     const updated = [...analysisResult.collaterals];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, collaterals: updated });
   };
 
@@ -1086,7 +1089,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateObligation = (index: number, patch: Partial<Obligation>) => {
     if (!analysisResult) return;
     const updated = [...(analysisResult.obligations || [])];
-    updated[index] = { ...updated[index], ...patch };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, ...patch };
     setAnalysisResult({ ...analysisResult, obligations: updated });
   };
 
@@ -1108,7 +1114,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateThirdParty = (index: number, field: keyof ThirdParty, value: string) => {
     if (!analysisResult?.thirdParties) return;
     const updated = [...analysisResult.thirdParties];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, thirdParties: updated });
   };
 
@@ -1135,7 +1144,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateCreditor = (index: number, field: keyof Creditor, value: string) => {
     if (!analysisResult?.creditors) return;
     const updated = [...analysisResult.creditors];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, creditors: updated });
   };
 
@@ -1164,7 +1176,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateMortgageProperty = (index: number, field: keyof MortgageProperty, value: string) => {
     if (!analysisResult?.mortgageProperties) return;
     const updated = [...analysisResult.mortgageProperties];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, mortgageProperties: updated });
   };
 
@@ -1190,7 +1205,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateCoborrower = (index: number, field: keyof PartyLite, value: string) => {
     if (!analysisResult?.coborrowers) return;
     const updated = [...analysisResult.coborrowers];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, coborrowers: updated });
   };
 
@@ -1216,7 +1234,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateGuarantor = (index: number, field: keyof PartyLite, value: string) => {
     if (!analysisResult?.guarantors) return;
     const updated = [...analysisResult.guarantors];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, guarantors: updated });
   };
 
@@ -1241,7 +1262,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateHeir = (index: number, field: keyof Heir, value: string) => {
     if (!analysisResult?.heirs) return;
     const updated = [...analysisResult.heirs];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, heirs: updated });
   };
 
@@ -1283,7 +1307,10 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
   const updateDebtor = (index: number, field: keyof Debtor, value: string) => {
     if (!analysisResult?.debtors) return;
     const updated = [...analysisResult.debtors];
-    updated[index] = { ...updated[index], [field]: value };
+    const прежний = updated[index];
+    // Элемента по индексу может не быть: спред от undefined давал неполную запись.
+    if (!прежний) return;
+    updated[index] = { ...прежний, [field]: value };
     setAnalysisResult({ ...analysisResult, debtors: updated });
     // Зеркалим первого должника в плоские поля (одно-должниковые потоки и падежи)
     if (index === 0) {

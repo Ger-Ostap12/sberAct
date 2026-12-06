@@ -6,7 +6,7 @@ import { mortgageChoicesError, resetMortgageChoices } from '../lib/mortgageChoic
 
 // Под покрытием (--coverage) рендер формы на 1700 строк вдвое медленнее,
 // и трёх десятков секунд на три вида ипотеки не хватает.
-jest.setTimeout(90000);
+vi.setConfig({ testTimeout: 90000 });
 
 const document = (name: string): DocumentData => ({
   filePath: name,
@@ -52,7 +52,7 @@ const data = (kind: MortgageKind): ExtractedData => ({
 it.each(['civil', 'ddu', 'military'] as const)(
   'требует оба выбора для каждого нового заявления %s',
   async (kind) => {
-    const complete = jest.fn();
+    const complete = vi.fn();
     const { rerender } = render(
       <DocumentAnalysis
         documentData={document('first.docx')}
@@ -73,11 +73,11 @@ it.each(['civil', 'ddu', 'military'] as const)(
     fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить полностью' }));
     await waitFor(() => expect(next).toBeEnabled());
     fireEvent.click(next);
-    expect(complete.mock.calls[0][0].fields).toMatchObject({
+    expect(complete.mock.calls[0]![0].fields).toMatchObject({
       solidaryLiability: 'true',
       claimResolution: 'full',
     });
-    expect(complete.mock.calls[0][0].mortgageProperties[0].area).toBe('84');
+    expect(complete.mock.calls[0]![0].mortgageProperties[0].area).toBe('84');
     rerender(
       <DocumentAnalysis
         documentData={document('second.docx')}
@@ -95,7 +95,7 @@ it.each(['civil', 'ddu', 'military'] as const)(
     fireEvent.click(screen.getByRole('radio', { name: 'Отказать в удовлетворении' }));
     await waitFor(() => expect(next).toBeEnabled());
     fireEvent.click(next);
-    expect(complete.mock.calls[1][0].fields).toMatchObject({
+    expect(complete.mock.calls[1]![0].fields).toMatchObject({
       solidaryLiability: 'false',
       claimResolution: 'deny',
     });
@@ -104,7 +104,7 @@ it.each(['civil', 'ddu', 'military'] as const)(
 
 it('сохраняет площадь при ручной правке и не подмешивает старую карточку при пустом массиве', async () => {
   const source = data('civil');
-  const complete = jest.fn();
+  const complete = vi.fn();
   const { rerender } = render(
     <DocumentAnalysis
       documentData={document('area.docx')}
@@ -121,7 +121,7 @@ it('сохраняет площадь при ручной правке и не �
   fireEvent.click(screen.getByRole('radio', { name: 'Несолидарное' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить полностью' }));
   fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }));
-  expect(complete.mock.calls[0][0].mortgageProperties[0].area).toBe('85');
+  expect(complete.mock.calls[0]![0].mortgageProperties[0].area).toBe('85');
   const empty = {
     ...data('civil'),
     mortgageProperties: [],

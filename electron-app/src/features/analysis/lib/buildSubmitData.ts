@@ -19,14 +19,14 @@ export interface SubmitDataInput {
   debtorStatus: DebtorStatus | null;
   applicationKind: ApplicationKind;
   /** Самобанкротство — подвид инициирования, на бэкенд уезжает как kind='self'. */
-  selfBankruptcy?: boolean;
+  selfBankruptcy?: boolean | undefined;
   selectedActs: SelectedAct[];
   /** Чекбокс «Короткий текст»: доп. генерация резолютивки основной процедуры. */
-  shortText?: boolean;
+  shortText?: boolean | undefined;
   /** Категория дела: 'bankruptcy' (по умолчанию) или 'mortgage'. */
-  documentCategory?: DocumentCategory;
+  documentCategory?: DocumentCategory | undefined;
   /** Вид ипотеки, выбранный юристом. Перебивает автоопределение анализатора. */
-  mortgageKind?: MortgageKind;
+  mortgageKind?: MortgageKind | undefined;
 }
 
 /**

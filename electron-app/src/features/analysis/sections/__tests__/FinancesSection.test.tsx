@@ -59,7 +59,7 @@ describe('FinancesSection — кредитор ФНС', () => {
   });
 
   it('отображает значения ФНС-полей и пробрасывает правки', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(
       <FinancesSection
         editedFields={{ creditorName: fns, fnsQ3LoanDebt: '745 735,35' }}

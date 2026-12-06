@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest';
 import React, { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import RepresentativeSection from '../RepresentativeSection';
@@ -7,8 +8,8 @@ import { ExtractedData, MortgageKind, TemplateType } from '../../../../types';
 import { useGenerateDocument } from '../../../preview/hooks/useGenerateDocument';
 import { generateDocument } from '../../../../services/electronApi';
 
-jest.mock('../../../../services/electronApi');
-const send = generateDocument as jest.MockedFunction<typeof generateDocument>;
+vi.mock('../../../../services/electronApi');
+const send = generateDocument as MockedFunction<typeof generateDocument>;
 const template: TemplateType = {
   id: 'mortgage',
   name: 'Ипотека',
@@ -17,7 +18,7 @@ const template: TemplateType = {
   fields: [],
 };
 beforeEach(() => send.mockResolvedValue({ success: true, document_id: 'test' }));
-afterEach(() => jest.clearAllMocks());
+afterEach(() => vi.clearAllMocks());
 
 const analysis = (): ExtractedData => ({
   documentType: 'mortgage_claim',
@@ -81,27 +82,27 @@ function Harness({
 
 describe.each(['civil', 'ddu', 'military'] as const)('Доверенность: %s', (kind) => {
   it('обе даты, введённые вручную, передаются в формате ДД.ММ.ГГГГ', async () => {
-    const submitted = jest.fn();
+    const submitted = vi.fn();
     const { container } = render(<Harness kind={kind} onSubmit={submitted} />);
     const dates = container.querySelectorAll('input[type="date"]');
     expect(dates).toHaveLength(2);
-    fireEvent.change(dates[0], { target: { value: '2032-02-29' } });
-    fireEvent.blur(dates[0]);
-    fireEvent.change(dates[1], { target: { value: '2034-08-22' } });
-    fireEvent.blur(dates[1]);
+    fireEvent.change(dates[0]!, { target: { value: '2032-02-29' } });
+    fireEvent.blur(dates[0]!);
+    fireEvent.change(dates[1]!, { target: { value: '2034-08-22' } });
+    fireEvent.blur(dates[1]!);
     // act здесь не лишний: он дожидается промисов внутри обработчика отправки.
     // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
       fireEvent.click(screen.getByText('Передать на генерацию'));
     });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0][0].data).toMatchObject({
+    expect(send.mock.calls[0]![0].data).toMatchObject({
       representativePoaFrom: '29.02.2032',
       representativePoaTo: '22.08.2034',
     });
-    expect(send.mock.calls[0][0].data.fields).toBeUndefined();
+    expect(send.mock.calls[0]![0].data.fields).toBeUndefined();
     expect(submitted).toHaveBeenCalledTimes(1);
-    expect(submitted.mock.calls[0][0].fields).toMatchObject({
+    expect(submitted.mock.calls[0]![0].fields).toMatchObject({
       representativeName: 'Орлов Олег Олегович',
       representativePoaFrom: '29.02.2032',
       representativePoaTo: '22.08.2034',
@@ -110,22 +111,22 @@ describe.each(['civil', 'ddu', 'military'] as const)('Доверенность: 
   });
 
   it.each([false, true])('очищенные даты не заменяются прежними: обе=%s', async (both) => {
-    const submitted = jest.fn();
+    const submitted = vi.fn();
     const { container } = render(<Harness kind={kind} onSubmit={submitted} />);
     const dates = container.querySelectorAll('input[type="date"]');
     if (both) {
-      fireEvent.change(dates[0], { target: { value: '' } });
-      fireEvent.blur(dates[0]);
+      fireEvent.change(dates[0]!, { target: { value: '' } });
+      fireEvent.blur(dates[0]!);
     }
-    fireEvent.change(dates[1], { target: { value: '' } });
-    fireEvent.blur(dates[1]);
+    fireEvent.change(dates[1]!, { target: { value: '' } });
+    fireEvent.blur(dates[1]!);
     // act здесь не лишний: он дожидается промисов внутри обработчика отправки.
     // eslint-disable-next-line testing-library/no-unnecessary-act
     await act(async () => {
       fireEvent.click(screen.getByText('Передать на генерацию'));
     });
-    expect(send.mock.calls[0][0].data.representativePoaTo).toBe('');
-    expect(submitted.mock.calls[0][0].fields.representativePoaTo).toBe('');
-    expect(submitted.mock.calls[0][0].fields.representativePoaFrom).toBe(both ? '' : '01.01.2020');
+    expect(send.mock.calls[0]![0].data.representativePoaTo).toBe('');
+    expect(submitted.mock.calls[0]![0].fields.representativePoaTo).toBe('');
+    expect(submitted.mock.calls[0]![0].fields.representativePoaFrom).toBe(both ? '' : '01.01.2020');
   });
 });

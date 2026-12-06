@@ -37,13 +37,13 @@ const CANONICAL =
 
 describe('SectionedEditor', () => {
   it('пересобирает канонический текст в исходном порядке index', () => {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<SectionedEditor sections={SECTIONS} onChange={onChange} />);
     expect(onChange).toHaveBeenLastCalledWith(CANONICAL);
   });
 
   it('рендерит ровно три блока: шапка / основной текст / просительная', () => {
-    render(<SectionedEditor sections={SECTIONS} onChange={jest.fn()} />);
+    render(<SectionedEditor sections={SECTIONS} onChange={vi.fn()} />);
     expect(screen.getByTestId('section-header')).toHaveValue('В Арбитражный суд\nДолжник: Иванов');
     expect(screen.getByTestId('section-body')).toHaveValue(
       'ЗАЯВЛЕНИЕ о банкротстве\nМежду сторонами договор',
@@ -54,7 +54,7 @@ describe('SectionedEditor', () => {
   });
 
   it('правка блока меняет канонический текст, сохраняя порядок index', async () => {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<SectionedEditor sections={SECTIONS} onChange={onChange} />);
 
     const prayer = screen.getByTestId('section-prayer');

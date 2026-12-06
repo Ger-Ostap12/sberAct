@@ -24,10 +24,10 @@ describe('LiquidationSection', () => {
   });
 
   it('номер заявления принимает только цифры', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(<LiquidationSection editedFields={{}} onFieldChange={onFieldChange} />);
     // Поля по порядку: наименование ликвидатора, номер заявления, дата ликвидации.
-    const input = screen.getAllByRole('textbox')[1];
+    const input = screen.getAllByRole('textbox')[1]!;
     const поле1 = input;
     fireEvent.change(поле1, { target: { value: '12a3-4' } });
     fireEvent.blur(поле1);
@@ -35,9 +35,9 @@ describe('LiquidationSection', () => {
   });
 
   it('дата ликвидации маскируется в дд.мм.гггг', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(<LiquidationSection editedFields={{}} onFieldChange={onFieldChange} />);
-    const input = screen.getAllByRole('textbox')[2];
+    const input = screen.getAllByRole('textbox')[2]!;
     const поле2 = input;
     fireEvent.change(поле2, { target: { value: '01062026' } });
     fireEvent.blur(поле2);

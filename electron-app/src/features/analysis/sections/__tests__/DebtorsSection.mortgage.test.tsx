@@ -72,7 +72,7 @@ describe('DebtorsSection — режим ипотеки (Ответчик)', () =
   });
 
   it('ипотека: серия паспорта — маска (только цифры, максимум 4)', () => {
-    const onUpdate = jest.fn();
+    const onUpdate = vi.fn();
     render(
       <DebtorsSection
         debtors={[{ ...debtor, passportSeries: '' }]}

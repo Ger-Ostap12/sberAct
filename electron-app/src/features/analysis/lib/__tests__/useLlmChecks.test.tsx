@@ -3,9 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { useLlmChecks } from '../useLlmChecks';
 import { FieldQuality } from '../../../../types';
 
-const mockStatus = jest.fn();
-const mockCancel = jest.fn();
-jest.mock('../../../../services/electronApi', () => ({
+const mockStatus = vi.fn();
+const mockCancel = vi.fn();
+vi.mock('../../../../services/electronApi', () => ({
   llmChecksStatus: (...a: unknown[]) => mockStatus(...a),
   llmChecksCancel: (...a: unknown[]) => mockCancel(...a),
 }));
@@ -93,18 +93,18 @@ const Probe: React.FC<ProbeProps> = ({ jobId, base }) => {
 };
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   mockStatus.mockReset();
   mockCancel.mockReset();
 });
 afterEach(() => {
-  jest.runOnlyPendingTimers();
-  jest.useRealTimers();
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
 });
 
 const тик = async () => {
   await waitFor(() => expect(true).toBe(true));
-  jest.advanceTimersByTime(2000);
+  vi.advanceTimersByTime(2000);
 };
 
 describe('useLlmChecks', () => {
@@ -196,7 +196,7 @@ describe('useLlmChecks', () => {
     await тик();
     await waitFor(() => expect(screen.getByTestId('running')).toHaveTextContent('нет'));
     const было = mockStatus.mock.calls.length;
-    jest.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(6000);
     expect(mockStatus.mock.calls.length).toBe(было);
   });
 

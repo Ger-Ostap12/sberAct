@@ -25,7 +25,7 @@ export default function DiagnosticDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  incidentId?: string;
+  incidentId?: string | undefined;
 }) {
   const [entries, setEntries] = useState(diagnosticEntries);
   const [report, setReport] = useState('');

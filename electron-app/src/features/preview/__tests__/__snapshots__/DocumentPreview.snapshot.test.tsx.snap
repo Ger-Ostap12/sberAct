@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон competition_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон competition_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -507,7 +507,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон deceased 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон deceased 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -876,7 +876,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон initiation_legal 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон initiation_legal 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -1227,7 +1227,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон initiation_legal_competition_absent 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон initiation_legal_competition_absent 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -1578,7 +1578,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон initiation_legal_competition_liquidation 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон initiation_legal_competition_liquidation 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -1929,7 +1929,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон initiation_physical 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон initiation_physical 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -2316,7 +2316,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_collection 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_collection 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -2863,7 +2863,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_collection_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_collection_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -3572,7 +3572,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_collection_collateral_auto 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_collection_collateral_auto 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -4281,7 +4281,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_enforcement_realization 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_enforcement_realization 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -4757,7 +4757,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_enforcement_realization_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_enforcement_realization_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -5282,7 +5282,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_enforcement_restructuring 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_enforcement_restructuring 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -5758,7 +5758,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон ip_enforcement_restructuring_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон ip_enforcement_restructuring_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -6283,7 +6283,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон kfh_observation 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон kfh_observation 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -6703,7 +6703,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон kfh_observation_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон kfh_observation_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -7252,7 +7252,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон legal_collection 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон legal_collection 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -7771,7 +7771,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон legal_collection_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон legal_collection_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -8454,7 +8454,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон legal_collection_collateral_auto 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон legal_collection_collateral_auto 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -9137,7 +9137,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон mortgage 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон mortgage 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -9653,7 +9653,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон observation_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон observation_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -10160,7 +10160,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон observation_multiple 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон observation_multiple 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -10538,7 +10538,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон observation_single 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон observation_single 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -10916,7 +10916,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон physical_realization_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон physical_realization_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -11381,7 +11381,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон physical_restructuring_collateral 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон physical_restructuring_collateral 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -11846,7 +11846,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон rtk_multiple_obligations 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон rtk_multiple_obligations 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"
@@ -12302,7 +12302,7 @@ exports[`DocumentPreview — снапшот предпросмотра по ша
 </div>
 `;
 
-exports[`DocumentPreview — снапшот предпросмотра по шаблонам шаблон rtk_single_obligation 1`] = `
+exports[`DocumentPreview — снапшот предпросмотра по шаблонам > шаблон rtk_single_obligation 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"

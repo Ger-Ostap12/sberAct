@@ -92,10 +92,11 @@ export const militaryError = (fields: Fields): string | null => {
   }
   if (militaryTotal(fields) === null)
     return 'Присуждённые суммы должны быть неотрицательными числами с точностью до копеек.';
-  for (const [flag, prefix] of [
+  const пары: [string, string][] = [
     ['mortgageAwardDebt', 'mortgageAward'],
     ['militaryAwardCzzDebt', 'militaryAwardCzz'],
-  ]) {
+  ];
+  for (const [flag, prefix] of пары) {
     const total = MILITARY_AMOUNTS.filter(
       ({ key }) => key.startsWith(prefix) && key !== 'mortgageAwardDuty',
     ).reduce((sum, { key }) => sum + (number(militaryValue(fields, key)) ?? 0), 0);

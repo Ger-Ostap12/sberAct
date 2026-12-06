@@ -19,7 +19,7 @@ export const extractCollateralData = (
   for (const pattern of addressPatterns) {
     const match = description.match(pattern);
     if (match) {
-      const address = match[1].trim();
+      const address = (match[1] ?? '').trim();
       // Проверяем, что это действительно адрес (содержит индекс или адресные слова)
       if (
         address.length > 10 &&
@@ -50,7 +50,7 @@ export const extractCollateralData = (
   for (const pattern of cadastralPatterns) {
     const match = description.match(pattern);
     if (match) {
-      const cadastral = match[1].trim();
+      const cadastral = (match[1] ?? '').trim();
       // Проверяем, что это действительно кадастровый номер (содержит двоеточия или достаточно длинный)
       if (cadastral.includes(':') || cadastral.length >= 10) {
         result.cadastralNumber = cadastral;

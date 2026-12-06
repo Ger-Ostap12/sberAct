@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DocumentUpload from '../DocumentUpload';
@@ -9,17 +10,17 @@ import {
   getElectronAPI,
 } from '../../../services/electronApi';
 
-jest.mock('../../../services/electronApi', () => ({
-  analyzeDocument: jest.fn(),
-  converterStart: jest.fn(),
-  selectFile: jest.fn(),
+vi.mock('../../../services/electronApi', () => ({
+  analyzeDocument: vi.fn(),
+  converterStart: vi.fn(),
+  selectFile: vi.fn(),
   // Режим задаётся в тесте: браузерная ветка и десктопная ведут себя по-разному.
-  hasElectronAPI: jest.fn(() => false),
-  getElectronAPI: jest.fn(),
+  hasElectronAPI: vi.fn(() => false),
+  getElectronAPI: vi.fn(),
   // Прогрев LLM экран зовёт при выборе файла. В моке метода не было, и вызов
   // падал с «llmWarmup is not a function» ещё до маршрутизации PDF — тест
   // проверял не то, что заявлено в названии.
-  llmWarmup: jest.fn(),
+  llmWarmup: vi.fn(),
 }));
 
 // Кнопка «Выбрать файл»: в браузере нет моста Electron (selectFile всегда null),
@@ -28,7 +29,7 @@ jest.mock('../../../services/electronApi', () => ({
 
 describe('DocumentUpload — кнопка «Выбрать файл»', () => {
   it('в браузерном режиме клик открывает file input дропзоны', () => {
-    const clickSpy = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     render(<DocumentUpload onDocumentUploaded={() => {}} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
@@ -46,49 +47,49 @@ describe('DocumentUpload — кнопка «Выбрать файл»', () => {
 // произвольные файлы окно больше не может (§U блок 1.1).
 describe('DocumentUpload — выбор файла в Electron идёт по идентификатору', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    (hasElectronAPI as jest.Mock).mockReturnValue(true);
+    vi.clearAllMocks();
+    (hasElectronAPI as Mock).mockReturnValue(true);
   });
 
   it('PDF: байты запрашиваются по идентификатору, путь не используется', async () => {
     const picked = { id: 'f1', name: 'скан.pdf' };
-    (selectFile as jest.Mock).mockResolvedValue(picked);
-    const readFile = jest.fn().mockResolvedValue(new Uint8Array([1, 2]));
-    (getElectronAPI as jest.Mock).mockReturnValue({ readFile });
-    const onPdfSelected = jest.fn();
+    (selectFile as Mock).mockResolvedValue(picked);
+    const readFile = vi.fn().mockResolvedValue(new Uint8Array([1, 2]));
+    (getElectronAPI as Mock).mockReturnValue({ readFile });
+    const onPdfSelected = vi.fn();
 
     render(<DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={onPdfSelected} />);
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
 
     await waitFor(() => expect(onPdfSelected).toHaveBeenCalled());
     expect(readFile).toHaveBeenCalledWith(picked);
-    expect((onPdfSelected as jest.Mock).mock.calls[0][0].name).toBe('скан.pdf');
+    expect((onPdfSelected as Mock).mock.calls[0]![0].name).toBe('скан.pdf');
     expect(analyzeDocument).not.toHaveBeenCalled();
   });
 
   it('DOCX: на разбор уходит идентификатор, в карточке остаётся только имя', async () => {
     const picked = { id: 'f2', name: 'заявление.docx' };
-    (selectFile as jest.Mock).mockResolvedValue(picked);
-    (analyzeDocument as jest.Mock).mockResolvedValue({ success: true, data: {} });
-    const onDocumentUploaded = jest.fn();
+    (selectFile as Mock).mockResolvedValue(picked);
+    (analyzeDocument as Mock).mockResolvedValue({ success: true, data: {} });
+    const onDocumentUploaded = vi.fn();
 
     render(<DocumentUpload onDocumentUploaded={onDocumentUploaded} />);
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
 
     await waitFor(() => expect(onDocumentUploaded).toHaveBeenCalled());
     expect(analyzeDocument).toHaveBeenCalledWith(picked);
-    expect(onDocumentUploaded.mock.calls[0][0]).toMatchObject({
+    expect(onDocumentUploaded.mock.calls[0]![0]).toMatchObject({
       fileName: 'заявление.docx',
       filePath: 'заявление.docx',
     });
   });
 
   it('отказ main на незнакомый файл показывается юристу', async () => {
-    (selectFile as jest.Mock).mockResolvedValue({ id: 'нет', name: 'скан.pdf' });
-    const readFile = jest
+    (selectFile as Mock).mockResolvedValue({ id: 'нет', name: 'скан.pdf' });
+    const readFile = vi
       .fn()
       .mockRejectedValue(new Error('Файл не выбран в приложении: выберите его заново.'));
-    (getElectronAPI as jest.Mock).mockReturnValue({ readFile });
+    (getElectronAPI as Mock).mockReturnValue({ readFile });
 
     render(<DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать файл' }));
@@ -105,13 +106,13 @@ describe('DocumentUpload — маршрутизация PDF на convert-шаг'
   }
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // CRA resetMocks сбрасывает реализации между тестами — задаём здесь
-    (converterStart as jest.Mock).mockResolvedValue({ ok: true });
+    (converterStart as Mock).mockResolvedValue({ ok: true });
   });
 
   it('.pdf уходит в onPdfSelected БЕЗ прогрева конвертера, анализ не вызывается', async () => {
-    const onPdfSelected = jest.fn();
+    const onPdfSelected = vi.fn();
     const { container } = render(
       <DocumentUpload onDocumentUploaded={() => {}} onPdfSelected={onPdfSelected} />,
     );
@@ -120,7 +121,7 @@ describe('DocumentUpload — маршрутизация PDF на convert-шаг'
     dropFile(container, pdf);
 
     await waitFor(() => expect(onPdfSelected).toHaveBeenCalled());
-    expect((onPdfSelected as jest.Mock).mock.calls[0][0].name).toBe('скан.pdf');
+    expect((onPdfSelected as Mock).mock.calls[0]![0].name).toBe('скан.pdf');
     // Прогрев убран: старт конвертера — забота ConvertScreen. Дублирующий вызов
     // отсюда плодил гонку на бэкенде и глушил ошибку старта.
     expect(converterStart).not.toHaveBeenCalled();
@@ -128,9 +129,9 @@ describe('DocumentUpload — маршрутизация PDF на convert-шаг'
   });
 
   it('.docx идёт прежним путём анализа даже при переданном onPdfSelected', async () => {
-    (analyzeDocument as jest.Mock).mockResolvedValue({ success: true, data: {} });
-    const onPdfSelected = jest.fn();
-    const onDocumentUploaded = jest.fn();
+    (analyzeDocument as Mock).mockResolvedValue({ success: true, data: {} });
+    const onPdfSelected = vi.fn();
+    const onDocumentUploaded = vi.fn();
     const { container } = render(
       <DocumentUpload onDocumentUploaded={onDocumentUploaded} onPdfSelected={onPdfSelected} />,
     );

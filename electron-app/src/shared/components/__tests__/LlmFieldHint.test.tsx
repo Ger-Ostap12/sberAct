@@ -5,7 +5,7 @@ import { LlmHintsValue } from '../../../features/analysis/lib/LlmHintsContext';
 
 // Контекст подменяем целиком: тестируем поведение компонента, а не сеть.
 let mockValue: LlmHintsValue;
-jest.mock('../../../features/analysis/lib/LlmHintsContext', () => ({
+vi.mock('../../../features/analysis/lib/LlmHintsContext', () => ({
   useLlmHints: () => mockValue,
 }));
 
@@ -23,7 +23,7 @@ const makeValue = (over: Partial<LlmHintsValue> = {}): LlmHintsValue => ({
   blocksDone: 0,
   blocksTotal: 0,
   hintFor: () => undefined,
-  dismiss: jest.fn(),
+  dismiss: vi.fn(),
   isBlockDone: () => false,
   ...over,
 });
@@ -93,7 +93,7 @@ describe('LlmFieldHint — баннер расхождения', () => {
   });
 
   it('закрытие сообщает наверх, чтобы подсказка не вернулась', () => {
-    const dismiss = jest.fn();
+    const dismiss = vi.fn();
     mockValue = makeValue({ hintFor: () => HINT, dismiss });
     render(<LlmFieldHint field="courtName" block="court" />);
     fireEvent.click(screen.getByTitle('Close'));

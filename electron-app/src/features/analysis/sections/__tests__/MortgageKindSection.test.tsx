@@ -12,14 +12,14 @@ describe('MortgageKindSection', () => {
   });
 
   it('клик по «Военная ипотека» вызывает onChange("military")', () => {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<MortgageKindSection mortgageKind="civil" onChange={onChange} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Военная ипотека' }));
     expect(onChange).toHaveBeenCalledWith('military');
   });
 
   it('клик по «ДДУ» вызывает onChange("ddu")', () => {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<MortgageKindSection mortgageKind="civil" onChange={onChange} />);
     fireEvent.click(screen.getByRole('radio', { name: 'ДДУ' }));
     expect(onChange).toHaveBeenCalledWith('ddu');

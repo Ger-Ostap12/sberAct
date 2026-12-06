@@ -9,7 +9,7 @@ interface PdfPanelProps {
 /**
  * Панель исходного PDF (pdfjs-dist, полностью локально): страницы рендерятся
  * в canvas подряд с вертикальной прокруткой. pdfjs импортируется динамически —
- * ESM-пакет не попадает в общий бандл и в jest-окружение.
+ * ESM-пакет не попадает в общий бандл и в тестовое окружение.
  */
 const PdfPanel: React.FC<PdfPanelProps> = ({ file }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);

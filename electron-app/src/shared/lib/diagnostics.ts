@@ -6,10 +6,10 @@ export interface DiagnosticEvent {
   component: string;
   level: string;
   message: string;
-  code?: string;
-  operation?: string;
-  hint?: string;
-  incidentId?: string;
+  code?: string | undefined;
+  operation?: string | undefined;
+  hint?: string | undefined;
+  incidentId?: string | undefined;
 }
 const entries: DiagnosticEvent[] = [];
 const listeners = new Set<() => void>();

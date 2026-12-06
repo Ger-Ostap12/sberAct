@@ -1,10 +1,11 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import UpdateDialog from './UpdateDialog';
 import { updateCheck, UpdateCheckResult } from '../../services/electronApi';
 
-jest.mock('../../services/electronApi', () => ({
-  updateCheck: jest.fn(),
+vi.mock('../../services/electronApi', () => ({
+  updateCheck: vi.fn(),
   onUpdateProgress: () => () => {},
   onConverterProgress: () => () => {},
   onUpdateError: () => () => {},
@@ -16,7 +17,7 @@ const base: UpdateCheckResult = {
   converter: { available: false },
 };
 function show(converter: UpdateCheckResult['converter']) {
-  (updateCheck as jest.Mock).mockResolvedValue({ ...base, converter });
+  (updateCheck as Mock).mockResolvedValue({ ...base, converter });
   render(<UpdateDialog open currentVersion="2.1.2" onClose={() => {}} />);
 }
 test('does not claim OCR is current when the package has no OCR update', async () => {

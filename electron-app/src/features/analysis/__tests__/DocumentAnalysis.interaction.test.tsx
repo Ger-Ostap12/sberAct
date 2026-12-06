@@ -62,7 +62,7 @@ describe('DocumentAnalysis — CRUD обязательств', () => {
     expect(screen.getByText(/Обязательство 2/)).toBeInTheDocument();
 
     const removeButtons = screen.getAllByLabelText('Удалить обязательство');
-    fireEvent.click(removeButtons[0]);
+    fireEvent.click(removeButtons[0]!);
     expect(screen.queryByText(/Обязательство 2/)).not.toBeInTheDocument();
     expect(screen.getByText(/Обязательство 1/)).toBeInTheDocument();
   });

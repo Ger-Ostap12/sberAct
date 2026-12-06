@@ -23,6 +23,7 @@ import {
   CollateralOption,
   ApplicationKind,
   DebtorStatus,
+  RecommendedActs,
   SelectedAct,
 } from '../../../types';
 import { CollateralKinds } from '../lib/collateralSync';
@@ -77,9 +78,7 @@ interface ActSelectionSectionProps {
   /** Процедура, введённая судом: по ней подставляется вид акта ВКЛ в РТК. */
   introducedProcedure?: IntroducedProcedure | undefined;
   recommendationsApplied: boolean;
-  recommendedActs?:
-    | { entityType?: string; collateralOption?: string; recommendedActIds?: string[] }
-    | undefined;
+  recommendedActs?: RecommendedActs | undefined;
   /** Чекбокс «Короткий текст»: доп. генерация резолютивки основной процедуры. */
   shortText: boolean;
   setShortText: (v: boolean) => void;

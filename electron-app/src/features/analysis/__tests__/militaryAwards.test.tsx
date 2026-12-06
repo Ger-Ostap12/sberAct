@@ -87,7 +87,7 @@ it('передаёт отдельные присуждённые суммы бе
 });
 
 it('даёт ввести реквизиты ЦЖЗ, дату будущих процентов и вторую неустойку', () => {
-  const change = jest.fn();
+  const change = vi.fn();
   render(
     <FinancesSection
       mode="mortgage"

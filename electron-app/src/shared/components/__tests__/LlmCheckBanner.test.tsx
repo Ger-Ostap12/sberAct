@@ -6,7 +6,7 @@ import { LlmCheckResult } from '../../../services/electronApi';
 
 // Контекст подменяем целиком: проверяем поведение баннера, а не сеть.
 let mockValue: LlmChecksValue;
-jest.mock('../../../features/analysis/lib/LlmChecksContext', () => ({
+vi.mock('../../../features/analysis/lib/LlmChecksContext', () => ({
   useLlmChecksContext: () => mockValue,
 }));
 
@@ -38,9 +38,9 @@ const значение = (over: Partial<LlmChecksValue> = {}, result?: LlmCheckR
   checksTotal: 0,
   current: null,
   resultFor: () => result,
-  apply: jest.fn(),
-  dismiss: jest.fn(),
-  noteShown: jest.fn(),
+  apply: vi.fn(),
+  dismiss: vi.fn(),
+  noteShown: vi.fn(),
   ...over,
 });
 
@@ -65,7 +65,7 @@ describe('LlmCheckBanner — выбор из двух с цитатами', () =
   });
 
   it('ничего не предотмечено: значение меняет только нажатие «Подставить»', () => {
-    const apply = jest.fn();
+    const apply = vi.fn();
     mockValue = значение({ apply }, РАСХОЖДЕНИЕ);
     render(<LlmCheckBanner field="debtors[0].name" />);
     expect(apply).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ describe('LlmCheckBanner — выбор из двух с цитатами', () =
   });
 
   it('Enter подстановку НЕ делает: случайное нажатие не меняет ФИО', () => {
-    const apply = jest.fn();
+    const apply = vi.fn();
     mockValue = значение({ apply }, РАСХОЖДЕНИЕ);
     render(<LlmCheckBanner field="debtors[0].name" />);
     const кнопка = screen.getByRole('button', { name: 'Подставить' });
@@ -84,8 +84,8 @@ describe('LlmCheckBanner — выбор из двух с цитатами', () =
   });
 
   it('«Оставить своё» закрывает расхождение без правки значения', () => {
-    const dismiss = jest.fn();
-    const apply = jest.fn();
+    const dismiss = vi.fn();
+    const apply = vi.fn();
     mockValue = значение({ dismiss, apply }, РАСХОЖДЕНИЕ);
     render(<LlmCheckBanner field="debtors[0].name" />);
     fireEvent.click(screen.getByRole('button', { name: 'Оставить своё' }));
@@ -132,7 +132,7 @@ describe('LlmCheckBanner — выбор из двух с цитатами', () =
   });
 
   it('отметка подтверждения не пишется в журнал как пометка', () => {
-    const noteShown = jest.fn();
+    const noteShown = vi.fn();
     mockValue = значение({ noteShown }, { ...РАСХОЖДЕНИЕ, verdict: 'confirmed' });
     render(<LlmCheckBanner field="debtors[0].name" />);
     expect(noteShown).not.toHaveBeenCalled();

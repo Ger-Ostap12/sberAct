@@ -50,14 +50,14 @@ describe('CategorySelection', () => {
   });
 
   it('клик по категории вызывает onSelect с ключом', () => {
-    const onSelect = jest.fn();
+    const onSelect = vi.fn();
     render(<CategorySelection onSelect={onSelect} onBack={() => {}} />);
     fireEvent.click(screen.getByLabelText('Выбрать: Ипотека'));
     expect(onSelect).toHaveBeenCalledWith('mortgage');
   });
 
   it('кнопка «Назад» вызывает onBack', () => {
-    const onBack = jest.fn();
+    const onBack = vi.fn();
     render(<CategorySelection onSelect={() => {}} onBack={onBack} />);
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
     expect(onBack).toHaveBeenCalledTimes(1);

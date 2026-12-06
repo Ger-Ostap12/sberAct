@@ -39,7 +39,7 @@ describe('ObligationsSection — период взыскания (ипотека
   });
 
   it('ипотека: правка даты «с» патчит collectionPeriodFrom', () => {
-    const onUpdate = jest.fn();
+    const onUpdate = vi.fn();
     render(
       <ObligationsSection
         obligations={[obl]}
@@ -52,7 +52,7 @@ describe('ObligationsSection — период взыскания (ипотека
     // Первый date-инпут «Период взыскания с» (после «Дата договора»).
     const dateInputs = document.querySelectorAll('input[type="date"]');
     // индекс 1: [0]=Дата договора, [1]=Период взыскания с, [2]=по
-    const поле1 = dateInputs[1];
+    const поле1 = dateInputs[1]!;
     fireEvent.change(поле1, { target: { value: '2023-01-15' } });
     fireEvent.blur(поле1);
     expect(onUpdate).toHaveBeenCalledWith(0, { collectionPeriodFrom: '15.01.2023' });

@@ -30,18 +30,20 @@ function buildSegments(sections: DocxSection[]): Segment[] {
     const lines = [...section.lines].sort((a, b) => a.index - b.index);
     let run: typeof lines = [];
     const flush = () => {
-      if (run.length === 0) return;
+      const первая = run[0];
+      if (!первая) return;
       segments.push({
-        key: `${section.id}-${run[0].index}`,
+        key: `${section.id}-${первая.index}`,
         sectionId: section.id,
         title: section.title,
-        startIndex: run[0].index,
+        startIndex: первая.index,
         text: run.map((l) => l.text).join('\n'),
       });
       run = [];
     };
     for (const line of lines) {
-      if (run.length > 0 && line.index !== run[run.length - 1].index + 1) flush();
+      const последняя = run[run.length - 1];
+      if (последняя && line.index !== последняя.index + 1) flush();
       run.push(line);
     }
     flush();
@@ -133,7 +135,7 @@ const SectionedEditor: React.FC<SectionedEditorProps> = ({ sections, onChange })
     // Единственный скролл на всю колонку: блоки идут друг за другом сверху вниз.
     <Box sx={{ flex: 1, minWidth: 0, height: '100%', overflowY: 'auto', px: 1, py: 0.5 }}>
       {grouped.map((group) => (
-        <Box key={`${group.id}-${group.segs[0].startIndex}`} sx={{ mb: 2.5 }}>
+        <Box key={`${group.id}-${group.segs[0]?.startIndex ?? 0}`} sx={{ mb: 2.5 }}>
           <Typography
             variant="subtitle2"
             sx={{

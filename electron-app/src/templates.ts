@@ -810,7 +810,7 @@ export const pickTemplate = (
   const tpl = ALL_TEMPLATES.find((t) => t.id === id);
   if (!tpl) {
     // Теоретически недостижимо: pickTemplateId всегда возвращает существующий id.
-    return ALL_TEMPLATES[0];
+    return ALL_TEMPLATES[0] as TemplateType;
   }
   return tpl;
 };

@@ -1,30 +1,31 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ConvertScreen from '../ConvertScreen';
 
 // Транспорт — моками: конвертер в тестах не поднимаем
-jest.mock('../../../services/electronApi', () => ({
-  analyzeDocument: jest.fn(),
-  analyzeText: jest.fn(),
-  convertAnalyze: jest.fn(),
-  convertCancel: jest.fn(),
-  convertDownload: jest.fn(),
-  convertHealth: jest.fn(),
-  convertLog: jest.fn(),
-  convertPolish: jest.fn(),
-  convertProfile: jest.fn(),
-  convertNative: jest.fn(),
-  convertScan: jest.fn(),
-  convertStatus: jest.fn(),
-  converterStart: jest.fn(),
-  converterStop: jest.fn(),
-  docxText: jest.fn(),
-  docxApplyEdits: jest.fn(),
+vi.mock('../../../services/electronApi', () => ({
+  analyzeDocument: vi.fn(),
+  analyzeText: vi.fn(),
+  convertAnalyze: vi.fn(),
+  convertCancel: vi.fn(),
+  convertDownload: vi.fn(),
+  convertHealth: vi.fn(),
+  convertLog: vi.fn(),
+  convertPolish: vi.fn(),
+  convertProfile: vi.fn(),
+  convertNative: vi.fn(),
+  convertScan: vi.fn(),
+  convertStatus: vi.fn(),
+  converterStart: vi.fn(),
+  converterStop: vi.fn(),
+  docxText: vi.fn(),
+  docxApplyEdits: vi.fn(),
 }));
 
 // Тяжёлая панель PDF (pdfjs) в юнит-тестах не рендерится
-jest.mock('../PdfPanel', () => () => <div data-testid="pdf-panel" />);
+vi.mock('../PdfPanel', () => ({ default: () => <div data-testid="pdf-panel" /> }));
 
 import {
   analyzeDocument,
@@ -44,15 +45,15 @@ import {
   docxText,
 } from '../../../services/electronApi';
 
-const mockStart = converterStart as jest.Mock;
-const mockAnalyze = convertAnalyze as jest.Mock;
-const mockScan = convertScan as jest.Mock;
-const mockStatus = convertStatus as jest.Mock;
-const mockDownload = convertDownload as jest.Mock;
-const mockAnalyzeDocument = analyzeDocument as jest.Mock;
-const mockAnalyzeText = analyzeText as jest.Mock;
-const mockStop = converterStop as jest.Mock;
-const mockDocxText = docxText as jest.Mock;
+const mockStart = converterStart as Mock;
+const mockAnalyze = convertAnalyze as Mock;
+const mockScan = convertScan as Mock;
+const mockStatus = convertStatus as Mock;
+const mockDownload = convertDownload as Mock;
+const mockAnalyzeDocument = analyzeDocument as Mock;
+const mockAnalyzeText = analyzeText as Mock;
+const mockStop = converterStop as Mock;
+const mockDocxText = docxText as Mock;
 
 const pdfFile = new File([new Uint8Array([1, 2, 3])], 'скан.pdf', {
   type: 'application/pdf',
@@ -69,12 +70,12 @@ const findFlagCheckbox = async (title: RegExp): Promise<HTMLInputElement> => {
 
 beforeEach(() => {
   window.localStorage.clear(); // профиль и дефолт доочистки берутся оттуда
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockStart.mockResolvedValue({ ok: true });
   mockStop.mockResolvedValue({ ok: true });
   // Окружение готово и профиль обычный — иначе каждый тест ловил бы плашку.
-  (convertHealth as jest.Mock).mockResolvedValue({ ready: true, items: [], problems: [] });
-  (convertProfile as jest.Mock).mockResolvedValue({ profile: 'full', llm_default: true });
+  (convertHealth as Mock).mockResolvedValue({ ready: true, items: [], problems: [] });
+  (convertProfile as Mock).mockResolvedValue({ profile: 'full', llm_default: true });
 });
 
 // Слив микрозадач. Цепочка промисов внутри эффекта разрешается вне реакции
@@ -87,16 +88,16 @@ afterEach(() => {
   // Возврат настоящих таймеров ОБЯЗАН быть здесь, а не в конце теста: упавший
   // тест до своей последней строки не доходит, и подставные таймеры утекают
   // в следующий — тот виснет на реальном ожидании и падает следом.
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe('ConvertScreen', () => {
   it('нативный PDF: вердикт классификации и «Пропустить» → старый путь анализа', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'native', confidence: 'high' });
     mockAnalyzeDocument.mockResolvedValue({ success: true, data: { fields: {} } });
-    const onComplete = jest.fn();
+    const onComplete = vi.fn();
 
-    render(<ConvertScreen file={pdfFile} onComplete={onComplete} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={onComplete} onBack={vi.fn()} />);
 
     expect(await screen.findByText(/текстовый слой/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Пропустить конвертацию/ }));
@@ -117,7 +118,7 @@ describe('ConvertScreen', () => {
     mockDownload.mockResolvedValue(new Blob([new Uint8Array([80, 75])]));
     mockDocxText.mockResolvedValue({ success: true, text: 'Распознанный текст заявления' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
     // КРИТИЧНО: флаги = дефолты родного фронта конвертера; без них API-дефолт
@@ -142,9 +143,9 @@ describe('ConvertScreen', () => {
     mockDownload.mockResolvedValue(new Blob([new Uint8Array([80, 75])]));
     mockDocxText.mockResolvedValue({ success: true, text: 'Сумма 100' });
     mockAnalyzeText.mockResolvedValue({ success: true, data: { fields: {} } });
-    const onComplete = jest.fn();
+    const onComplete = vi.fn();
 
-    render(<ConvertScreen file={pdfFile} onComplete={onComplete} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={onComplete} onBack={vi.fn()} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
     const editor = await screen.findByTestId('text-editor', {}, { timeout: 7000 });
@@ -163,7 +164,7 @@ describe('ConvertScreen', () => {
     mockScan.mockResolvedValue({ job_id: 'j2' });
     mockStatus.mockResolvedValue({ job_id: 'j2', status: 'error', error: 'OCR упал' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
@@ -176,7 +177,7 @@ describe('ConvertScreen', () => {
 
   it('окружение не готово: плашка с причинами и кнопкой «Проверить снова»', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
-    (convertHealth as jest.Mock).mockResolvedValue({
+    (convertHealth as Mock).mockResolvedValue({
       ready: false,
       problems: ['Нет русского языка Tesseract'],
       items: [
@@ -186,7 +187,7 @@ describe('ConvertScreen', () => {
       ],
     });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     expect(await screen.findByText('Конвертер не готов к работе')).toBeInTheDocument();
     expect(screen.getByText('Нет русского языка Tesseract')).toBeInTheDocument();
@@ -201,7 +202,7 @@ describe('ConvertScreen', () => {
   it('окружение готово: плашки нет', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await screen.findByRole('button', { name: 'Конвертировать' });
 
     expect(screen.queryByText('Конвертер не готов к работе')).not.toBeInTheDocument();
@@ -209,11 +210,11 @@ describe('ConvertScreen', () => {
 
   it('«Проверить снова» перезапрашивает готовность', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
-    (convertHealth as jest.Mock)
+    (convertHealth as Mock)
       .mockResolvedValueOnce({ ready: false, problems: ['Нет языка rus'], items: [] })
       .mockResolvedValue({ ready: true, problems: [], items: [] });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await screen.findByText('Конвертер не готов к работе');
 
     await userEvent.click(screen.getByRole('button', { name: 'Проверить снова' }));
@@ -226,9 +227,9 @@ describe('ConvertScreen', () => {
 
   it('отказ /convert/health работу не блокирует', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
-    (convertHealth as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
+    (convertHealth as Mock).mockRejectedValue(new TypeError('Failed to fetch'));
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     expect(await screen.findByRole('button', { name: 'Конвертировать' })).toBeInTheDocument();
     expect(screen.queryByText(/Сервис приложения не отвечает/)).not.toBeInTheDocument();
@@ -238,21 +239,21 @@ describe('ConvertScreen', () => {
 
   it('llm_default: false — галочка доочистки снята, и флаг уходит выключенным', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
-    (convertProfile as jest.Mock).mockResolvedValue({ profile: 'lean', llm_default: false });
+    (convertProfile as Mock).mockResolvedValue({ profile: 'lean', llm_default: false });
     mockScan.mockResolvedValue({ job_id: 'jd1' });
     mockStatus.mockResolvedValue({ job_id: 'jd1', status: 'running', progress: 0.1, stage: 'OCR' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     expect(await findFlagCheckbox(/Улучшать текст нейросетью/)).not.toBeChecked();
 
     await userEvent.click(screen.getByRole('button', { name: 'Конвертировать' }));
-    expect(mockScan.mock.calls[0][1]).toMatchObject({ iim: false });
+    expect(mockScan.mock.calls[0]![1]).toMatchObject({ iim: false });
   }, 15000);
 
   it('llm_default: true — галочка стоит (дефолт родного фронта сохранён)', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     expect(await findFlagCheckbox(/Улучшать текст нейросетью/)).toBeChecked();
   }, 15000);
@@ -272,10 +273,10 @@ describe('ConvertScreen', () => {
       stage: 'OCR',
     });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
-    expect(mockScan.mock.calls[0][1]).toMatchObject({ profile: 'lean' });
+    expect(mockScan.mock.calls[0]![1]).toMatchObject({ profile: 'lean' });
   }, 15000);
 
   it('«Автоматически» поле profile не шлёт — решает конвертер', async () => {
@@ -288,19 +289,19 @@ describe('ConvertScreen', () => {
       stage: 'OCR',
     });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
-    expect(mockScan.mock.calls[0][1]).not.toHaveProperty('profile');
+    expect(mockScan.mock.calls[0]![1]).not.toHaveProperty('profile');
   }, 15000);
 
   it('выбор доочистки в настройках старше решения конвертера', async () => {
     // Конвертер на этой машине включил бы доочистку, но юрист выключил её.
     window.localStorage.setItem('sberact.converter.llmDefault', 'off');
-    (convertProfile as jest.Mock).mockResolvedValue({ profile: 'full', llm_default: true });
+    (convertProfile as Mock).mockResolvedValue({ profile: 'full', llm_default: true });
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     expect(await findFlagCheckbox(/Улучшать текст нейросетью/)).not.toBeChecked();
   }, 15000);
@@ -315,7 +316,7 @@ describe('ConvertScreen', () => {
     });
     mockStatus.mockResolvedValue({ job_id: 'jw1', status: 'running', progress: 0.2, stage: 'OCR' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(await screen.findByText(/есть текстовый слой/)).toBeInTheDocument();
@@ -333,7 +334,7 @@ describe('ConvertScreen', () => {
       warning: 'Мало свободной памяти под этот файл.',
     });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(
@@ -358,14 +359,14 @@ describe('ConvertScreen', () => {
     mockDownload.mockResolvedValue(new Blob(['docx']));
     mockDocxText.mockResolvedValue({ text: 'Распознанный текст', sections: [] });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
     await screen.findByTestId('text-editor', {}, { timeout: 7000 });
   };
 
   it('«Доочистить текст»: текст заменяется результатом, кнопка уходит', async () => {
     await renderPolishable();
-    (convertPolish as jest.Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
+    (convertPolish as Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
     mockStatus.mockResolvedValue({
       job_id: 'jpo1',
       status: 'done',
@@ -378,9 +379,12 @@ describe('ConvertScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Доочистить текст' }));
 
-    expect(
-      await screen.findByText('Доочистка: исправлено 7', {}, { timeout: 7000 }),
-    ).toBeInTheDocument();
+    // Запрос повторяется на каждой проверке: плашку перерисовывает повторный
+    // рендер, и ссылка от findByText успевает указать на снятый узел.
+    // eslint-disable-next-line testing-library/prefer-find-by
+    await waitFor(() => expect(screen.getByText('Доочистка: исправлено 7')).toBeInTheDocument(), {
+      timeout: 7000,
+    });
     expect(screen.getByTestId('text-editor')).toHaveValue('Доочищенный текст');
     expect(convertPolish).toHaveBeenCalledWith('jpo1');
     // Второй раз доочищать нечего.
@@ -398,7 +402,7 @@ describe('ConvertScreen', () => {
 
   it('правки в тексте: спрашиваем до перезаписи', async () => {
     await renderPolishable();
-    (convertPolish as jest.Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
+    (convertPolish as Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
 
     const editor = screen.getByTestId('text-editor');
     await userEvent.clear(editor);
@@ -416,7 +420,7 @@ describe('ConvertScreen', () => {
 
   it('без правок спрашивать не о чем — доочистка идёт сразу', async () => {
     await renderPolishable();
-    (convertPolish as jest.Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
+    (convertPolish as Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
     mockStatus.mockResolvedValue({
       job_id: 'jpo1',
       status: 'done',
@@ -433,7 +437,7 @@ describe('ConvertScreen', () => {
 
   it('доочистка сломалась: документ цел, это предупреждение, а не ошибка', async () => {
     await renderPolishable();
-    (convertPolish as jest.Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
+    (convertPolish as Mock).mockResolvedValue({ job_id: 'jpo1', status: 'queued' });
     // Конвертер оставляет задачу в done: сломалась доочистка, не результат.
     mockStatus.mockResolvedValue({
       job_id: 'jpo1',
@@ -457,7 +461,7 @@ describe('ConvertScreen', () => {
 
   it('отказ запуска доочистки (409) показывается плашкой', async () => {
     await renderPolishable();
-    (convertPolish as jest.Mock).mockRejectedValue(
+    (convertPolish as Mock).mockRejectedValue(
       new Error('HTTP 409: {"detail": "Этот документ уже доочищен."}'),
     );
 
@@ -473,9 +477,9 @@ describe('ConvertScreen', () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
     mockScan.mockResolvedValue({ job_id: 'jc1' });
     mockStatus.mockResolvedValue({ job_id: 'jc1', status: 'running', progress: 0.2, stage: 'OCR' });
-    (convertCancel as jest.Mock).mockResolvedValue({ job_id: 'jc1', state: 'cancelled' });
+    (convertCancel as Mock).mockResolvedValue({ job_id: 'jc1', state: 'cancelled' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Отменить' }));
@@ -498,9 +502,9 @@ describe('ConvertScreen', () => {
         error: 'Отменено пользователем',
         error_code: 'CANCELLED',
       });
-    (convertCancel as jest.Mock).mockResolvedValue({ job_id: 'jc2', state: 'cancelling' });
+    (convertCancel as Mock).mockResolvedValue({ job_id: 'jc2', state: 'cancelling' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Отменить' }));
 
@@ -513,20 +517,20 @@ describe('ConvertScreen', () => {
 
   it('прервать нечем (409): предупреждение, работа продолжается', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'native' });
-    (convertNative as jest.Mock).mockResolvedValue({ job_id: 'jc3' });
+    (convertNative as Mock).mockResolvedValue({ job_id: 'jc3' });
     mockStatus.mockResolvedValue({
       job_id: 'jc3',
       status: 'running',
       progress: 0.4,
       stage: 'pdf2docx',
     });
-    (convertCancel as jest.Mock).mockRejectedValue(
+    (convertCancel as Mock).mockRejectedValue(
       new Error(
         'HTTP 409: {"detail": "Эту работу нельзя прервать на ходу: нативный режим идёт внутри pdf2docx."}',
       ),
     );
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Отменить' }));
 
@@ -548,12 +552,12 @@ describe('ConvertScreen', () => {
       error_code: 'OUT_OF_MEMORY',
       error_hint: 'Закройте другие программы и попробуйте снова.',
     });
-    (convertLog as jest.Mock).mockResolvedValue({
+    (convertLog as Mock).mockResolvedValue({
       job_id: 'jl1',
       text: '12:04:31 ocr: страница 3/14',
     });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     // Причина и подсказка из статуса задачи — обе на экране.
@@ -577,7 +581,7 @@ describe('ConvertScreen', () => {
       error_code: 'INTERRUPTED',
     });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(await screen.findByText('Работа прервана.', {}, { timeout: 7000 })).toBeInTheDocument();
@@ -596,7 +600,7 @@ describe('ConvertScreen', () => {
     mockDownload.mockResolvedValue(new Blob(['docx']));
     mockDocxText.mockResolvedValue({ text: 'Текст после обрывов', sections: [] });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(await screen.findByTestId('text-editor', {}, { timeout: 12000 })).toHaveValue(
@@ -610,7 +614,7 @@ describe('ConvertScreen', () => {
     mockScan.mockResolvedValue({ job_id: 'jp2' });
     mockStatus.mockRejectedValue(new Error('HTTP 404: {"detail": "Задача не найдена."}'));
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(
@@ -626,31 +630,31 @@ describe('ConvertScreen', () => {
     mockScan.mockResolvedValue({ job_id: 'j9' });
     mockStatus.mockResolvedValue({ job_id: 'j9', status: 'error', error: 'OCR упал' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
     await screen.findByText('OCR упал', {}, { timeout: 7000 });
 
-    const firstKey = mockScan.mock.calls[0][2];
+    const firstKey = mockScan.mock.calls[0]![2];
     expect(typeof firstKey).toBe('string');
     expect(firstKey).toBeTruthy();
 
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     await waitFor(() => expect(mockScan).toHaveBeenCalledTimes(2));
-    expect(mockScan.mock.calls[1][2]).toBeTruthy();
-    expect(mockScan.mock.calls[1][2]).not.toBe(firstKey);
+    expect(mockScan.mock.calls[1]![2]).toBeTruthy();
+    expect(mockScan.mock.calls[1]![2]).not.toBe(firstKey);
   }, 15000);
 
   it('нативный режим тоже идёт с ключом', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'native' });
-    const mockNative = convertNative as jest.Mock;
+    const mockNative = convertNative as Mock;
     mockNative.mockResolvedValue({ job_id: 'n1' });
     mockStatus.mockResolvedValue({ job_id: 'n1', status: 'running', progress: 0.1, stage: 'Идём' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     await waitFor(() => expect(mockNative).toHaveBeenCalled());
-    expect(mockNative.mock.calls[0][1]).toBeTruthy();
+    expect(mockNative.mock.calls[0]![1]).toBeTruthy();
   }, 15000);
 
   // Отказ конвертера приходит структурным detail, а preload кладёт тело прямо
@@ -670,7 +674,7 @@ describe('ConvertScreen', () => {
       ),
     );
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(
@@ -687,7 +691,7 @@ describe('ConvertScreen', () => {
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
     mockScan.mockRejectedValue(new TypeError('Failed to fetch'));
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Конвертировать' }));
 
     expect(
@@ -700,19 +704,19 @@ describe('ConvertScreen', () => {
     // Настоящими таймерами тест ждал бы ~48 секунд (пауза растёт), поэтому
     // крутим подставные. Порядок как в тесте выше: сперва слить микрозадачи,
     // чтобы тик успел встать в очередь, и только потом двигать время.
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
     mockScan.mockResolvedValue({ job_id: 'jp3' });
     mockStatus.mockRejectedValue(new TypeError('Failed to fetch'));
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Конвертировать' }));
 
     for (let attempt = 0; attempt <= 6; attempt++) {
       // eslint-disable-next-line no-await-in-loop
       await flush();
-      jest.advanceTimersByTime(60000);
+      vi.advanceTimersByTime(60000);
     }
     await flush();
 
@@ -725,10 +729,10 @@ describe('ConvertScreen', () => {
     // занимает до минуты, поэтому запуск тихо повторяется 5 раз с паузой 3 с,
     // и сообщение появляется только через ~15 секунд. Настоящими таймерами тест
     // столько бы и висел — прокручиваем их подставными.
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     mockStart.mockResolvedValue({ ok: false, error: 'Конвертер не установлен' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
 
     // Jest 27 (CRA 5) не умеет advanceTimersByTimeAsync, поэтому крутим паузы
     // вручную. Порядок важен: сперва слить микрозадачи, чтобы промис
@@ -739,7 +743,7 @@ describe('ConvertScreen', () => {
       await flush();
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
-        jest.advanceTimersByTime(3000);
+        vi.advanceTimersByTime(3000);
       });
     }
     await flush();
@@ -766,7 +770,7 @@ describe('ConvertScreen', () => {
     // Регрессия: setInterval не ждёт предыдущий async-колбэк. Под OCR-нагрузкой
     // /convert/status отвечает дольше 1.5 с, и два тика видели done — документ
     // скачивался и разбирался дважды.
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
     mockScan.mockResolvedValue({ job_id: 'j9' });
     let releaseStatus: (v: unknown) => void = () => {};
@@ -779,16 +783,16 @@ describe('ConvertScreen', () => {
     mockDownload.mockResolvedValue(new Blob([new Uint8Array([80, 75])]));
     mockDocxText.mockResolvedValue({ success: true, text: 'Распознанный текст' });
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />);
     await bootToReady();
     fireEvent.click(screen.getByRole('button', { name: 'Конвертировать' }));
     await flush(); // convertScan → setInterval
 
     await act(async () => {
-      jest.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(1500);
     }); // тик 1 ушёл
     await act(async () => {
-      jest.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(3000);
     }); // ещё два интервала
     // Ответа на первый опрос ещё нет — новых опросов быть не должно.
     expect(mockStatus).toHaveBeenCalledTimes(1);
@@ -805,7 +809,7 @@ describe('ConvertScreen', () => {
     // Регрессия: cleanup висел только на размонтировании. Юрист возвращался на
     // загрузку и приносил другой PDF, а таймер первой задачи дописывал в
     // состояние текст ПРЕДЫДУЩЕГО документа.
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     mockAnalyze.mockResolvedValue({ suggested: 'scan' });
     mockScan.mockResolvedValue({ job_id: 'старый' });
     let releaseStatus: (v: unknown) => void = () => {};
@@ -819,18 +823,18 @@ describe('ConvertScreen', () => {
     mockDocxText.mockResolvedValue({ success: true, text: 'ТЕКСТ ЧУЖОГО ДОКУМЕНТА' });
 
     const { rerender } = render(
-      <ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={jest.fn()} />,
+      <ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={vi.fn()} />,
     );
     await bootToReady();
     fireEvent.click(screen.getByRole('button', { name: 'Конвертировать' }));
     await flush();
     await act(async () => {
-      jest.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(1500);
     });
     expect(mockStatus).toHaveBeenCalledTimes(1);
 
     const otherPdf = new File([new Uint8Array([9])], 'другой.pdf', { type: 'application/pdf' });
-    rerender(<ConvertScreen file={otherPdf} onComplete={jest.fn()} onBack={jest.fn()} />);
+    rerender(<ConvertScreen file={otherPdf} onComplete={vi.fn()} onBack={vi.fn()} />);
     await bootToReady();
 
     // Старая задача досчиталась уже ПОСЛЕ смены файла
@@ -843,16 +847,16 @@ describe('ConvertScreen', () => {
     expect(screen.queryByTestId('text-editor')).not.toBeInTheDocument();
     // И таймер мёртв: старую задачу больше не опрашиваем
     await act(async () => {
-      jest.advanceTimersByTime(6000);
+      vi.advanceTimersByTime(6000);
     });
     expect(mockStatus).toHaveBeenCalledTimes(1);
   });
 
   it('«Назад» НЕ останавливает конвертер — им распоряжается сторож простоя', async () => {
     mockAnalyze.mockResolvedValue({ suggested: 'native' });
-    const onBack = jest.fn();
+    const onBack = vi.fn();
 
-    render(<ConvertScreen file={pdfFile} onComplete={jest.fn()} onBack={onBack} />);
+    render(<ConvertScreen file={pdfFile} onComplete={vi.fn()} onBack={onBack} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
     expect(onBack).toHaveBeenCalled();

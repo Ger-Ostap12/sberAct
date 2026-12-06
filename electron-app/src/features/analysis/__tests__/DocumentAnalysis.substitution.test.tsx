@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
 import { DocumentData, ExtractedData } from '../../../types';
 
-jest.setTimeout(30000);
+vi.setConfig({ testTimeout: 30000 });
 const document = (name: string): DocumentData => ({
   fileName: name,
   filePath: name,
@@ -29,7 +29,7 @@ const data = (): ExtractedData => ({
 });
 
 it('блокирует продолжение до выбора замещающего судьи и сбрасывает режим для нового заявления', async () => {
-  const done = jest.fn();
+  const done = vi.fn();
   const { rerender } = render(
     <DocumentAnalysis
       documentData={document('first.docx')}
@@ -47,7 +47,7 @@ it('блокирует продолжение до выбора замещающ
   await waitFor(() => expect(next).toBeEnabled());
   fireEvent.click(next);
   expect(done).toHaveBeenCalledTimes(1);
-  expect(done.mock.calls[0][0].fields).toMatchObject({
+  expect(done.mock.calls[0]![0].fields).toMatchObject({
     judgeSubstitutionEnabled: 'true',
     judge: 'Панова К.О.',
     substituteJudge: 'Тютюник П.Н.',
@@ -69,5 +69,5 @@ it('блокирует продолжение до выбора замещающ
   expect(screen.queryByRole('combobox', { name: 'Судья по взаимозамене' })).not.toBeInTheDocument();
   await waitFor(() => expect(next).toBeEnabled());
   fireEvent.click(next);
-  expect(done.mock.calls[1][0].fields.substituteJudge).toBeUndefined();
+  expect(done.mock.calls[1]![0].fields.substituteJudge).toBeUndefined();
 });

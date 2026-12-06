@@ -12,8 +12,8 @@ import {
 } from '../../lib/diagnostics';
 import type { ElectronAPI } from '../../../services/electronApi';
 
-jest.mock('../../../services/webApi', () => ({
-  getBackendDiagnostics: jest.fn(async () => ({ events: [] })),
+vi.mock('../../../services/webApi', () => ({
+  getBackendDiagnostics: vi.fn(async () => ({ events: [] })),
 }));
 
 afterEach(() => {
@@ -21,8 +21,8 @@ afterEach(() => {
 });
 
 it('показывает причину, подсказку, номер и сохраняет диагностический отчёт', async () => {
-  const save = jest.fn(async (_text: string) => ({ saved: true }));
-  const copy = jest.fn(async (_text: string) => undefined);
+  const save = vi.fn(async (_text: string) => ({ saved: true }));
+  const copy = vi.fn(async (_text: string) => undefined);
   window.electronAPI = {
     diagnosticsSnapshot: async () => ({
       events: [
@@ -55,7 +55,7 @@ it('показывает причину, подсказку, номер и со�
   expect(await screen.findByText(/No module named/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Копировать ошибку' }));
   await waitFor(() => expect(copy).toHaveBeenCalled());
-  expect(JSON.parse(copy.mock.calls[0][0] as string).appVersion).toBe('2.1.1');
+  expect(JSON.parse(copy.mock.calls[0]![0] as string).appVersion).toBe('2.1.1');
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Сохранить отчёт' })).toBeEnabled(),
   );
@@ -64,7 +64,7 @@ it('показывает причину, подсказку, номер и со�
 });
 
 it('сетевая ошибка получает понятный текст и номер; POST выполняется один раз', async () => {
-  const action = jest.fn(async () => {
+  const action = vi.fn(async () => {
     throw new TypeError('Failed to fetch');
   });
   await expect(guarded('Не удалось начать конвертацию.', action)).rejects.toMatchObject({
@@ -111,7 +111,7 @@ it('отчёт ограничен и скрывает ФИО и идентифи
 });
 
 it('ошибка экрана не оставляет пустое окно, а её номер связан со стеком', async () => {
-  const logging = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const logging = vi.spyOn(console, 'error').mockImplementation(() => {});
   const Broken = (): React.ReactElement => {
     throw new Error('unique rendering failure');
   };

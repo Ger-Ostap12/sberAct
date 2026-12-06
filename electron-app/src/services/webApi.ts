@@ -74,9 +74,9 @@ interface BackendBridge {
   backendRequest: (descriptor: {
     path: string;
     method: string;
-    query?: Record<string, string>;
+    query?: Record<string, string> | undefined;
     body?: unknown;
-    idempotent?: boolean;
+    idempotent?: boolean | undefined;
   }) => Promise<{ status: number; headers: Record<string, string>; bytes: Uint8Array }>;
 }
 
@@ -115,7 +115,7 @@ async function fetchViaBridge(
   options?: RequestInit,
   opts?: { idempotent?: boolean },
 ): Promise<Response> {
-  const [path, search] = pathname.split('?');
+  const [path = pathname, search] = pathname.split('?');
   const query = search ? Object.fromEntries(new URLSearchParams(search)) : undefined;
   const answer = await api.backendRequest({
     path,
@@ -253,9 +253,9 @@ export function fileNameFromResponse(res: Response, fallback: string): string {
   const cd = res.headers.get('Content-Disposition') || '';
   // filename* читаем ПЕРВЫМ: в нём кириллица, а в обычном filename — её ASCII-замена.
   const utf8 = cd.match(/filename\*=UTF-8''([^;]+)/i);
-  if (utf8) return decodeURIComponent(utf8[1].trim());
+  if (utf8) return decodeURIComponent((utf8[1] ?? '').trim());
   const match = cd.match(/filename="?([^";]+)"?/i);
-  return match ? decodeURIComponent(match[1].trim()) : fallback;
+  return match ? decodeURIComponent((match[1] ?? '').trim()) : fallback;
 }
 
 const notSupported = (method: string) => () => {
@@ -580,7 +580,7 @@ export const webApi: ElectronAPI = {
   },
 
   // В браузере нет Electron: версия из сборочной переменной (иначе метка «dev»).
-  getAppVersion: async (): Promise<string> => process.env.REACT_APP_VERSION || 'dev',
+  getAppVersion: async (): Promise<string> => import.meta.env.VITE_APP_VERSION || 'dev',
 };
 
 export async function getBackendDiagnostics(): Promise<unknown> {

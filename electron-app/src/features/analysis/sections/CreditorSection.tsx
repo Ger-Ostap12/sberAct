@@ -19,9 +19,9 @@ interface CreditorSectionProps {
   banks: Bank[];
   /** Уровень доверия по полям (backend `fieldQuality`): поле уровня 'low'
    *  обводится и получает тултип с причиной. */
-  fieldQuality?: Record<string, FieldQuality>;
+  fieldQuality?: Record<string, FieldQuality> | undefined;
   /** Режим формы. В ипотеке блок называется «Информация об истце». */
-  mode?: 'bankruptcy' | 'mortgage';
+  mode?: 'bankruptcy' | 'mortgage' | undefined;
 }
 
 /**

@@ -34,10 +34,10 @@ const LabeledTextField: React.FC<LabeledTextFieldProps> = ({
       onChange={(e) => onChange(e.target.value)}
       size="small"
       margin="dense"
-      placeholder={placeholder}
-      multiline={multiline}
-      rows={rows}
-      type={type}
+      {...(placeholder === undefined ? {} : { placeholder })}
+      {...(multiline ? { multiline } : {})}
+      {...(rows === undefined ? {} : { rows })}
+      {...(type === undefined ? {} : { type })}
     />
   </LabeledField>
 );

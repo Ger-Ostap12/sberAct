@@ -36,7 +36,7 @@ describe('GuarantorSection', () => {
   });
 
   it('onRemove по кнопке удаления', () => {
-    const onRemove = jest.fn();
+    const onRemove = vi.fn();
     render(
       <GuarantorSection
         guarantors={[makeParty()]}
@@ -50,7 +50,7 @@ describe('GuarantorSection', () => {
   });
 
   it('onAdd по кнопке «Добавить поручителя»', () => {
-    const onAdd = jest.fn();
+    const onAdd = vi.fn();
     render(
       <GuarantorSection guarantors={[]} onUpdate={() => {}} onAdd={onAdd} onRemove={() => {}} />,
     );

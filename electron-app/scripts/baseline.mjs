@@ -74,9 +74,11 @@ const процессЭлектрона = ['main.js', 'preload.js', 'updater.js']
   }));
 
 function бандл() {
-  const каталог = path.join(ФРОНТ, 'build', 'static');
+  // Vite складывает сборку в build/assets (у CRA было build/static).
+  // Карты кода в счёт не берём: в установщик они не попадают.
+  const каталог = path.join(ФРОНТ, 'build', 'assets');
   if (!fs.existsSync(каталог)) return null;
-  const файлы = обойти(каталог);
+  const файлы = обойти(каталог).filter((ф) => !ф.endsWith('.map'));
   const байт = файлы.reduce((и, ф) => и + fs.statSync(ф).size, 0);
   return { файлов: файлы.length, байт };
 }
@@ -145,7 +147,7 @@ for (const ф of процессЭлектрона) {
 отчёт.push('|---|---|');
 отчёт.push(
   пакет
-    ? `| Бандл \`build/static\` | ${человеку(пакет.байт)} в ${пакет.файлов} файлах |`
+    ? `| Бандл \`build/assets\` | ${человеку(пакет.байт)} в ${пакет.файлов} файлах |`
     : '| Бандл | не собран (`npm run build`) |',
 );
 отчёт.push(

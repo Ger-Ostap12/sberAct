@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest';
 import { webApi, resetLiveBase, fileNameFromResponse } from '../webApi';
 
 // Мокаем сеть и браузерные API скачивания.
@@ -12,16 +13,16 @@ const okBlob = (headers: Record<string, string> = {}) =>
   }) as unknown as Response;
 
 beforeEach(() => {
-  (global as any).URL.createObjectURL = jest.fn(() => 'blob:mock');
-  (global as any).URL.revokeObjectURL = jest.fn();
-  jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  (global as any).URL.createObjectURL = vi.fn(() => 'blob:mock');
+  (global as any).URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   resetLiveBase(); // выбранный хост живёт в модуле — иначе тесты цепляются друг за друга
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 describe('webApi.analyzeDocument', () => {
   it('POST /analyze-document с FormData из File', async () => {
-    const fetchMock = jest.fn(async () => okJson({ success: true, data: { x: 1 } }));
+    const fetchMock = vi.fn(async () => okJson({ success: true, data: { x: 1 } }));
     (global as any).fetch = fetchMock;
 
     const res = await webApi.analyzeDocument(new File(['x'], 'zayavlenie.docx'));
@@ -34,7 +35,7 @@ describe('webApi.analyzeDocument', () => {
   });
 
   it('флаг LLM-проверки уходит в FormData', async () => {
-    const fetchMock = jest.fn(async () => okJson({ success: true }));
+    const fetchMock = vi.fn(async () => okJson({ success: true }));
     (global as any).fetch = fetchMock;
 
     await webApi.analyzeDocument(new File(['x'], 'z.docx'), false);
@@ -47,7 +48,7 @@ describe('webApi.analyzeDocument', () => {
   });
 
   it('без флага проверка считается включённой', async () => {
-    const fetchMock = jest.fn(async () => okJson({ success: true }));
+    const fetchMock = vi.fn(async () => okJson({ success: true }));
     (global as any).fetch = fetchMock;
     await webApi.analyzeDocument(new File(['x'], 'z.docx'));
     const [, opts] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
@@ -55,14 +56,14 @@ describe('webApi.analyzeDocument', () => {
   });
 
   it('выбор из диалога приложения в браузере не поддержан', async () => {
-    (global as any).fetch = jest.fn();
+    (global as any).fetch = vi.fn();
     await expect(webApi.analyzeDocument({ id: 'f1', name: 'f.docx' })).rejects.toThrow(/браузере/);
   });
 });
 
 describe('webApi.analyzeText', () => {
   it('флаг LLM-проверки уходит в тело', async () => {
-    const fetchMock = jest.fn(async () => okJson({ success: true }));
+    const fetchMock = vi.fn(async () => okJson({ success: true }));
     (global as any).fetch = fetchMock;
 
     await webApi.analyzeText('текст', 3, false);
@@ -80,7 +81,7 @@ describe('webApi.getBanks', () => {
     const banks = [
       { display: 'Сбербанк', inn: '1', ogrn: '2', address: 'a', aliases: ['сбербанк'] },
     ];
-    const fetchMock = jest.fn(async () => okJson(banks));
+    const fetchMock = vi.fn(async () => okJson(banks));
     (global as any).fetch = fetchMock;
 
     const res = await webApi.getBanks();
@@ -93,7 +94,7 @@ describe('webApi.getBanks', () => {
 
 describe('webApi.generateDocument', () => {
   it('POST /generate-document с JSON', async () => {
-    const fetchMock = jest.fn(async () => okJson({ success: true, document_id: 'd1' }));
+    const fetchMock = vi.fn(async () => okJson({ success: true, document_id: 'd1' }));
     (global as any).fetch = fetchMock;
 
     const res = await webApi.generateDocument({ template_type: 't', data: {} });
@@ -107,7 +108,7 @@ describe('webApi.generateDocument', () => {
 
 describe('webApi.downloadAllDocuments', () => {
   it('скачивает ZIP как blob и возвращает success', async () => {
-    (global as any).fetch = jest.fn(async () => okBlob());
+    (global as any).fetch = vi.fn(async () => okBlob());
     const res = await webApi.downloadAllDocuments({ document_ids: 'a,b', download_path: '' });
     expect(res.success).toBe(true);
     expect((global as any).URL.createObjectURL).toHaveBeenCalled();
@@ -115,7 +116,7 @@ describe('webApi.downloadAllDocuments', () => {
   });
 
   it('ошибка backend → success:false', async () => {
-    (global as any).fetch = jest.fn(
+    (global as any).fetch = vi.fn(
       async () =>
         ({
           ok: false,
@@ -143,7 +144,7 @@ describe('fetchBackend — выбор хоста', () => {
   it('HTTP-ошибка живого хоста НЕ уводит перебор дальше', async () => {
     // Регрессия: 502 от 127.0.0.1 гнал запрос на localhost и wsl.localhost,
     // и наружу летела ошибка от последнего — настоящая причина терялась.
-    const fetchMock = jest.fn(
+    const fetchMock = vi.fn(
       async () =>
         ({
           ok: false,
@@ -162,7 +163,7 @@ describe('fetchBackend — выбор хоста', () => {
   it('протухшее keep-alive соединение: вторая попытка на ТОТ ЖЕ хост спасает', async () => {
     // Регрессия: после простоя браузер переиспользует закрытый сокет, POST падает
     // без ответа. Сам он неидемпотентные запросы не повторяет — повторяем мы.
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(netFail) // протухший сокет
       .mockImplementationOnce(async () => okJson([{ display: 'Сбер' }]));
@@ -171,12 +172,12 @@ describe('fetchBackend — выбор хоста', () => {
     await expect(webApi.getBanks()).resolves.toEqual([{ display: 'Сбер' }]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     // Оба раза — в ПЕРВЫЙ хост, а не уход на соседний
-    expect(String(fetchMock.mock.calls[0][0])).toContain(FIRST);
-    expect(String(fetchMock.mock.calls[1][0])).toContain(FIRST);
+    expect(String(fetchMock.mock.calls[0]![0])).toContain(FIRST);
+    expect(String(fetchMock.mock.calls[1]![0])).toContain(FIRST);
   });
 
   it('хост молчит дважды — уходим на следующий', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(netFail)
       .mockImplementationOnce(netFail)
@@ -185,11 +186,11 @@ describe('fetchBackend — выбор хоста', () => {
 
     await expect(webApi.getBanks()).resolves.toEqual([{ display: 'Сбер' }]);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(String(fetchMock.mock.calls[2][0])).toContain(SECOND);
+    expect(String(fetchMock.mock.calls[2]![0])).toContain(SECOND);
   });
 
   it('живой хост запоминается: второй запрос идёт сразу в него', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(netFail) // 127.0.0.1 молчит
       .mockImplementationOnce(netFail) // и со второй попытки тоже
@@ -200,11 +201,11 @@ describe('fetchBackend — выбор хоста', () => {
     await webApi.getBanks(); // должен пойти сразу в localhost
 
     expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(String(fetchMock.mock.calls[3][0])).toContain(SECOND);
+    expect(String(fetchMock.mock.calls[3]![0])).toContain(SECOND);
   });
 
   it('все хосты мертвы — наружу сетевая ошибка', async () => {
-    const fetchMock = jest.fn(netFail);
+    const fetchMock = vi.fn(netFail);
     (global as any).fetch = fetchMock;
 
     await expect(webApi.getBanks()).rejects.toThrow(/Failed to fetch/);
@@ -220,7 +221,7 @@ describe('fetchBackend — что можно повторять', () => {
   it('неидемпотентный POST не повторяется: одна попытка на хост', async () => {
     // Сетевой сбой ПОСЛЕ того, как сервер принял /convert/scan, неотличим от
     // сбоя до — повтор породил бы вторую OCR-задачу на том же документе.
-    const fetchMock = jest.fn(netFail);
+    const fetchMock = vi.fn(netFail);
     (global as any).fetch = fetchMock;
 
     await expect(webApi.convertScan(pdf())).rejects.toThrow(/Failed to fetch/);
@@ -231,7 +232,7 @@ describe('fetchBackend — что можно повторять', () => {
     // Ради него ретрай и вводился: после простоя первый запрос уходит в
     // протухший keep-alive сокет. Повторный запуск уже запущенного конвертера
     // ничего не ломает.
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(netFail)
       .mockImplementationOnce(async () => okJson({ ok: true }));
@@ -239,12 +240,12 @@ describe('fetchBackend — что можно повторять', () => {
 
     await expect(webApi.converterStart()).resolves.toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[1][0])).toContain(FIRST);
+    expect(String(fetchMock.mock.calls[1]![0])).toContain(FIRST);
   });
 
   it('при известном живом хосте неидемпотентный POST не уходит на его псевдонимы', async () => {
     // 127.0.0.1 и localhost — ОДИН backend: уход на соседа это тот же дубль.
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(async () => okJson([])) // GET /banks — хост найден
       .mockImplementation(netFail);
@@ -258,7 +259,7 @@ describe('fetchBackend — что можно повторять', () => {
   it('после простоя перед неповторяемым POST идёт прогрев GET /health', async () => {
     // Прогрев принимает на себя удар о протухший сокет вместо самого POST —
     // так неповторяемый запрос сохраняет устойчивость, не рискуя дублем.
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(async () => okJson([])) // GET /banks — контакт есть
       .mockImplementationOnce(netFail) // прогрев напоролся на протухший сокет
@@ -267,16 +268,16 @@ describe('fetchBackend — что можно повторять', () => {
     (global as any).fetch = fetchMock;
 
     await webApi.getBanks();
-    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000); // прошла минута
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000); // прошла минута
     await expect(webApi.convertNative(pdf())).resolves.toEqual({ job_id: 'j1' });
 
     expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(String(fetchMock.mock.calls[1][0])).toContain('/health');
-    expect(String(fetchMock.mock.calls[3][0])).toContain('/convert/native');
+    expect(String(fetchMock.mock.calls[1]![0])).toContain('/health');
+    expect(String(fetchMock.mock.calls[3]![0])).toContain('/convert/native');
   });
 
   it('без простоя прогрева нет — лишнего запроса не появляется', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(async () => okJson([]))
       .mockImplementationOnce(async () => okJson({ job_id: 'j1' }));
@@ -297,23 +298,23 @@ describe('job_key — повтор без второй конвертации', 
   const bodyOf = (call: unknown[]) => (call[1] as RequestInit).body as FormData;
 
   it('ключ уходит в теле запроса /convert/scan', async () => {
-    const fetchMock = jest.fn(async () => okJson({ job_id: 'j1' }));
+    const fetchMock = vi.fn(async () => okJson({ job_id: 'j1' }));
     (global as any).fetch = fetchMock;
 
     await webApi.convertScan(pdf(), { iim: true }, 'key-123');
-    expect(bodyOf(fetchMock.mock.calls[0]).get('job_key')).toBe('key-123');
+    expect(bodyOf(fetchMock.mock.calls[0]!).get('job_key')).toBe('key-123');
   });
 
   it('ключ уходит в теле запроса /convert/native', async () => {
-    const fetchMock = jest.fn(async () => okJson({ job_id: 'j2' }));
+    const fetchMock = vi.fn(async () => okJson({ job_id: 'j2' }));
     (global as any).fetch = fetchMock;
 
     await webApi.convertNative(pdf(), 'key-456');
-    expect(bodyOf(fetchMock.mock.calls[0]).get('job_key')).toBe('key-456');
+    expect(bodyOf(fetchMock.mock.calls[0]!).get('job_key')).toBe('key-456');
   });
 
   it('С ключом сорвавшийся POST повторяется на тот же хост', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementationOnce(netFail)
       .mockImplementationOnce(async () => okJson({ job_id: 'j3', reused: true }));
@@ -324,12 +325,12 @@ describe('job_key — повтор без второй конвертации', 
       reused: true,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[1][0])).toContain(FIRST);
+    expect(String(fetchMock.mock.calls[1]![0])).toContain(FIRST);
   });
 
   it('БЕЗ ключа повтора на тот же хост нет — одна попытка на хост', async () => {
     // Та же защита, что была: без ключа повтор означает вторую OCR-задачу.
-    const fetchMock = jest.fn(netFail);
+    const fetchMock = vi.fn(netFail);
     (global as any).fetch = fetchMock;
 
     await expect(webApi.convertScan(pdf())).rejects.toThrow(/Failed to fetch/);
@@ -361,24 +362,24 @@ describe('fileNameFromResponse', () => {
 });
 
 it('сбор диагностики не зависает вместе с недоступным backend', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { getBackendDiagnostics } = await import('../webApi');
-  global.fetch = jest.fn(
+  global.fetch = vi.fn(
     (_url: RequestInfo | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
         const abort = () => reject(new DOMException('Aborted', 'AbortError'));
         if (init?.signal?.aborted) abort();
         else init?.signal?.addEventListener('abort', abort, { once: true });
       }),
-  ) as jest.MockedFunction<typeof fetch>;
+  ) as MockedFunction<typeof fetch>;
   try {
     const request = getBackendDiagnostics().catch((error) => error as Error);
-    jest.advanceTimersByTime(2100);
+    vi.advanceTimersByTime(2100);
     const error = await request;
     expect(error).toBeInstanceOf(Error);
     expect(global.fetch).toHaveBeenCalled();
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });
 
@@ -394,9 +395,9 @@ describe('мост Electron: запрос выполняет main', () => {
   });
 
   it('в десктопе fetch из окна не идёт вовсе: адрес и токен знает main', async () => {
-    const backendRequest = jest.fn(async () => answer({ running: true }));
+    const backendRequest = vi.fn(async () => answer({ running: true }));
     (window as any).electronAPI = { backendRequest };
-    const fetchMock = jest.fn();
+    const fetchMock = vi.fn();
     (global as any).fetch = fetchMock;
 
     await webApi.converterStatus();
@@ -408,9 +409,9 @@ describe('мост Electron: запрос выполняет main', () => {
   });
 
   it('FormData раскладывается на поля и байты: через IPC объект File не ходит', async () => {
-    const backendRequest = jest.fn(async () => answer({ success: true }));
+    const backendRequest = vi.fn(async () => answer({ success: true }));
     (window as any).electronAPI = { backendRequest };
-    (global as any).fetch = jest.fn();
+    (global as any).fetch = vi.fn();
 
     await webApi.analyzeDocument(new File([new Uint8Array([80, 75])], 'заявление.docx'));
 
@@ -421,18 +422,18 @@ describe('мост Electron: запрос выполняет main', () => {
           body: { kind: string; fields: [string, string][]; files: { name: string }[] };
         },
       ][]
-    )[0][0] as {
+    )[0]![0] as {
       path: string;
       body: { kind: string; fields: [string, string][]; files: { name: string }[] };
     };
     expect(descriptor.path).toBe('/analyze-document');
     expect(descriptor.body.kind).toBe('multipart');
     expect(descriptor.body.fields).toEqual([['llm', 'true']]);
-    expect(descriptor.body.files[0].name).toBe('заявление.docx');
+    expect(descriptor.body.files[0]!.name).toBe('заявление.docx');
   });
 
   it('строка запроса уезжает отдельным полем, а не внутри пути', async () => {
-    const backendRequest = jest.fn(async () => answer({ lines: [] }));
+    const backendRequest = vi.fn(async () => answer({ lines: [] }));
     (window as any).electronAPI = { backendRequest };
 
     await webApi.convertLog('abc123', 50);

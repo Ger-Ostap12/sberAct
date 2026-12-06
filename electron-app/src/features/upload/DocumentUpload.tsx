@@ -54,9 +54,8 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
-      if (acceptedFiles.length === 0) return;
-
       const file = acceptedFiles[0];
+      if (!file) return;
 
       // Проверяем тип файла (.docx или .pdf)
       const nameLower = file.name.toLowerCase();

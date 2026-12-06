@@ -29,7 +29,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 export interface MortgagePackageInput {
-  mortgageKind?: MortgageKind;
+  mortgageKind?: MortgageKind | undefined;
   fields?: Record<string, string | undefined>;
 }
 

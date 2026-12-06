@@ -28,7 +28,7 @@ it('не передаёт неверную дату в генерацию, по�
     rawText: '',
     metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
   };
-  const done = jest.fn();
+  const done = vi.fn();
   render(
     <DocumentAnalysis
       documentData={documentData}
@@ -60,7 +60,7 @@ it('не передаёт неверную дату в генерацию, по�
   expect(next).toBeEnabled();
   fireEvent.click(next);
   expect(done).toHaveBeenCalledTimes(1);
-  expect(done.mock.calls[0][0].fields).toMatchObject({
+  expect(done.mock.calls[0]![0].fields).toMatchObject({
     date: '2024-02-29',
     courtHearingDateTime99: '2026-04-12T14:30',
     objectionsDeadline18: 'в течение 30 дней',

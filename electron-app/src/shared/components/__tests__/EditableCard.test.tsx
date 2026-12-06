@@ -14,7 +14,7 @@ describe('EditableCard', () => {
   });
 
   it('вызывает onRemove по клику на кнопку удаления', () => {
-    const onRemove = jest.fn();
+    const onRemove = vi.fn();
     render(
       <EditableCard title="Залог 2" onRemove={onRemove} removeLabel="Удалить залог">
         <div />

@@ -10,25 +10,25 @@ import {
 import { webApi } from '../webApi';
 
 const makeApi = () => ({
-  isReady: jest.fn(() => true),
-  selectFile: jest.fn(),
-  saveFile: jest.fn(),
-  readFile: jest.fn(),
-  analyzeDocument: jest.fn(async () => ({ success: true }) as any),
-  generateDocument: jest.fn(async () => ({ success: true, document_id: 'x' })),
-  getTemplates: jest.fn(),
-  getBanks: jest.fn(async () => []),
-  downloadDocument: jest.fn(async () => ({ success: true })),
-  downloadAllDocuments: jest.fn(async () => ({ success: true, filePath: '/tmp/a' })),
-  getDownloadPaths: jest.fn(),
-  getExtractedData: jest.fn(),
-  toggleDevTools: jest.fn(),
+  isReady: vi.fn(() => true),
+  selectFile: vi.fn(),
+  saveFile: vi.fn(),
+  readFile: vi.fn(),
+  analyzeDocument: vi.fn(async () => ({ success: true }) as any),
+  generateDocument: vi.fn(async () => ({ success: true, document_id: 'x' })),
+  getTemplates: vi.fn(),
+  getBanks: vi.fn(async () => []),
+  downloadDocument: vi.fn(async () => ({ success: true })),
+  downloadAllDocuments: vi.fn(async () => ({ success: true, filePath: '/tmp/a' })),
+  getDownloadPaths: vi.fn(),
+  getExtractedData: vi.fn(),
+  toggleDevTools: vi.fn(),
 });
 
 afterEach(() => {
   delete (window as any).electronAPI;
   delete (window as any).openDevTools;
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('hasElectronAPI', () => {
@@ -129,14 +129,14 @@ describe('toggleDevTools', () => {
   });
 
   it('фолбэк на window.openDevTools', () => {
-    const openDevTools = jest.fn();
+    const openDevTools = vi.fn();
     (window as any).openDevTools = openDevTools;
     toggleDevTools();
     expect(openDevTools).toHaveBeenCalled();
   });
 
   it('warn когда ничего не доступно', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     toggleDevTools();
     expect(warn).toHaveBeenCalled();
   });

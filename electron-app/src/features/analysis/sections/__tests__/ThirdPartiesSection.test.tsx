@@ -41,7 +41,7 @@ describe('ThirdPartiesSection — ОГРН по режиму', () => {
   });
 
   it('ипотека: правка ОГРН вызывает onUpdate', () => {
-    const onUpdate = jest.fn();
+    const onUpdate = vi.fn();
     render(
       <ThirdPartiesSection
         thirdParties={[tp({ ogrn: '1027700132195' })]}

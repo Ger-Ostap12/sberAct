@@ -31,16 +31,16 @@ interface FinancesSectionProps {
   editedFields: Record<string, string>;
   onFieldChange: (field: string, value: string) => void;
   /** Разбивка «откуда число» для тултипа поля (только не-ФНС). */
-  financeBreakdown?: FinanceBreakdown;
+  financeBreakdown?: FinanceBreakdown | undefined;
   /** Уровень доверия по полям (backend `fieldQuality`): поля уровня 'low'
    *  обводятся и получают тултип с причиной. Денежные поля — главная жертва
    *  чужого текста, поэтому подсветка здесь нужнее всего. */
-  fieldQuality?: Record<string, FieldQuality>;
+  fieldQuality?: Record<string, FieldQuality> | undefined;
   /** Режим формы. В ипотеке добавляется вычисляемая «Итоговая сумма»
    *  (Общая сумма долга + банкротная госпошлина). */
-  mode?: 'bankruptcy' | 'mortgage';
+  mode?: 'bankruptcy' | 'mortgage' | undefined;
   /** Вид ипотеки. При 'military' блок финансов — поля военной ипотеки (ЦЖЗ). */
-  mortgageKind?: MortgageKind;
+  mortgageKind?: MortgageKind | undefined;
 }
 
 /** Оставляет только цифры/точку/запятую (сырое значение суммы). */
@@ -52,8 +52,8 @@ const rawAmount = (value: string) => value.replace(/[^\d.,]/g, '').replace(',', 
  * ребёнка как есть. Тултип — при наведении.
  */
 const BreakdownTip: React.FC<{
-  addends?: string[];
-  total?: string;
+  addends?: string[] | undefined;
+  total?: string | undefined;
   children: React.ReactElement;
 }> = ({ addends, total, children }) => {
   if (!addends || addends.length < 1) return children;
@@ -379,7 +379,7 @@ const CzzMilitaryFinances: React.FC<{
               onChange={(value) =>
                 onFieldChange(String(field), isDate ? fromInputDate(value) : value)
               }
-              InputLabelProps={isDate ? { shrink: true } : undefined}
+              {...(isDate ? { InputLabelProps: { shrink: true } } : {})}
             />
           </Grid>
         ))}
@@ -523,7 +523,7 @@ const FinancesSection: React.FC<FinancesSectionProps> = ({
   // относится к тому, что видит юрист.
   const qAny = (...fields: string[]) =>
     fields.map((f) => fieldQuality?.[f]).find((item) => item?.level === 'low') ||
-    fieldQuality?.[fields[0]];
+    (fields[0] ? fieldQuality?.[fields[0]] : undefined);
 
   const stateDutyLabel = isMortgage ? 'Госпошлина:' : 'Банкротная госпошлина:';
   // Длинная банкротная метка в overlap-стиле наезжает на инпут; в ипотеке —

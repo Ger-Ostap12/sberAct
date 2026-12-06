@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
@@ -99,15 +100,15 @@ describe('подсписок «Отложение»', () => {
 
 describe('оба отложения уезжают в бэкенд', () => {
   // Форма пускает дальше только после явного выбора лица.
-  const продолжить = (onDone: jest.Mock) => {
+  const продолжить = (onDone: Mock) => {
     fireEvent.click(screen.getByRole('radio', { name: 'Физ.лицо' }));
     fireEvent.click(screen.getByRole('button', { name: /Продолжить|Перейти/ }));
     expect(onDone).toHaveBeenCalled();
-    return String(onDone.mock.calls[0][0].fields?.selectedActsIds || '').split(',');
+    return String(onDone.mock.calls[0]![0].fields?.selectedActsIds || '').split(',');
   };
 
   it('в списке актов есть оба id', () => {
-    const onDone = jest.fn();
+    const onDone = vi.fn();
     renderForm(onDone);
     const ids = продолжить(onDone);
     expect(ids).toContain('intermediate_postponement');
@@ -115,7 +116,7 @@ describe('оба отложения уезжают в бэкенд', () => {
   });
 
   it('снятый акт не уезжает', () => {
-    const onDone = jest.fn();
+    const onDone = vi.fn();
     renderForm(onDone);
     fireEvent.click(checkbox('Отложение 3 лицо'));
     const ids = продолжить(onDone);

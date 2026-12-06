@@ -62,13 +62,13 @@ export interface ConvertClassifyResult {
 
 /** Флаги скан-режима конвертера (form-поля POST /convert/scan). */
 export interface ConvertScanFlags {
-  no_highlight?: boolean;
-  word_order?: boolean;
-  iim?: boolean;
-  ink_bold?: boolean;
-  ocr_preprocess?: boolean;
+  no_highlight?: boolean | undefined;
+  word_order?: boolean | undefined;
+  iim?: boolean | undefined;
+  ink_bold?: boolean | undefined;
+  ocr_preprocess?: boolean | undefined;
   /** Разовое переопределение ресурсного профиля (auto|lean|balanced|full). */
-  profile?: string;
+  profile?: string | undefined;
 }
 
 /** Одна подсказка теневого LLM-слоя. Ничего не подставляет — только сигнал. */
@@ -354,7 +354,7 @@ export interface ElectronAPI {
   /** Остановка sidecar-процесса (освобождает память после convert-шага). */
   converterStop: () => Promise<{ ok: boolean }>;
   converterStatus: () => Promise<ConverterProcessStatus>;
-  /** Версия приложения (десктоп — app.getVersion(); браузер — REACT_APP_VERSION). */
+  /** Версия приложения (десктоп — app.getVersion(); браузер — VITE_APP_VERSION). */
   getAppVersion: () => Promise<string>;
 
   // --- Офлайн-обновление с флешки (только десктоп; в браузере отсутствуют) ---
@@ -616,7 +616,7 @@ export const journalAppend = (rows: unknown[]): Promise<void> => webApi.journalA
 
 export const journalText = (): Promise<string> => webApi.journalText!();
 
-/** Версия приложения (десктоп — из main-процесса; браузер — REACT_APP_VERSION). */
+/** Версия приложения (десктоп — из main-процесса; браузер — VITE_APP_VERSION). */
 export const getAppVersion = (): Promise<string> =>
   guarded('Не удалось выполнить действие.', () => getApi().getAppVersion());
 

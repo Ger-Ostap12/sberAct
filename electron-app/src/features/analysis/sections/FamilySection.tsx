@@ -32,7 +32,7 @@ const Текст: React.FC<{
     </Typography>
     <FieldInput
       fullWidth
-      multiline={multiline}
+      {...(multiline ? { multiline } : {})}
       value={editedFields[field] || ''}
       onChange={(значение) => onFieldChange(field, значение)}
       size="small"

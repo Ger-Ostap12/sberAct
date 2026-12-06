@@ -8,11 +8,14 @@ export default class DiagnosticsBoundary extends React.Component<
   React.PropsWithChildren,
   { error: unknown; failure: BackendFailure | null }
 > {
-  state: { error: unknown; failure: BackendFailure | null } = { error: null, failure: null };
+  override state: { error: unknown; failure: BackendFailure | null } = {
+    error: null,
+    failure: null,
+  };
   static getDerivedStateFromError(error: unknown) {
     return { error };
   }
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
+  override componentDidCatch(error: Error, info: React.ErrorInfo) {
     const failure = recordFailure(error, 'Не удалось отобразить экран.');
     if (info.componentStack)
       appendEvent({
@@ -25,7 +28,7 @@ export default class DiagnosticsBoundary extends React.Component<
       });
     this.setState({ failure });
   }
-  render() {
+  override render() {
     if (this.state.error)
       return (
         <Alert severity="error">

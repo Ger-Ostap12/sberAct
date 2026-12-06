@@ -17,7 +17,7 @@ export const formatJudgeName = (fullName: string): string => {
   }
 
   // Фамилия - первое слово
-  const lastName = parts[0];
+  const lastName = parts[0] ?? '';
 
   // Имя и отчество - остальные слова
   const firstName = parts[1] || '';

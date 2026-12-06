@@ -1,11 +1,12 @@
+import type { MockedFunction } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useBanks } from '../useBanks';
 import * as api from '../../../../services/electronApi';
 
-jest.mock('../../../../services/electronApi');
-const mockedGetBanks = api.getBanks as jest.MockedFunction<typeof api.getBanks>;
+vi.mock('../../../../services/electronApi');
+const mockedGetBanks = api.getBanks as MockedFunction<typeof api.getBanks>;
 
-afterEach(() => jest.clearAllMocks());
+afterEach(() => vi.clearAllMocks());
 
 describe('useBanks', () => {
   it('загружает банки с бэкенда и отдаёт список', async () => {
@@ -21,7 +22,7 @@ describe('useBanks', () => {
   });
 
   it('при ошибке бэкенда остаётся пустой список', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     mockedGetBanks.mockRejectedValue(new Error('backend down'));
 
     const { result } = renderHook(() => useBanks());

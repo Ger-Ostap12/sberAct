@@ -37,7 +37,7 @@ it('в форме ДДУ передаёт выбор требований и о�
     rawText: '',
     metadata: { pageCount: 1, wordCount: 1, language: 'ru' },
   };
-  const complete = jest.fn();
+  const complete = vi.fn();
   render(
     <DocumentAnalysis
       documentData={document}
@@ -65,7 +65,7 @@ it('в форме ДДУ передаёт выбор требований и о�
   );
   fireEvent.click(next);
   expect(complete).toHaveBeenCalledTimes(1);
-  expect(complete.mock.calls[0][0].fields).toMatchObject({
+  expect(complete.mock.calls[0]![0].fields).toMatchObject({
     selectedMortgageKind: 'ddu',
     mortgageAwardTermination: 'false',
     mortgageAwardDebt: 'true',
@@ -77,5 +77,5 @@ it('в форме ДДУ передаёт выбор требований и о�
   fireEvent.click(screen.getByRole('radio', { name: 'Удовлетворить полностью' }));
   expect(screen.queryByLabelText('Присуждённая неустойка за проценты')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Неустойка за просроченные проценты')).toBeInTheDocument();
-  // Форма в 1700 строк рендерится несколько раз: пяти секунд jest не хватает.
+  // Форма в 1700 строк рендерится несколько раз: пяти секунд по умолчанию не хватает.
 }, 20000);

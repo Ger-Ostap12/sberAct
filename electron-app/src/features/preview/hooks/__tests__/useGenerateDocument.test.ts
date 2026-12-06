@@ -1,11 +1,12 @@
+import type { MockedFunction } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGenerateDocument } from '../useGenerateDocument';
 import * as api from '../../../../services/electronApi';
 import { ExtractedData, TemplateType } from '../../../../types';
 
-jest.mock('../../../../services/electronApi');
-const mockedGenerate = api.generateDocument as jest.MockedFunction<typeof api.generateDocument>;
-const mockedJournal = api.journalAppend as jest.MockedFunction<typeof api.journalAppend>;
+vi.mock('../../../../services/electronApi');
+const mockedGenerate = api.generateDocument as MockedFunction<typeof api.generateDocument>;
+const mockedJournal = api.journalAppend as MockedFunction<typeof api.journalAppend>;
 
 const baseData = (): ExtractedData => ({
   documentType: 'rtk_application',
@@ -24,7 +25,7 @@ const template: TemplateType = {
   fields: [],
 };
 
-afterEach(() => jest.clearAllMocks());
+afterEach(() => vi.clearAllMocks());
 
 describe('useGenerateDocument', () => {
   it('один документ: заполняет documentId/documentPath и зовёт onDocumentGenerated', async () => {
@@ -33,7 +34,7 @@ describe('useGenerateDocument', () => {
       document_id: 'doc1',
       file_path: '/out/act.docx',
     });
-    const onGenerated = jest.fn();
+    const onGenerated = vi.fn();
     const { result } = renderHook(() => useGenerateDocument(baseData(), template, onGenerated));
 
     await act(async () => {
@@ -56,7 +57,7 @@ describe('useGenerateDocument', () => {
       document_ids: ['a', 'b'],
       count: 2,
     });
-    const onGenerated = jest.fn();
+    const onGenerated = vi.fn();
     const { result } = renderHook(() => useGenerateDocument(baseData(), template, onGenerated));
 
     await act(async () => {
@@ -75,7 +76,7 @@ describe('useGenerateDocument', () => {
     mockedGenerate.mockResolvedValue({ success: true, document_id: 'x', file_path: 'p' });
     const data = baseData();
     data.fields.sourceDocumentType = 'legal_collection';
-    const { result } = renderHook(() => useGenerateDocument(data, template, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(data, template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
@@ -92,7 +93,7 @@ describe('useGenerateDocument', () => {
     const data = baseData();
     data.heirs = [{ id: 'h1', name: 'Иванова М.И.', address: 'г. Ростов-на-Дону' }];
     data.thirdParties = [{ id: 't1', name: 'Сидоров П.П.', birthDate: '05.05.1980' }];
-    const { result } = renderHook(() => useGenerateDocument(data, template, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(data, template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
@@ -109,7 +110,7 @@ describe('useGenerateDocument', () => {
 
   it('заинтересованных лиц нет → уезжают пустые массивы, не undefined', async () => {
     mockedGenerate.mockResolvedValue({ success: true, document_id: 'x', file_path: 'p' });
-    const { result } = renderHook(() => useGenerateDocument(baseData(), template, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(baseData(), template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
@@ -129,7 +130,7 @@ describe('useGenerateDocument', () => {
       count: 1,
       warnings: ['«Определение ВКЛ в РТК (реализация)» — файл шаблона не найден: ртк.docx'],
     });
-    const { result } = renderHook(() => useGenerateDocument(baseData(), template, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(baseData(), template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
@@ -155,13 +156,13 @@ describe('useGenerateDocument', () => {
     data.documentType = 'mortgage_claim';
     data.fields.selectedActsIds = 'physical_realization_decision,acceptance';
     data.fields.selectedActsData = '[{"id":"physical_realization_decision"}]';
-    const { result } = renderHook(() => useGenerateDocument(data, mortgageTpl, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(data, mortgageTpl, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
     });
 
-    const sent = mockedGenerate.mock.calls[0][0];
+    const sent = mockedGenerate.mock.calls[0]![0];
     expect(sent.template_type).toBe('mortgage');
     expect(sent.data.sourceDocumentType).toBe('mortgage_claim');
     expect(sent.data.selectedActsIds).toBeUndefined();
@@ -170,7 +171,7 @@ describe('useGenerateDocument', () => {
 
   it('ошибка backend → generationResult.error', async () => {
     mockedGenerate.mockResolvedValue({ success: false, error: 'boom' });
-    const { result } = renderHook(() => useGenerateDocument(baseData(), template, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(baseData(), template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
@@ -185,8 +186,8 @@ describe('useGenerateDocument', () => {
 
   it('исключение → generationResult.error из message', async () => {
     mockedGenerate.mockRejectedValue(new Error('network down'));
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    const { result } = renderHook(() => useGenerateDocument(baseData(), template, jest.fn()));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result } = renderHook(() => useGenerateDocument(baseData(), template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();
@@ -206,7 +207,7 @@ describe('журнал правок (7.13)', () => {
     const разбор = baseData();
     const итог = { ...baseData(), fields: { applicantName: 'ООО Одуванчик' } };
     const { result } = renderHook(() =>
-      useGenerateDocument(итог, template, jest.fn(), разбор, 'заявление.docx'),
+      useGenerateDocument(итог, template, vi.fn(), разбор, 'заявление.docx'),
     );
 
     await act(async () => {
@@ -214,13 +215,13 @@ describe('журнал правок (7.13)', () => {
     });
 
     expect(mockedJournal).toHaveBeenCalledTimes(1);
-    const rows = mockedJournal.mock.calls[0][0] as { field: string; final?: string }[];
+    const rows = mockedJournal.mock.calls[0]![0] as { field: string; final?: string }[];
     expect(rows.find((r) => r.field === 'applicantName')?.final).toBe('ООО Одуванчик');
   });
 
   it('без снимка разбора журнал не пишется, генерация идёт как обычно', async () => {
     mockedGenerate.mockResolvedValue({ success: true, document_id: 'd', file_path: '/a.docx' });
-    const { result } = renderHook(() => useGenerateDocument(baseData(), template, jest.fn()));
+    const { result } = renderHook(() => useGenerateDocument(baseData(), template, vi.fn()));
 
     await act(async () => {
       await result.current.generate();

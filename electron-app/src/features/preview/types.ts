@@ -4,15 +4,15 @@ import type { BackendFailure } from '../../shared/lib/convertErrors';
 /** Нормализованное состояние результата генерации (camelCase для UI). */
 export interface GenerationState {
   success: boolean;
-  documentId?: string;
-  documentPath?: string;
-  documents?: Record<string, unknown>;
-  documentIds?: string[];
-  count?: number;
-  error?: string;
-  failure?: BackendFailure;
+  documentId?: string | undefined;
+  documentPath?: string | undefined;
+  documents?: Record<string, unknown> | undefined;
+  documentIds?: string[] | undefined;
+  count?: number | undefined;
+  error?: string | undefined;
+  failure?: BackendFailure | undefined;
   /** Выбранные акты, которые сгенерировать не удалось (нет шаблона/ветки маппинга). */
-  warnings?: string[];
+  warnings?: string[] | undefined;
 }
 
 export interface DownloadMessage {

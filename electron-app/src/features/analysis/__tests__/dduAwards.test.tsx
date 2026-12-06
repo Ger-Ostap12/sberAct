@@ -62,7 +62,7 @@ it('передаёт правку второй неустойки и скрыв�
 });
 
 it('в финансовом блоке ДДУ вторая неустойка участвует в сверке', () => {
-  const change = jest.fn();
+  const change = vi.fn();
   const { rerender } = render(
     <FinancesSection
       mode="mortgage"

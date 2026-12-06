@@ -27,12 +27,12 @@ interface DebtorsSectionProps {
   /** Уровень доверия по полям (backend `fieldQuality`). Ключ записи —
    *  `debtors[N].address`: карточки строятся мимо `fields` (ловушка §J.3),
    *  поэтому у них СВОИ ключи, а не плоские имена полей. */
-  fieldQuality?: Record<string, FieldQuality>;
+  fieldQuality?: Record<string, FieldQuality> | undefined;
   /** Режим формы. В ипотеке роль называется «Ответчик» и добавляется паспорт. */
-  mode?: 'bankruptcy' | 'mortgage';
+  mode?: 'bankruptcy' | 'mortgage' | undefined;
   /** Предупреждение юристу: разбор дал больше одного должника. */
-  notice?: string | null;
-  dismissNotice?: () => void;
+  notice?: string | null | undefined;
+  dismissNotice?: (() => void) | undefined;
 }
 
 /**
@@ -59,7 +59,11 @@ const DebtorsSection: React.FC<DebtorsSectionProps> = ({
         {isMortgage ? 'Данные ответчика' : 'Данные должника'}
       </Typography>
       {notice && (
-        <Alert severity="warning" sx={{ mb: 2 }} onClose={dismissNotice}>
+        <Alert
+          severity="warning"
+          sx={{ mb: 2 }}
+          {...(dismissNotice ? { onClose: dismissNotice } : {})}
+        >
           {notice}
         </Alert>
       )}

@@ -1,15 +1,16 @@
+import type { MockedFunction } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDownloadDocument } from '../useDownloadDocument';
 import * as api from '../../../../services/electronApi';
 
-jest.mock('../../../../services/electronApi');
-const mockedOne = api.downloadDocument as jest.MockedFunction<typeof api.downloadDocument>;
-const mockedAll = api.downloadAllDocuments as jest.MockedFunction<typeof api.downloadAllDocuments>;
+vi.mock('../../../../services/electronApi');
+const mockedOne = api.downloadDocument as MockedFunction<typeof api.downloadDocument>;
+const mockedAll = api.downloadAllDocuments as MockedFunction<typeof api.downloadAllDocuments>;
 
 beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterEach(() => jest.clearAllMocks());
+afterEach(() => vi.clearAllMocks());
 
 describe('useDownloadDocument', () => {
   it('пакет: зовёт downloadAllDocuments и показывает путь сохранения', async () => {

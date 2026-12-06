@@ -6,6 +6,7 @@ const path = require('path');
 const vm = require('vm');
 const { EventEmitter } = require('events');
 const { createDiagnostics, redact, sanitize, reportedFailure } = require('../../electron-app/diagnostics');
+const { createBackendHttp } = require('../../electron-app/backendHttp');
 
 function removeFixture(dir) {
   const resolved = path.resolve(dir);
@@ -65,16 +66,28 @@ function preload(fetch) {
   return { api: exposed.electronAPI, ipc };
 }
 
-test('actual preload retains server reason and never repeats failed generation', async () => {
+// HTTP ушёл из preload в main (§U блок 1), но требование то же: причина отказа
+// доезжает до окна дословно, а неудачная генерация не повторяется.
+test('backend channel retains server reason and never repeats failed generation', async () => {
   let calls = 0;
-  const { api } = preload(async () => {
-    calls++;
-    return { ok: false, status: 422, text: async () => JSON.stringify({
-      detail: { message: 'Не найден шаблон определения.', code: 'TEMPLATES_UNAVAILABLE', incidentId: 'request-12345' },
-    }) };
+  const тело = JSON.stringify({
+    detail: { message: 'Не найден шаблон определения.', code: 'TEMPLATES_UNAVAILABLE', incidentId: 'request-12345' },
   });
-  await assert.rejects(api.generateDocument({ template_type: 'x', data: { a: 1 } }),
-    error => error.message.includes('Не найден шаблон определения.') && error.message.includes('request-12345'));
+  const http = createBackendHttp({
+    base: 'http://127.0.0.1:8000',
+    fetch: async () => {
+      calls++;
+      return new Response(тело, { status: 422, headers: { 'content-type': 'application/json' } });
+    },
+  });
+
+  const ответ = await http.request({
+    method: 'POST',
+    path: '/generate-document',
+    body: { kind: 'json', value: { template_type: 'x', data: { a: 1 } } },
+  });
+  assert.equal(ответ.status, 422);
+  assert.equal(new TextDecoder().decode(ответ.bytes), тело);
   assert.equal(calls, 1);
 });
 

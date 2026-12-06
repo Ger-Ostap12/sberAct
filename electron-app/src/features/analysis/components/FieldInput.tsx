@@ -12,7 +12,7 @@ type Props = Omit<TextFieldProps, 'value' | 'onChange'> & {
   value: string;
   onChange: (value: string) => void;
   /** Пауза в наборе, после которой значение уходит наверх. */
-  delay?: number;
+  delay?: number | undefined;
 };
 
 // forwardRef обязателен: MUI Tooltip вешает обработчики и ref на ребёнка,

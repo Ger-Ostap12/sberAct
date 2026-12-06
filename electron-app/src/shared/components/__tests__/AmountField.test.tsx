@@ -16,7 +16,7 @@ describe('AmountField — форматирование по blur', () => {
   });
 
   it('ввод через запятую → канон с точкой в onValueChange', () => {
-    const onValueChange = jest.fn();
+    const onValueChange = vi.fn();
     render(<AmountField value="" onValueChange={onValueChange} />);
     const input = screen.getByRole('textbox');
     fireEvent.focus(input);

@@ -20,7 +20,7 @@ export interface LlmChecksValue {
   checksDone: number;
   checksTotal: number;
   /** Поле, которое считается прямо сейчас. */
-  current?: string | null;
+  current?: string | null | undefined;
   /** Исход по полю; закрытые решением юриста не возвращаются. */
   resultFor: (field: string) => LlmCheckResult | undefined;
   /** Подставить значение проверки в поле — действие юриста. */

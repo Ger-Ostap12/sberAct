@@ -71,7 +71,7 @@ jobs:
       - name: Prepare NSIS
         run: node scripts/ci/prepare-nsis.js
       - name: Test CI helpers
-        run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js
+        run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js scripts/tests/package-files.test.js
       - name: Check frontend types
         run: '& .\electron-app\node_modules\.bin\tsc.cmd --noEmit -p electron-app/tsconfig.json'
       - name: Lint frontend
@@ -79,9 +79,10 @@ jobs:
       - name: Check frontend formatting
         run: npm --prefix electron-app run format:check
       - name: Test frontend
-        run: npm --prefix electron-app test -- --watchAll=false --runInBand --coverage
+        run: npm --prefix electron-app run test:ci
+      # Теперь это гейт, а не предупреждение: в прод-зависимостях после снятия
+      # react-scripts уязвимостей нет. Инструменты сборки сюда не входят.
       - name: Audit frontend dependencies
-        continue-on-error: true
         run: npm --prefix electron-app audit --omit=dev --audit-level=high
       - name: Test diagnostics
         run: npm run test:diagnostics
@@ -91,8 +92,6 @@ jobs:
         run: npm run test:installer
       - name: Build frontend
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        env:
-          CI: 'false'
         run: npm run build
       - name: Transfer built frontend
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

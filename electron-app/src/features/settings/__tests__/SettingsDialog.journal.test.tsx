@@ -1,14 +1,15 @@
+import type { MockedFunction } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SettingsDialog from '../SettingsDialog';
 import * as api from '../../../services/electronApi';
 
-jest.mock('../../../services/electronApi');
-jest.mock('../ConverterSettings', () => () => null);
-const mockedJournal = api.journalText as jest.MockedFunction<typeof api.journalText>;
+vi.mock('../../../services/electronApi');
+vi.mock('../ConverterSettings', () => ({ default: () => null }));
+const mockedJournal = api.journalText as MockedFunction<typeof api.journalText>;
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   // jsdom не умеет ни Blob-ссылки, ни сохранение файла.
   (URL as unknown as { createObjectURL: () => string }).createObjectURL = () => 'blob:1';
   (URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = () => undefined;
@@ -17,10 +18,10 @@ beforeEach(() => {
 describe('Настройки — выгрузка журнала правок', () => {
   it('отдаёт текст журнала файлом', async () => {
     mockedJournal.mockResolvedValue('время\tполе\n2026-11-30\tcourtName\n');
-    const click = jest
+    const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
-    render(<SettingsDialog open onClose={jest.fn()} />);
+    render(<SettingsDialog open onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Выгрузить журнал правок' }));
 
@@ -30,7 +31,7 @@ describe('Настройки — выгрузка журнала правок', 
 
   it('пустой журнал — честное сообщение, а не пустой файл', async () => {
     mockedJournal.mockResolvedValue('');
-    render(<SettingsDialog open onClose={jest.fn()} />);
+    render(<SettingsDialog open onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Выгрузить журнал правок' }));
 
@@ -39,7 +40,7 @@ describe('Настройки — выгрузка журнала правок', 
 
   it('отказ бэкенда не роняет настройки', async () => {
     mockedJournal.mockRejectedValue(new Error('503'));
-    render(<SettingsDialog open onClose={jest.fn()} />);
+    render(<SettingsDialog open onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Выгрузить журнал правок' }));
 
@@ -48,7 +49,7 @@ describe('Настройки — выгрузка журнала правок', 
 
   it('рядом с кнопкой сказано, что файл локальный и с персональными данными', () => {
     mockedJournal.mockResolvedValue('');
-    render(<SettingsDialog open onClose={jest.fn()} />);
+    render(<SettingsDialog open onClose={vi.fn()} />);
     expect(screen.getByText(/никуда не отправляется/)).toBeInTheDocument();
   });
 });

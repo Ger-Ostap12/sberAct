@@ -86,7 +86,7 @@ describe('MortgagePropertySection', () => {
   });
 
   it('onUpdate при правке начальной цены (с индексом карточки)', () => {
-    const onUpdate = jest.fn();
+    const onUpdate = vi.fn();
     render(
       <MortgagePropertySection
         mortgageProperties={[
@@ -105,7 +105,7 @@ describe('MortgagePropertySection', () => {
   });
 
   it('кнопка «Добавить предмет ипотеки» вызывает onAdd', () => {
-    const onAdd = jest.fn();
+    const onAdd = vi.fn();
     render(
       <MortgagePropertySection
         mortgageProperties={[makeProperty()]}
@@ -119,7 +119,7 @@ describe('MortgagePropertySection', () => {
   });
 
   it('крестик удаления вызывает onRemove с индексом', () => {
-    const onRemove = jest.fn();
+    const onRemove = vi.fn();
     render(
       <MortgagePropertySection
         mortgageProperties={[makeProperty(), makeProperty({ id: 'mp-2' })]}
@@ -129,7 +129,7 @@ describe('MortgagePropertySection', () => {
       />,
     );
     const buttons = screen.getAllByLabelText('Удалить предмет ипотеки');
-    fireEvent.click(buttons[1]);
+    fireEvent.click(buttons[1]!);
     expect(onRemove).toHaveBeenCalledWith(1);
   });
 });

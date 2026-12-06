@@ -10,15 +10,17 @@ export type FailureKind = 'offline' | 'server' | 'notfound' | 'gone' | 'http' | 
 export interface BackendFailure {
   /** Что показать пользователю. */
   message: string;
+  // `| undefined` явно: поля собираются из ответа, где их может не быть,
+  // и при exactOptionalPropertyTypes отсутствие и undefined — разные вещи.
   /** Что с этим делать — отдельной строкой под сообщением. */
-  hint?: string;
+  hint?: string | undefined;
   /** Машинный код конвертера (NOT_A_PDF, CANCELLED и прочие). */
-  code?: string;
-  status?: number;
-  incidentId?: string;
+  code?: string | undefined;
+  status?: number | undefined;
+  incidentId?: string | undefined;
   kind: FailureKind;
   /** Техническая подробность для лога, пользователю не показывается. */
-  raw?: string;
+  raw?: string | undefined;
 }
 
 /** Сервера нет вовсе: «Failed to fetch» — сообщение браузера, по нему юристу нечего делать. */
@@ -236,7 +238,7 @@ export function parseBackendError(e: unknown, fallback = 'Запрос не уд
   const http = HTTP_MESSAGE.exec(
     message.replace(/^Error invoking remote method [^:]+:\s*(?:Error:\s*)?/, ''),
   );
-  if (http) return fromBody(Number(http[1]), http[2], fallback);
+  if (http) return fromBody(Number(http[1]), http[2] ?? '', fallback);
 
   const local = localFailure(message);
   if (local) return local;

@@ -11,19 +11,19 @@ export interface Obligation {
   contractDate: string;
   obligationType: string;
   /** Период взыскания по обязательству (режим «Ипотека»): даты с / по. */
-  collectionPeriodFrom?: string;
-  collectionPeriodTo?: string;
+  collectionPeriodFrom?: string | undefined;
+  collectionPeriodTo?: string | undefined;
 }
 
 export interface ThirdParty {
   id: string;
   name: string;
-  birthDate?: string;
-  address?: string;
-  inn?: string;
+  birthDate?: string | undefined;
+  address?: string | undefined;
+  inn?: string | undefined;
   /** ОГРН (режим «Ипотека»): третье лицо — юрлицо. */
-  ogrn?: string;
-  snils?: string;
+  ogrn?: string | undefined;
+  snils?: string | undefined;
 }
 
 /** Кредитор из блока «Кредиторы:» заявления самобанкрота. Организация:
@@ -31,30 +31,30 @@ export interface ThirdParty {
 export interface Creditor {
   id: string;
   name: string;
-  address?: string;
-  inn?: string;
-  ogrn?: string;
+  address?: string | undefined;
+  inn?: string | undefined;
+  ogrn?: string | undefined;
 }
 
 export interface Heir {
   id: string;
   name: string;
-  address?: string;
+  address?: string | undefined;
 }
 
 export interface Debtor {
   id: string;
   name: string;
-  address?: string;
-  inn?: string;
-  ogrn?: string;
-  ogrnip?: string;
-  birthDate?: string;
-  birthPlace?: string;
-  snils?: string;
+  address?: string | undefined;
+  inn?: string | undefined;
+  ogrn?: string | undefined;
+  ogrnip?: string | undefined;
+  birthDate?: string | undefined;
+  birthPlace?: string | undefined;
+  snils?: string | undefined;
   /** Паспорт (режим «Ипотека», роль «Ответчик»): серия 4 цифры, номер 6 цифр. */
-  passportSeries?: string;
-  passportNumber?: string;
+  passportSeries?: string | undefined;
+  passportNumber?: string | undefined;
 }
 
 /** Категория дела верхнего уровня — выбирается пользователем в меню после анализа.
@@ -73,8 +73,8 @@ export type MortgageKind = 'civil' | 'military' | 'ddu';
 export interface PartyLite {
   id: string;
   name: string;
-  inn?: string;
-  address?: string;
+  inn?: string | undefined;
+  address?: string | undefined;
 }
 
 /** Предмет ипотеки (режим «Ипотека»): реквизиты одного заложенного объекта.
@@ -82,21 +82,21 @@ export interface PartyLite {
  *  чтобы поддержать несколько объектов в одном деле. */
 export interface MortgageProperty {
   id: string;
-  description?: string;
-  area?: string;
-  cadastralNumber?: string;
-  address?: string;
-  value?: string;
-  startingPrice?: string;
-  appraisalReport?: string;
+  description?: string | undefined;
+  area?: string | undefined;
+  cadastralNumber?: string | undefined;
+  address?: string | undefined;
+  value?: string | undefined;
+  startingPrice?: string | undefined;
+  appraisalReport?: string | undefined;
   /** Запись в ЕГРН (номер) и её дата. */
-  egrnRecord?: string;
-  egrnRecordDate?: string;
+  egrnRecord?: string | undefined;
+  egrnRecordDate?: string | undefined;
   /** Стратегия определения начальной продажной цены (НПЦ). */
-  npcStrategy?: string;
+  npcStrategy?: string | undefined;
   /** ДДУ (вид ипотеки 'ddu'): номер договора долевого участия и его дата. */
-  dduContract?: string;
-  dduDate?: string;
+  dduContract?: string | undefined;
+  dduDate?: string | undefined;
 }
 
 export type CollateralType = 'real_estate' | 'auto' | 'other';
@@ -107,19 +107,19 @@ export interface Collateral {
   objectName: string;
   collateralValue: string;
   /** Для недвижимости */
-  cadastralNumber?: string;
-  address?: string;
+  cadastralNumber?: string | undefined;
+  address?: string | undefined;
   /** Для авто */
-  vin?: string;
-  brandModel?: string;
+  vin?: string | undefined;
+  brandModel?: string | undefined;
   /** Для иного */
-  otherDescription?: string;
+  otherDescription?: string | undefined;
 }
 
 export interface RecommendedActs {
-  entityType?: EntityType;
-  collateralOption?: CollateralOption;
-  recommendedActIds?: string[];
+  entityType?: EntityType | undefined;
+  collateralOption?: CollateralOption | undefined;
+  recommendedActIds?: string[] | undefined;
 }
 
 /** Претензия контракта поля к извлечённому значению (backend: field_contract). */
@@ -142,77 +142,77 @@ export interface FieldQuality {
   /** Откуда значение, если слой это знает: 'registry' — справочник,
    *  'document' — текст заявления, 'party-block' — запись своей стороны,
    *  'llm-check' — подтверждено фоновой проверкой модели. */
-  source?: 'registry' | 'document' | 'party-block' | 'llm-check';
+  source?: 'registry' | 'document' | 'party-block' | 'llm-check' | undefined;
   /** Для 'low': вычищено ли поле. */
-  cleared?: boolean;
+  cleared?: boolean | undefined;
 }
 
 export interface ExtractedData {
   documentType: string;
   confidence: number;
-  entityType?: 'individual' | 'legal';
-  recommendedActs?: RecommendedActs;
+  entityType?: 'individual' | 'legal' | undefined;
+  recommendedActs?: RecommendedActs | undefined;
   fields: {
-    applicantName?: string;
-    applicantAddress?: string;
-    applicationDate?: string;
-    courtName?: string;
-    caseNumber?: string;
+    applicantName?: string | undefined;
+    applicantAddress?: string | undefined;
+    applicationDate?: string | undefined;
+    courtName?: string | undefined;
+    caseNumber?: string | undefined;
     // Ранее вынесенное решение другого суда (взыскание по делу до банкротства)
-    priorCourtName?: string;
-    priorCaseNumber?: string;
-    priorAmount?: string;
-    priorDecisionDate?: string;
-    priorStateDuty?: string;
-    debtAmount?: string;
-    creditorName?: string;
-    debtorName?: string;
-    contractNumber?: string;
-    contractDate?: string;
-    obligationType?: string;
-    principalDebt?: string;
-    loanDebt?: string;
-    interest?: string;
-    penalties?: string;
-    forfeit?: string;
-    totalDebt?: string;
-    principalDebt13?: string;
-    interest14?: string;
-    forfeit15?: string;
-    stateDuty16?: string;
-    creditAmount?: string;
-    creditTermMonths?: string;
-    creditInterestRate?: string;
-    creditPenaltyRate?: string;
-    ogrnip?: string;
-    ipHasCollateral?: string;
-    sourceDocumentType?: string;
-    additionalInfo?: string;
+    priorCourtName?: string | undefined;
+    priorCaseNumber?: string | undefined;
+    priorAmount?: string | undefined;
+    priorDecisionDate?: string | undefined;
+    priorStateDuty?: string | undefined;
+    debtAmount?: string | undefined;
+    creditorName?: string | undefined;
+    debtorName?: string | undefined;
+    contractNumber?: string | undefined;
+    contractDate?: string | undefined;
+    obligationType?: string | undefined;
+    principalDebt?: string | undefined;
+    loanDebt?: string | undefined;
+    interest?: string | undefined;
+    penalties?: string | undefined;
+    forfeit?: string | undefined;
+    totalDebt?: string | undefined;
+    principalDebt13?: string | undefined;
+    interest14?: string | undefined;
+    forfeit15?: string | undefined;
+    stateDuty16?: string | undefined;
+    creditAmount?: string | undefined;
+    creditTermMonths?: string | undefined;
+    creditInterestRate?: string | undefined;
+    creditPenaltyRate?: string | undefined;
+    ogrnip?: string | undefined;
+    ipHasCollateral?: string | undefined;
+    sourceDocumentType?: string | undefined;
+    additionalInfo?: string | undefined;
     // Дополнительные поля для финансового управляющего
-    managerName?: string;
-    managerBirthDate?: string;
-    managerAddress?: string;
-    managerInn?: string;
+    managerName?: string | undefined;
+    managerBirthDate?: string | undefined;
+    managerAddress?: string | undefined;
+    managerInn?: string | undefined;
     // Поля для третьих лиц
-    thirdPartyName?: string;
-    thirdPartyBirthDate?: string;
-    thirdPartyAddress?: string;
-    thirdPartyInn?: string;
-    thirdPartySnils?: string;
+    thirdPartyName?: string | undefined;
+    thirdPartyBirthDate?: string | undefined;
+    thirdPartyAddress?: string | undefined;
+    thirdPartyInn?: string | undefined;
+    thirdPartySnils?: string | undefined;
     [key: string]: string | undefined;
   };
-  obligations?: Obligation[];
-  collaterals?: Collateral[];
+  obligations?: Obligation[] | undefined;
+  collaterals?: Collateral[] | undefined;
 
-  financeBreakdown?: Record<string, string[]> | null;
+  financeBreakdown?: Record<string, string[]> | null | undefined;
 
-  fieldIssues?: FieldIssue[];
+  fieldIssues?: FieldIssue[] | undefined;
 
-  fieldQuality?: Record<string, FieldQuality>;
+  fieldQuality?: Record<string, FieldQuality> | undefined;
 
-  applicationKind?: 'self_bankruptcy' | null;
+  applicationKind?: 'self_bankruptcy' | null | undefined;
 
-  debtorStatusHint?: 'liquidation' | 'absent' | 'deceased' | null;
+  debtorStatusHint?: 'liquidation' | 'absent' | 'deceased' | null | undefined;
 
   documentTypeWarning?: {
     documentType: string;
@@ -249,23 +249,23 @@ export interface ExtractedData {
     actualCollateral: boolean;
     message: string;
   } | null;
-  thirdParties?: ThirdParty[];
+  thirdParties?: ThirdParty[] | undefined;
   /** Кредиторы, перечисленные САМИМ должником (заявление самобанкрота). В прочих
    *  заявлениях кредитор один и живёт в полях creditor*, поэтому список пуст. */
-  creditors?: Creditor[];
+  creditors?: Creditor[] | undefined;
   /** Наследники умершего должника — заполняется только для статуса «Умерший». */
-  heirs?: Heir[];
-  debtors?: Debtor[];
+  heirs?: Heir[] | undefined;
+  debtors?: Debtor[] | undefined;
   /** Созаёмщики (режим «Ипотека»). Предзаполняются из со-должников, правятся вручную. */
-  coborrowers?: PartyLite[];
+  coborrowers?: PartyLite[] | undefined;
   /** Поручители (режим «Ипотека»). Предзаполняются из третьих лиц, правятся вручную. */
-  guarantors?: PartyLite[];
+  guarantors?: PartyLite[] | undefined;
   /** Предметы ипотеки (режим «Ипотека»). Заложенных объектов может быть несколько —
    *  храним массивом, как третьих лиц. Первый засевается из извлечённых полей. */
-  mortgageProperties?: MortgageProperty[];
+  mortgageProperties?: MortgageProperty[] | undefined;
   /** Вид ипотеки, авто-детект бэкендом ('military' — если ФГКУ «Росвоенипотека»/
    *  продукт «Военная ипотека»). Инициализирует переключатель, пользователь может сменить. */
-  mortgageKind?: MortgageKind;
+  mortgageKind?: MortgageKind | undefined;
   rawText: string;
   metadata: {
     pageCount: number;
@@ -280,7 +280,7 @@ export interface TemplateType {
   description: string;
   category: string;
   fields: TemplateField[];
-  previewImage?: string;
+  previewImage?: string | undefined;
 }
 
 export interface TemplateField {
@@ -288,12 +288,12 @@ export interface TemplateField {
   label: string;
   type: 'text' | 'date' | 'number' | 'select' | 'textarea';
   required: boolean;
-  defaultValue?: string;
-  options?: string[];
+  defaultValue?: string | undefined;
+  options?: string[] | undefined;
   validation?: {
-    minLength?: number;
-    maxLength?: number;
-    pattern?: string;
+    minLength?: number | undefined;
+    maxLength?: number | undefined;
+    pattern?: string | undefined;
   };
 }
 
@@ -304,29 +304,29 @@ export interface GeneratedDocument {
   filePath: string;
   generationDate: Date;
   status: 'generated' | 'error';
-  errorMessage?: string;
+  errorMessage?: string | undefined;
 }
 
 export interface AnalysisResult {
   success: boolean;
-  data?: ExtractedData;
-  error?: string;
-  suggestions?: string[];
+  data?: ExtractedData | undefined;
+  error?: string | undefined;
+  suggestions?: string[] | undefined;
   /** Номер фоновой LLM-проверки: её ставит бэкенд, форма её не ждёт. */
-  llmCheckJobId?: string;
+  llmCheckJobId?: string | undefined;
 }
 
 export interface GenerationRequest {
   templateType: string;
   data: ExtractedData;
-  outputFormat?: 'docx' | 'pdf';
+  outputFormat?: 'docx' | 'pdf' | undefined;
 }
 
 export interface GenerationResult {
   success: boolean;
-  documentId?: string;
-  filePath?: string;
-  error?: string;
+  documentId?: string | undefined;
+  filePath?: string | undefined;
+  error?: string | undefined;
 }
 
 // Специфичные типы для РТК
@@ -335,8 +335,8 @@ export interface RTKApplication {
   applicant: {
     name: string;
     address: string;
-    inn?: string;
-    ogrn?: string;
+    inn?: string | undefined;
+    ogrn?: string | undefined;
   };
   court: {
     name: string;
@@ -356,8 +356,8 @@ export interface RTKObligation {
   type: string;
   amount: number;
   currency: string;
-  contractNumber?: string;
-  contractDate?: string;
+  contractNumber?: string | undefined;
+  contractDate?: string | undefined;
   creditor: string;
   debtor: string;
   basis: string;
@@ -404,11 +404,17 @@ export interface SelectedAct {
   category: 'final' | 'acceptance' | 'intermediate';
   selected: boolean;
 
-  rtkVariant?: 'realization' | 'restructuring' | 'competition' | 'observation' | 'registry';
+  rtkVariant?:
+    | 'realization'
+    | 'restructuring'
+    | 'competition'
+    | 'observation'
+    | 'registry'
+    | undefined;
   additionalFields?: {
-    reason?: string;
-    forParties?: string;
-    courtRequests?: string; // Запросы суда (для актов "Отложение", "Определение о принятии", "Принятие после Б/Д")
+    reason?: string | undefined;
+    forParties?: string | undefined;
+    courtRequests?: string | undefined; // Запросы суда (для актов "Отложение", "Определение о принятии", "Принятие после Б/Д")
   };
 }
 

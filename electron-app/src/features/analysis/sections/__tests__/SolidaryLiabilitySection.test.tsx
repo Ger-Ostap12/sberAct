@@ -25,7 +25,7 @@ it.each([
   ['true', 'Солидарное'],
   ['false', 'Несолидарное'],
 ])('записывает явное значение %s', (value, label) => {
-  const change = jest.fn();
+  const change = vi.fn();
   render(<SolidaryLiabilitySection editedFields={{}} onFieldChange={change} />);
   fireEvent.click(screen.getByRole('radio', { name: label }));
   expect(change).toHaveBeenCalledWith('solidaryLiability', value);

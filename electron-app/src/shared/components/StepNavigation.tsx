@@ -6,7 +6,7 @@ import HomeIcon from '@mui/icons-material/Home';
 interface Props {
   title: string;
   onBack: () => void;
-  onMainMenu?: () => void;
+  onMainMenu?: (() => void) | undefined;
 }
 
 const StepNavigation: React.FC<Props> = ({ title, onBack, onMainMenu }) => (

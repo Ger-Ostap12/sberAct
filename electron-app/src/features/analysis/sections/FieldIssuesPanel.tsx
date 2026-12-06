@@ -135,8 +135,9 @@ export const fieldLabel = (field: string): string => {
   }
   const child = CHILD_FIELD_RE.exec(field);
   if (child) {
-    const [, kind, number] = child;
-    return Number(number) > 1 ? `${CHILD_LABELS[kind]} №${number}` : CHILD_LABELS[kind];
+    const [, kind = '', number] = child;
+    const подпись = CHILD_LABELS[kind] ?? kind;
+    return Number(number) > 1 ? `${подпись} №${number}` : подпись;
   }
   return FIELD_LABELS[field] || field;
 };

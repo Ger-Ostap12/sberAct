@@ -41,7 +41,7 @@ describe('CoborrowerSection', () => {
   });
 
   it('onAdd по кнопке «Добавить созаёмщика»', () => {
-    const onAdd = jest.fn();
+    const onAdd = vi.fn();
     render(
       <CoborrowerSection coborrowers={[]} onUpdate={() => {}} onAdd={onAdd} onRemove={() => {}} />,
     );
@@ -50,7 +50,7 @@ describe('CoborrowerSection', () => {
   });
 
   it('onUpdate при правке ФИО', () => {
-    const onUpdate = jest.fn();
+    const onUpdate = vi.fn();
     render(
       <CoborrowerSection
         coborrowers={[makeParty()]}

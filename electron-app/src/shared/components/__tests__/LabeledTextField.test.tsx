@@ -23,7 +23,7 @@ describe('LabeledTextField', () => {
   });
 
   it('вызывает onChange с новым значением при вводе', () => {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<LabeledTextField label="Кредитор:" value="" onChange={onChange} />);
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: 'ПАО Сбербанк' } });

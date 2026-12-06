@@ -4,7 +4,7 @@ import LlmChecksProgress from '../LlmChecksProgress';
 import { LlmChecksValue } from '../../lib/LlmChecksContext';
 
 let mockValue: LlmChecksValue;
-jest.mock('../../lib/LlmChecksContext', () => ({
+vi.mock('../../lib/LlmChecksContext', () => ({
   useLlmChecksContext: () => mockValue,
 }));
 
@@ -14,9 +14,9 @@ const значение = (over: Partial<LlmChecksValue> = {}): LlmChecksValue =>
   checksTotal: 5,
   current: 'debtors[0].address',
   resultFor: () => undefined,
-  apply: jest.fn(),
-  dismiss: jest.fn(),
-  noteShown: jest.fn(),
+  apply: vi.fn(),
+  dismiss: vi.fn(),
+  noteShown: vi.fn(),
   ...over,
 });
 

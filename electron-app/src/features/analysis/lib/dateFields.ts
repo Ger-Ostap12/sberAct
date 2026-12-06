@@ -9,9 +9,10 @@ export const isTextDeadline = (value: string) => /[a-zа-яё]/i.test(value);
 
 export const displayDate = (value: string, withTime = false): string => {
   const iso = value.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/);
-  if (iso) return fromInputDate(iso[1]) + (withTime && iso[2] ? ` ${iso[2]}` : '');
+  if (iso) return fromInputDate(iso[1] ?? '') + (withTime && iso[2] ? ` ${iso[2]}` : '');
   const date = value.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(.*)$/);
-  if (date) return `${date[1].padStart(2, '0')}.${date[2].padStart(2, '0')}.${date[3]}${date[4]}`;
+  if (date)
+    return `${(date[1] ?? '').padStart(2, '0')}.${(date[2] ?? '').padStart(2, '0')}.${date[3]}${date[4]}`;
   return value;
 };
 
@@ -72,7 +73,7 @@ export const editDateSlots = (
     chars[index] = digit;
     caret = slots.find((next) => next > index) ?? template.length;
   }
-  return { value: chars.some((char) => /\d/.test(char)) ? chars.join('') : '', caret };
+  return { value: chars.some((char) => /\d/.test(char ?? '')) ? chars.join('') : '', caret };
 };
 
 export const datesSectionError = (

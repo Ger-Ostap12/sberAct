@@ -54,7 +54,7 @@ const RowView: React.FC<{
           <strong>{row.label}</strong>{' '}
           {parts.map((part, i) => {
             const m = part.match(/^\{(\w+)\}$/);
-            return m ? <React.Fragment key={i}>{getFieldValue(m[1])}</React.Fragment> : part;
+            return m ? <React.Fragment key={i}>{getFieldValue(m[1] ?? '')}</React.Fragment> : part;
           })}
         </Typography>
       );

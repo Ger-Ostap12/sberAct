@@ -10,7 +10,8 @@ export const toInputDate = (value?: string): string => {
   }
   const match = value.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   if (!match) return '';
-  const [, day, month, year] = match;
+  // Группы есть всегда: регулярка выше совпала целиком.
+  const [, day = '', month = '', year = ''] = match;
   const dd = day.padStart(2, '0');
   const mm = month.padStart(2, '0');
   return `${year}-${mm}-${dd}`;
@@ -35,7 +36,7 @@ export const isValidDateStr = (value?: string): boolean => {
   if (year < 1 || month < 1 || month > 12 || day < 1) return false;
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return day <= days[month - 1];
+  return day <= (days[month - 1] ?? 0);
 };
 
 /** ГГГГ-ММ-ДД → ДД.ММ.ГГГГ. Возвращает вход как есть, если это не ISO-дата. */

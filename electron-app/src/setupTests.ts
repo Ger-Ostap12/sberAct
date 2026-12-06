@@ -21,3 +21,8 @@ if (typeof Blob !== 'undefined' && !Blob.prototype.arrayBuffer) {
     });
   };
 }
+
+// @testing-library узнаёт поддельные таймеры по глобальному `jest` и без него
+// крутит waitFor на поддельном setTimeout, пока тест не упадёт по таймауту.
+// Прокладка отдаёт ему ровно один нужный метод.
+globals.jest = { advanceTimersByTime: (ms: number) => void vi.advanceTimersByTime(ms) };

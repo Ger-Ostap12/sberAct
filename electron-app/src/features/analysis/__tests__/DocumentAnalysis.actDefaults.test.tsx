@@ -188,7 +188,7 @@ describe('карточки залога — источник истины для
 
 describe('генерация не идёт, пока отмеченный вид залога не подтверждён карточкой', () => {
   it('галка без карточки блокирует переход и объясняет почему', () => {
-    const onDone = jest.fn();
+    const onDone = vi.fn();
     renderForm(undefined, onDone);
     fireEvent.click(screen.getByRole('radio', { name: 'Юр.лицо' }));
     fireEvent.click(checkbox('Залог ТС'));
@@ -198,7 +198,7 @@ describe('генерация не идёт, пока отмеченный вид
   });
 
   it('пустая карточка нужного вида генерацию тоже не пускает', () => {
-    const onDone = jest.fn();
+    const onDone = vi.fn();
     renderForm(undefined, onDone);
     fireEvent.click(screen.getByRole('radio', { name: 'Юр.лицо' }));
     fireEvent.click(screen.getByRole('button', { name: 'Добавить залог' }));
@@ -210,7 +210,7 @@ describe('генерация не идёт, пока отмеченный вид
   });
 
   it('заполненная карточка пропускает генерацию', () => {
-    const onDone = jest.fn();
+    const onDone = vi.fn();
     renderForm((d) => {
       d.collaterals = [
         { id: 'c1', collateralType: 'real_estate', objectName: 'Квартира' },

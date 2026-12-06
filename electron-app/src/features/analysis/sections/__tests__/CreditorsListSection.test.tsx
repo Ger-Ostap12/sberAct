@@ -60,7 +60,7 @@ describe('CreditorsListSection — список кредиторов самоб�
   });
 
   it('правка наименования вызывает onUpdate с индексом и полем', () => {
-    const onUpdate = jest.fn();
+    const onUpdate = vi.fn();
     render(
       <CreditorsListSection
         creditors={[cred(), cred({ id: 'cr-2' })]}
@@ -71,14 +71,14 @@ describe('CreditorsListSection — список кредиторов самоб�
     );
     const поля = screen.getAllByRole('textbox');
     // Порядок полей в карточке: наименование, адрес, ИНН, ОГРН.
-    const поле1 = поля[4];
+    const поле1 = поля[4]!;
     fireEvent.change(поле1, { target: { value: 'АО «Тбанк»' } });
     fireEvent.blur(поле1);
     expect(onUpdate).toHaveBeenCalledWith(1, 'name', 'АО «Тбанк»');
   });
 
   it('удаление вызывает onRemove с индексом карточки', () => {
-    const onRemove = jest.fn();
+    const onRemove = vi.fn();
     render(
       <CreditorsListSection
         creditors={[cred(), cred({ id: 'cr-2' })]}
@@ -87,12 +87,12 @@ describe('CreditorsListSection — список кредиторов самоб�
         onRemove={onRemove}
       />,
     );
-    fireEvent.click(screen.getAllByLabelText('Удалить кредитора')[1]);
+    fireEvent.click(screen.getAllByLabelText('Удалить кредитора')[1]!);
     expect(onRemove).toHaveBeenCalledWith(1);
   });
 
   it('кнопка вызывает onAdd', () => {
-    const onAdd = jest.fn();
+    const onAdd = vi.fn();
     render(
       <CreditorsListSection creditors={[]} onUpdate={() => {}} onAdd={onAdd} onRemove={() => {}} />,
     );

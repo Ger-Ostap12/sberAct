@@ -14,7 +14,7 @@ describe('RepresentativeSection (истца)', () => {
   });
 
   it('ФИО и даты правятся через onFieldChange', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(
       <RepresentativeSection
         editedFields={{ representativeName: 'Иванов И.И.' }}
@@ -37,7 +37,7 @@ describe('RespondentRepresentativeSection (ответчика)', () => {
   });
 
   it('ФИО правится через onFieldChange', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(<RespondentRepresentativeSection editedFields={{}} onFieldChange={onFieldChange} />);
     const input = screen.getByRole('textbox');
     const поле2 = input;

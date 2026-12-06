@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -6,15 +7,15 @@ import { getConverterLlm, getConverterProfile } from '../settingsStore';
 
 // Выбор хранится в настройках приложения, конвертер нужен лишь для пояснения
 // про эту машину. Транспорт — моками.
-jest.mock('../../../services/electronApi', () => ({
-  convertSettings: jest.fn(),
-  convertSaveSettings: jest.fn(),
+vi.mock('../../../services/electronApi', () => ({
+  convertSettings: vi.fn(),
+  convertSaveSettings: vi.fn(),
 }));
 
 import { convertSaveSettings, convertSettings } from '../../../services/electronApi';
 
-const mockGet = convertSettings as jest.Mock;
-const mockSave = convertSaveSettings as jest.Mock;
+const mockGet = convertSettings as Mock;
+const mockSave = convertSaveSettings as Mock;
 
 const selectorByLabel = (label: string) => screen.findByRole('combobox', { name: label });
 const profileSelector = () => selectorByLabel('Режим использования ресурсов');
@@ -32,7 +33,7 @@ const view = (over?: Record<string, unknown>) => ({
 
 beforeEach(() => {
   window.localStorage.clear();
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockGet.mockResolvedValue(view());
   mockSave.mockResolvedValue(view());
 });

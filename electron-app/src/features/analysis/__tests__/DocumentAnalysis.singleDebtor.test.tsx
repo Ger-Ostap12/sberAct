@@ -75,7 +75,7 @@ describe('банкротство: должник один', () => {
 
   it('при одном должнике предупреждения нет', () => {
     renderForm((d) => {
-      d.debtors = [двое![0]];
+      d.debtors = [двое![0]!];
     });
     expect(screen.queryByText(/должником?в/)).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Первый Должник')).toBeInTheDocument();

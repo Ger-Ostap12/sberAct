@@ -19,7 +19,7 @@ const keyboard = async (user: ReturnType<typeof userEvent.setup>, text: string) 
 };
 
 const setup = (initial = '', options: { withTime?: boolean; allowText?: boolean } = {}) => {
-  const changed = jest.fn();
+  const changed = vi.fn();
   const Form = () => {
     const [value, setValue] = useState(initial);
     return (
@@ -139,9 +139,9 @@ it('проверяет дату и время вместе, календарь �
 });
 
 it('откладывает обновление большой формы, но передаёт последнее значение сразу при выходе из поля', () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   try {
-    const changed = jest.fn();
+    const changed = vi.fn();
     const { unmount } = render(<DateInput label="Отложенная дата" value="" onChange={changed} />);
     const input = screen.getByRole('textbox', { name: 'Отложенная дата' });
     fireEvent.change(input, { target: { value: '10.04.2026' } });
@@ -152,10 +152,10 @@ it('откладывает обновление большой формы, но 
     fireEvent.change(input, { target: { value: '11.04.2026' } });
     unmount();
     act(() => {
-      jest.runOnlyPendingTimers();
+      vi.runOnlyPendingTimers();
     });
     expect(changed).not.toHaveBeenCalled();
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });

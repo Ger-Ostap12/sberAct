@@ -45,7 +45,7 @@ describe('DeceasedSection', () => {
   });
 
   it('маскирует дату смерти в дд.мм.гггг', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     renderSection({ onFieldChange });
     const поле1 = screen.getByPlaceholderText('дд.мм.гггг');
     fireEvent.change(поле1, { target: { value: '24022019' } });
@@ -73,7 +73,7 @@ describe('DeceasedSection', () => {
   });
 
   it('чистит недопустимые символы в свидетельстве', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     renderSection({ onFieldChange });
     const поле2 = screen.getByPlaceholderText('II-МЮ № 123456');
     fireEvent.change(поле2, { target: { value: 'ii-мю № 123456!' } });
@@ -109,8 +109,8 @@ describe('DeceasedSection', () => {
   });
 
   it('позволяет добавить и удалить наследника — их может быть несколько', () => {
-    const onHeirAdd = jest.fn();
-    const onHeirRemove = jest.fn();
+    const onHeirAdd = vi.fn();
+    const onHeirRemove = vi.fn();
     renderSection({ heirs, onHeirAdd, onHeirRemove });
 
     fireEvent.click(screen.getByRole('button', { name: 'Добавить наследника' }));
@@ -121,7 +121,7 @@ describe('DeceasedSection', () => {
   });
 
   it('правка наследника уходит с его индексом', () => {
-    const onHeirUpdate = jest.fn();
+    const onHeirUpdate = vi.fn();
     renderSection({ heirs, onHeirUpdate });
     const поле3 = screen.getByDisplayValue('Ким Эмма Николаевна');
     fireEvent.change(поле3, { target: { value: 'Ким Э. Н.' } });

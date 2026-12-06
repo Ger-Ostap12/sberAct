@@ -5,7 +5,7 @@ import DatesSection from '../DatesSection';
 
 describe('DatesSection — срок возражений', () => {
   it('свободный текст сохраняется как есть', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(<DatesSection editedFields={{}} onFieldChange={onFieldChange} mode="mortgage" />);
     const input = screen.getByPlaceholderText('ДД.ММ.ГГГГ или текст');
     const поле1 = input;
@@ -15,7 +15,7 @@ describe('DatesSection — срок возражений', () => {
   });
 
   it('цифры маскируются в ДД.ММ.ГГГГ', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     render(<DatesSection editedFields={{}} onFieldChange={onFieldChange} mode="mortgage" />);
     const поле2 = screen.getByPlaceholderText('ДД.ММ.ГГГГ или текст');
     fireEvent.change(поле2, { target: { value: '10042026' } });
@@ -29,7 +29,7 @@ describe('DatesSection — срок возражений', () => {
   });
 
   it('выбор даты в календаре пишет ДД.ММ.ГГГГ', () => {
-    const onFieldChange = jest.fn();
+    const onFieldChange = vi.fn();
     const { container } = render(
       <DatesSection
         editedFields={{ objectionsDeadline18: 'в течение 30 дней' }}
@@ -69,7 +69,7 @@ describe('DatesSection — срок возражений', () => {
 it.each(['На рассмотрение заявления в срок:', 'Срок для оставления без движения:'])(
   'позволяет начать срок с цифр и продолжить текстом: %s',
   async (label) => {
-    const changed = jest.fn();
+    const changed = vi.fn();
     render(<DatesSection editedFields={{}} onFieldChange={changed} />);
     const input = screen.getByRole('textbox', { name: label });
     const user = userEvent.setup();

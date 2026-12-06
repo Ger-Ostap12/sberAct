@@ -31,9 +31,9 @@ import { buildMortgagePackage } from './lib/mortgagePackage';
 interface DocumentPreviewProps {
   extractedData: ExtractedData;
   /** Разбор ДО правок юриста — для журнала правок (7.13). */
-  parsedSnapshot?: ExtractedData;
+  parsedSnapshot?: ExtractedData | undefined;
   /** Имя исходного заявления: по нему строки журнала собираются в дело. */
-  documentName?: string;
+  documentName?: string | undefined;
   selectedTemplate: TemplateType;
   onDocumentGenerated: (documentPath: string) => void;
   onBack: () => void;

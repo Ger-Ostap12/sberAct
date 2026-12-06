@@ -10,9 +10,9 @@ const documentData: DocumentData = {
   uploadDate: new Date('2024-01-01'),
 };
 const setup = (entityType: EntityType = 'individual', fns = false) => {
-  const done = jest.fn();
-  const back = jest.fn();
-  const menu = jest.fn();
+  const done = vi.fn();
+  const back = vi.fn();
+  const menu = vi.fn();
   const data: ExtractedData = {
     documentType: 'rtk_application',
     confidence: 1,
@@ -112,7 +112,7 @@ it('РТК: сохраняет один выбранный вид, снимае�
   expect(checkbox('Резолютивная часть')).toBeChecked();
   fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }));
   expect(done).toHaveBeenCalledTimes(1);
-  expect(done.mock.calls[0][0].fields.final_rtk_inclusion_variant).toBe('restructuring');
+  expect(done.mock.calls[0]![0].fields.final_rtk_inclusion_variant).toBe('restructuring');
 });
 
 it('после снятия всех актов не позволяет продолжить с пустым выбором', () => {

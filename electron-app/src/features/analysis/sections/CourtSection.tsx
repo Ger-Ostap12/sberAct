@@ -34,10 +34,10 @@ interface CourtSectionProps {
   editedFields: Record<string, string>;
   onFieldChange: (field: string, value: string) => void;
   /** Режим формы. В ипотеке: судья — free-text, добавлены адрес/email/сайт суда. */
-  mode?: 'bankruptcy' | 'mortgage';
+  mode?: 'bankruptcy' | 'mortgage' | undefined;
   /** Спец-обработчик названия суда (ипотека): подставляет дефолты email/сайт/адрес
    *  по справочнику. Если не передан — обычный onFieldChange('courtName', …). */
-  onCourtNameChange?: (value: string) => void;
+  onCourtNameChange?: ((value: string) => void) | undefined;
 }
 
 interface JudgeSelectProps {
@@ -127,12 +127,10 @@ const CourtSection: React.FC<CourtSectionProps> = ({
               size="small"
               margin="dense"
               error={isMortgage && !isValidCaseNumber(editedFields.caseNumber)}
-              helperText={
-                isMortgage && !isValidCaseNumber(editedFields.caseNumber)
-                  ? 'Формат: 2-1223/2026'
-                  : undefined
-              }
-              placeholder={isMortgage ? '2-1223/2026' : undefined}
+              {...(isMortgage && !isValidCaseNumber(editedFields.caseNumber)
+                ? { helperText: 'Формат: 2-1223/2026' }
+                : {})}
+              {...(isMortgage ? { placeholder: '2-1223/2026' } : {})}
             />
           </Box>
         </Grid>

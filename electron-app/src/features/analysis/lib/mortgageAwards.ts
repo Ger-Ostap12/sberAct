@@ -30,7 +30,8 @@ export const awardAmounts = (kind: MortgageKind = 'civil'): readonly AwardAmount
   if (kind !== 'ddu') return AWARD_AMOUNTS;
   const amounts: AwardAmount[] = AWARD_AMOUNTS.map((item) => ({ ...item }));
   const at = amounts.findIndex(({ key }) => key === 'mortgageAwardPenalty');
-  amounts[at].label = 'Присуждённая неустойка за основной долг';
+  const неустойка = amounts[at];
+  if (неустойка) неустойка.label = 'Присуждённая неустойка за основной долг';
   amounts.splice(at + 1, 0, {
     key: 'mortgageAwardInterestPenalty',
     label: 'Присуждённая неустойка за проценты',

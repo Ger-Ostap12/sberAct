@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`DocumentAnalysis — снапшот формы рендерит форму с переданными данными 1`] = `
+exports[`DocumentAnalysis — снапшот формы > рендерит форму с переданными данными 1`] = `
 <div>
   <div
     class="MuiBox-root css-z0dg8o"

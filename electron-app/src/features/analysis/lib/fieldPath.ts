@@ -18,5 +18,5 @@ const ENTRY_RE = /^(\w+)\[(\d+)\]\.(\w+)$/;
 export function parseFieldKey(field: string): FieldPath | null {
   const found = ENTRY_RE.exec(field || '');
   if (!found) return null;
-  return { list: found[1], index: Number(found[2]), sub: found[3] };
+  return { list: found[1] ?? '', index: Number(found[2]), sub: found[3] ?? '' };
 }

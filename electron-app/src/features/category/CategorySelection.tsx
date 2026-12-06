@@ -17,7 +17,7 @@ import { DocumentCategory, ExtractedData } from '../../types';
 import { deriveCategory } from './lib/deriveCategory';
 
 interface CategorySelectionProps {
-  extractedData?: ExtractedData;
+  extractedData?: ExtractedData | undefined;
   onSelect: (category: DocumentCategory) => void;
   onBack: () => void;
 }

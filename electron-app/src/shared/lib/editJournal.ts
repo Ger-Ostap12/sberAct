@@ -15,13 +15,13 @@ import { ExtractedData } from '../../types';
  */
 
 export interface JournalRow {
-  document?: string;
+  document?: string | undefined;
   field: string;
-  label?: string;
-  parsed?: string;
-  final?: string;
-  source?: string;
-  event?: string;
+  label?: string | undefined;
+  parsed?: string | undefined;
+  final?: string | undefined;
+  source?: string | undefined;
+  event?: string | undefined;
 }
 
 /** Поля формы, которые юрист заполняет руками: о разборе они не говорят. */

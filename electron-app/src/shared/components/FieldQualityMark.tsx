@@ -16,7 +16,7 @@ import { FieldQuality } from '../../types';
  * внимания юриста по определению.
  */
 interface FieldQualityMarkProps {
-  quality?: FieldQuality;
+  quality?: FieldQuality | undefined;
   /** Контрол поля (TextField/Select) — оборачивается как есть. */
   children: React.ReactElement;
 }

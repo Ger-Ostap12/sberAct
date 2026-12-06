@@ -2,16 +2,16 @@ import React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { CARD_CHECKED_FIELDS, LlmHintsProvider, useLlmHints } from '../LlmHintsContext';
 
-const mockStart = jest.fn();
-const mockStatus = jest.fn();
-jest.mock('../../../../services/electronApi', () => ({
+const mockStart = vi.fn();
+const mockStatus = vi.fn();
+vi.mock('../../../../services/electronApi', () => ({
   llmHintsStart: (...a: unknown[]) => mockStart(...a),
   llmHintsStatus: (...a: unknown[]) => mockStatus(...a),
-  llmHintsCancel: jest.fn(),
+  llmHintsCancel: vi.fn(),
 }));
 
 let mockEnabled = true;
-jest.mock('../../../settings/settingsStore', () => ({
+vi.mock('../../../settings/settingsStore', () => ({
   isLlmHintsEnabled: () => mockEnabled,
 }));
 
@@ -43,11 +43,11 @@ describe('LlmHintsProvider — поля, перешедшие на карточ�
     mockStart.mockResolvedValue({ job_id: 'x' });
     mockStatus.mockReset();
     mockEnabled = true;
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('на поле слоя проверки этот слой молчит, на остальных говорит', async () => {
@@ -83,7 +83,7 @@ describe('LlmHintsProvider — поля, перешедшие на карточ�
     );
     await waitFor(() => expect(mockStart).toHaveBeenCalled());
     await act(async () => {
-      jest.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(2000);
     });
     await waitFor(() => expect(screen.getByTestId('прочее')).toHaveTextContent('644986285759'));
     expect(screen.getByTestId('карточка')).toHaveTextContent('молчит');

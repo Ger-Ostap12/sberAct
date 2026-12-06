@@ -40,7 +40,7 @@ const toLatinRoman = (roman: string): string =>
 export const isValidDeathCertificate = (value?: string): boolean => {
   if (!value || !value.trim()) return true;
   const parsed = PARSE_RE.exec(strip(value));
-  return parsed ? ROMAN_RE.test(toLatinRoman(parsed[1])) : false;
+  return parsed ? ROMAN_RE.test(toLatinRoman(parsed[1] ?? '')) : false;
 };
 
 /** Живая маска: расставляет дефис и «№» по мере ввода — «XXМО123445» → «XX-МО № 123445».
@@ -57,7 +57,7 @@ export const maskDeathCertificate = (raw: string): string => {
     .replace(/[^IVXLCDMА-ЯЁ0-9-]/g, ''); // «№» и пробелы расставляем сами
 
   const digits = cleaned.replace(/\D/g, '').slice(0, 6);
-  const head = cleaned.split(/\d/)[0]; // всё до первой цифры: римские + серия + дефис
+  const head = cleaned.split(/\d/)[0] ?? ''; // всё до первой цифры: римские + серия + дефис
   const letters = head.replace(/-/g, '');
   const typedDash = head.includes('-');
 
@@ -65,7 +65,7 @@ export const maskDeathCertificate = (raw: string): string => {
   let series = '';
   if (typedDash) {
     // Пользователь сам обозначил границу: «II-МЮ».
-    const [left, right = ''] = head.split('-');
+    const [left = '', right = ''] = head.split('-');
     roman = left;
     series = right.slice(0, 2);
   } else if (digits && letters.length >= 3) {

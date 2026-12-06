@@ -17,7 +17,7 @@ const OFFICES: GuardianshipOffice[] = [
 ];
 
 const renderSection = (fields: Record<string, string> = {}) => {
-  const onFieldChange = jest.fn();
+  const onFieldChange = vi.fn();
   render(<FamilySection editedFields={fields} onFieldChange={onFieldChange} offices={OFFICES} />);
   return onFieldChange;
 };

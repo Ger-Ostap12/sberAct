@@ -14,10 +14,10 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   label: string;
-  withTime?: boolean;
-  allowText?: boolean;
-  calendarLabel?: string;
-  delay?: number;
+  withTime?: boolean | undefined;
+  allowText?: boolean | undefined;
+  calendarLabel?: string | undefined;
+  delay?: number | undefined;
 }
 
 const DateInput: React.FC<Props> = ({
@@ -138,7 +138,7 @@ const DateInput: React.FC<Props> = ({
         } else if (['.', '/', '-', ':', ' '].includes(event.key)) {
           event.preventDefault();
           const position = input.current?.selectionStart || 0;
-          if (position > 0 && /[. :]/.test(draft[position - 1])) return;
+          if (position > 0 && /[. :]/.test(draft[position - 1] ?? '')) return;
           const next = [...dateTemplate(withTime)].findIndex(
             (char, index) => index >= position && /[. :]/.test(char),
           );
