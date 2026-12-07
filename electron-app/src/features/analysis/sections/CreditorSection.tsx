@@ -1,15 +1,11 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid, FormControl, Select, MenuItem } from '@mui/material';
-import { Bank } from '../../../shared/constants/banks';
-import { matchBankKey, isFnsCreditor, FNS_CREDITOR_KEY } from '../../../shared/lib/banks';
-import FieldQualityMark from '../../../shared/components/FieldQualityMark';
-import { FieldQuality } from '../../../types';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { Bank } from '@shared/constants';
+import { matchBankKey, isFnsCreditor, FNS_CREDITOR_KEY } from '@shared/lib';
+import { FieldQualityMark } from '@shared/components';
+import { FieldQuality } from '@/types';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface CreditorSectionProps {
   editedFields: Record<string, string>;

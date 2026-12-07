@@ -3,7 +3,7 @@ import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ConverterSettings from '../ConverterSettings';
-import { getConverterLlm, getConverterProfile } from '../settingsStore';
+import { getConverterLlm, getConverterProfile } from '@shared/lib';
 
 // Выбор хранится в настройках приложения, конвертер нужен лишь для пояснения
 // про эту машину. Транспорт — моками.
@@ -12,7 +12,7 @@ vi.mock('../../../services/electronApi', () => ({
   convertSaveSettings: vi.fn(),
 }));
 
-import { convertSaveSettings, convertSettings } from '../../../services/electronApi';
+import { convertSaveSettings, convertSettings } from '@/services/electronApi';
 
 const mockGet = convertSettings as Mock;
 const mockSave = convertSaveSettings as Mock;

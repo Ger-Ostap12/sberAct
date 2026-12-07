@@ -1,9 +1,9 @@
-import { recordFailure } from '../../../shared/lib/diagnostics';
+import { recordFailure } from '@shared/lib';
 import { useState, useCallback } from 'react';
-import { ExtractedData, TemplateType } from '../../../types';
-import { generateDocument, journalAppend } from '../../../services/electronApi';
-import { buildJournalRows } from '../../../shared/lib/editJournal';
-import { fieldLabel } from '../../analysis/sections/FieldIssuesPanel';
+import { ExtractedData, TemplateType } from '@/types';
+import { generateDocument, journalAppend } from '@/services/electronApi';
+import { buildJournalRows } from '@shared/lib';
+import { fieldLabel } from '@features/analysis';
 import { GenerationState } from '../types';
 
 interface UseGenerateDocument {

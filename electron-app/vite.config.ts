@@ -1,12 +1,28 @@
 /// <reference types="vitest" />
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+
+const путь = (относительный: string) => fileURLToPath(new URL(относительный, import.meta.url));
+
+// Алиасы слоёв. Те же пути стоят в tsconfig.json: Vite собирает, tsc
+// проверяет, и расхождение между ними — это «работает, но не компилируется».
+const алиасы = {
+  '@app': путь('./src/app'),
+  '@pages': путь('./src/pages'),
+  '@widgets': путь('./src/widgets'),
+  '@features': путь('./src/features'),
+  '@entities': путь('./src/entities'),
+  '@shared': путь('./src/shared'),
+  '@': путь('./src'),
+};
 
 // Сборка относительными путями: Electron грузит фронт через file://, и
 // root-absolute `/static/...` там уезжает в корень диска.
 export default defineConfig({
   base: './',
   plugins: [react()],
+  resolve: { alias: алиасы },
   // Папка сборки и порт разработки оставлены прежними: на них настроены
   // main.js, CSP, electron-builder и сквозной тест.
   build: {
@@ -31,12 +47,16 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      // Описания типов (.d.ts) кода не содержат: в знаменателе им не место.
+      // Поведения не содержат, а знаменатель портят: описания типов,
+      // контракт транспорта (только объявления) и фасады модулей (только
+      // реэкспорт).
       exclude: [
         'src/**/__tests__/**',
         'src/**/*.test.{ts,tsx}',
         'src/**/*.d.ts',
         'src/setupTests.ts',
+        'src/services/contract.ts',
+        'src/**/index.ts',
       ],
       // Порог равен текущему замеру. Числа НЕ сравнимы с прежними: провайдер
       // v8 считает иначе, чем istanbul у CRA (строки выше, функции ниже).

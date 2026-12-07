@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SectionedEditor from '../SectionedEditor';
-import { DocxSection } from '../../../services/electronApi';
+import { DocxSection } from '@/services/electronApi';
 
 // Три блока (Шапка → Основной текст → Просительная) с индексами по порядку.
 const SECTIONS: DocxSection[] = [

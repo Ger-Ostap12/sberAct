@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { GuardianshipOffice } from '../../../shared/constants/guardianship';
-import { getGuardianshipOffices } from '../../../services/electronApi';
-import { log } from '../../../shared/lib/log';
+import { GuardianshipOffice } from '@shared/constants';
+import { getGuardianshipOffices } from '@/services/electronApi';
+import { log } from '@shared/lib';
 
 /**
  * Загружает органы опеки по районам Ростова с бэкенда (GET /guardianship) один раз

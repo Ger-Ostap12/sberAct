@@ -1,5 +1,5 @@
 import { datesSectionError } from './lib/dateFields';
-import StepNavigation from '../../shared/components/StepNavigation';
+import { StepNavigation } from '@shared/components';
 import { judgeSubstitutionError, resetJudgeSubstitution } from './lib/judgeSubstitution';
 import { mortgageChoicesError, resetMortgageChoices } from './lib/mortgageChoices';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -35,11 +35,11 @@ import {
   PartyLite,
   MortgageKind,
   MortgageProperty,
-} from '../../types';
+} from '@/types';
 import { useBanks } from './hooks/useBanks';
 import { useGuardianshipOffices } from './hooks/useGuardianshipOffices';
-import { extractCollateralData } from '../../shared/lib/collateral';
-import { isFnsCreditor, FNS_CREDITOR_KEY } from '../../shared/lib/banks';
+import { extractCollateralData } from '@shared/lib';
+import { isFnsCreditor, FNS_CREDITOR_KEY } from '@shared/lib';
 import { buildSubmitData } from './lib/buildSubmitData';
 import {
   COLLATERAL_NO_DUTY_ID,
@@ -70,7 +70,7 @@ import ObligationsSection from './sections/ObligationsSection';
 import CollateralSection from './sections/CollateralSection';
 import CourtSection from './sections/CourtSection';
 import FieldIssuesPanel from './sections/FieldIssuesPanel';
-import SectionBoundary from '../../shared/components/SectionBoundary';
+import { SectionBoundary } from '@shared/components';
 import { LlmHintsProvider } from './lib/LlmHintsContext';
 import { useLlmChecks } from './lib/useLlmChecks';
 import { LlmChecksProvider } from './lib/LlmChecksContext';
@@ -104,7 +104,7 @@ import MortgageKindSection from './sections/MortgageKindSection';
 import ClaimResolutionSection from './sections/ClaimResolutionSection';
 import { mortgageAwardsError } from './lib/mortgageAwards';
 import SolidaryLiabilitySection from './sections/SolidaryLiabilitySection';
-import { findCourtDefaults } from '../../shared/lib/courts';
+import { findCourtDefaults } from '@shared/lib';
 
 interface DocumentAnalysisProps {
   documentData: DocumentData;

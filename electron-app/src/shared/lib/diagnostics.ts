@@ -1,5 +1,15 @@
-import { AppError, AppFailure, toAppFailure } from '../api';
-import { getBackendDiagnostics } from '../../services/webApi';
+import { AppError, AppFailure, toAppFailure } from '@shared/api';
+
+/**
+ * Откуда брать сводку сервисов, когда моста Electron нет. Регистрируется
+ * сверху (`app`): журнал не должен знать про транспорт — иначе общий слой
+ * зависит от слоя запросов, и это кольцо.
+ */
+let сводкаСервисов: (() => Promise<unknown>) | null = null;
+
+export function setRemoteDiagnostics(источник: (() => Promise<unknown>) | null): void {
+  сводкаСервисов = источник;
+}
 
 export interface DiagnosticEvent {
   time: string;
@@ -205,7 +215,7 @@ export async function collectReport(): Promise<string> {
   try {
     remote = window.electronAPI?.diagnosticsSnapshot
       ? await window.electronAPI.diagnosticsSnapshot()
-      : await getBackendDiagnostics();
+      : await сводкаСервисов?.();
     version = (await window.electronAPI?.getAppVersion?.()) || '';
     if (remote && typeof remote === 'object' && 'events' in remote) {
       const events = (remote as { events?: unknown }).events;

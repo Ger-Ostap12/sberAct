@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ThirdPartiesSection from '../ThirdPartiesSection';
-import { ThirdParty } from '../../../../types';
+import { ThirdParty } from '@/types';
 
 const tp = (over: Partial<ThirdParty> = {}): ThirdParty => ({
   id: 'tp-1',

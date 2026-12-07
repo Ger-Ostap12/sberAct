@@ -31,10 +31,12 @@ function buildBody(body?: BackendBody | undefined): {
       form.append(String(name), String(value));
     }
     for (const file of body.files || []) {
-      const bytes = file.bytes instanceof Uint8Array ? file.bytes : new Uint8Array(file.bytes);
+      // Копия в свой буфер: Blob принимает только представление над
+      // ArrayBuffer, а байты из IPC типизованы как ArrayBufferLike.
+      const bytes = new Uint8Array(file.bytes as ArrayBufferLike & Uint8Array);
       form.append(
         String(file.field),
-        new Blob([bytes], { type: file.type || 'application/octet-stream' }),
+        new Blob([bytes.buffer], { type: file.type || 'application/octet-stream' }),
         String(file.name || 'file'),
       );
     }

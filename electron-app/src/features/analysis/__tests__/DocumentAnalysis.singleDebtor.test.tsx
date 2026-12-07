@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '../../../types';
+import { DocumentData, ExtractedData } from '@/types';
 
 // В банкротстве должник один: кнопки добавления нет, лишних не показываем.
 

@@ -2,11 +2,11 @@ import type { MockedFunction } from 'vitest';
 import React, { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import RepresentativeSection from '../RepresentativeSection';
-import { buildSubmitData } from '../../lib/buildSubmitData';
-import { ExtractedData, MortgageKind, TemplateType } from '../../../../types';
+import { buildSubmitData } from '@features/analysis/lib/buildSubmitData';
+import { ExtractedData, MortgageKind, TemplateType } from '@/types';
 
-import { useGenerateDocument } from '../../../preview/hooks/useGenerateDocument';
-import { generateDocument } from '../../../../services/electronApi';
+import { useGenerateDocument } from '@features/preview';
+import { generateDocument } from '@/services/electronApi';
 
 vi.mock('../../../../services/electronApi');
 const send = generateDocument as MockedFunction<typeof generateDocument>;

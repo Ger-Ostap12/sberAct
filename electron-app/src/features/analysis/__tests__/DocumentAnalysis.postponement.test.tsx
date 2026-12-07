@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '../../../types';
+import { DocumentData, ExtractedData } from '@/types';
 
 // Подсписок «Отложение»: родительская галка и два акта под ней.
 

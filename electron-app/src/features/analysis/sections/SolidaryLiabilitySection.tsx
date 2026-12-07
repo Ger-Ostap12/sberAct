@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, FormControl, FormLabel, FormControlLabel, Radio, RadioGroup } from '@mui/material';
-import { BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
+import { BLOCK_BOX_SX } from '@shared/styles';
 
 interface SolidaryLiabilitySectionProps {
   editedFields: Record<string, string>;

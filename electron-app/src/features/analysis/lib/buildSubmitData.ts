@@ -7,8 +7,8 @@ import {
   SelectedAct,
   DocumentCategory,
   MortgageKind,
-} from '../../../types';
-import { formatJudgeName } from '../../../shared/lib/judges';
+} from '@/types';
+import { formatJudgeName } from '@shared/lib';
 import { withMortgageAwards } from './mortgageAwards';
 
 export interface SubmitDataInput {

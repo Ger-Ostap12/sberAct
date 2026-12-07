@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Tooltip } from '@mui/material';
-import { FieldQuality } from '../../types';
+import { FieldQuality } from '@/types';
 
 /**
  * Помечает поле, к которому у разбора есть претензия (backend `field_contract`).

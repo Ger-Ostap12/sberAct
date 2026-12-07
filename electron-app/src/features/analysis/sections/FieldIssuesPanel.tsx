@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, AlertTitle, Box, Chip, Typography } from '@mui/material';
-import { FieldIssue } from '../../../types';
+import { FieldIssue } from '@/types';
 
 /**
  * Панель «поля, требующие внимания» — то, что контракт поля (backend

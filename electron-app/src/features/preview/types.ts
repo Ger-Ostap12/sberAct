@@ -1,4 +1,4 @@
-import type { AppFailure } from '../../shared/api';
+import type { AppFailure } from '@shared/api';
 // Локальные типы страницы предпросмотра/генерации.
 
 /** Нормализованное состояние результата генерации (camelCase для UI). */

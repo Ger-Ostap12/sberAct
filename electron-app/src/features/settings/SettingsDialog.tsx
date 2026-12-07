@@ -10,9 +10,9 @@ import {
   Typography,
   Box,
 } from '@mui/material';
-import { isLlmHintsEnabled, setLlmHintsEnabled } from './settingsStore';
+import { isLlmHintsEnabled, setLlmHintsEnabled } from '@shared/lib';
 import ConverterSettings from './ConverterSettings';
-import { journalText } from '../../services/electronApi';
+import { journalText } from '@/services/electronApi';
 
 interface SettingsDialogProps {
   open: boolean;

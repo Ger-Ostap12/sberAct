@@ -5,19 +5,11 @@ import React from 'react';
 import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
-import { MortgageProperty, MortgageKind } from '../../../types';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import {
-  isValidCadastralNumber,
-  isValidEgrnRecord,
-  isValidMoney,
-} from '../../../shared/lib/validators';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
-import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
+import { MortgageProperty, MortgageKind } from '@/types';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { isValidCadastralNumber, isValidEgrnRecord, isValidMoney } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
+import LlmFieldHint, { LlmHintPending } from '../components/LlmFieldHint';
 
 interface MortgagePropertySectionProps {
   mortgageProperties: MortgageProperty[];

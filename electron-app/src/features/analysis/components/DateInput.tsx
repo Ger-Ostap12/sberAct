@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { IconButton, InputAdornment, TextField, Tooltip } from '@mui/material';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import { toInputDate } from '../../../shared/lib/dates';
+import { toInputDate } from '@shared/lib';
 import {
   dateFieldError,
   dateTemplate,

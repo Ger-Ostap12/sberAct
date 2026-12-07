@@ -5,7 +5,7 @@
 // ПДн вычищаются в `appendEvent` (`redact`) до записи и до отправки в main:
 // журнал правок 7.13 — ИНОЕ, он содержит ПДн намеренно и сюда не попадает.
 import { appendEvent, recordFailure } from './diagnostics';
-import type { AppFailure } from '../api';
+import type { AppFailure } from '@shared/api';
 
 function write(level: 'info' | 'warning', message: string, operation?: string): void {
   appendEvent({

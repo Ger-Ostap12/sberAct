@@ -1,8 +1,8 @@
 import type { MockedFunction } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGenerateDocument } from '../useGenerateDocument';
-import * as api from '../../../../services/electronApi';
-import { ExtractedData, TemplateType } from '../../../../types';
+import * as api from '@/services/electronApi';
+import { ExtractedData, TemplateType } from '@/types';
 
 vi.mock('../../../../services/electronApi');
 const mockedGenerate = api.generateDocument as MockedFunction<typeof api.generateDocument>;

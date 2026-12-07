@@ -13,7 +13,7 @@ import BackIcon from '@mui/icons-material/ArrowBack';
 import BankruptcyIcon from '@mui/icons-material/Gavel';
 import CollectionIcon from '@mui/icons-material/AccountBalance';
 import MortgageIcon from '@mui/icons-material/Home';
-import { DocumentCategory, ExtractedData } from '../../types';
+import { DocumentCategory, ExtractedData } from '@/types';
 import { deriveCategory } from './lib/deriveCategory';
 
 interface CategorySelectionProps {

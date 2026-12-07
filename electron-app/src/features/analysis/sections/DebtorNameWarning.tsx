@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, AlertTitle } from '@mui/material';
-import { ExtractedData } from '../../../types';
+import { ExtractedData } from '@/types';
 
 /**
  * Предупреждение, когда второй независимый способ извлечения имени должника

@@ -1,4 +1,4 @@
-import { Collateral, CollateralType } from '../../../types';
+import { Collateral, CollateralType } from '@/types';
 
 /** Галки блока «Выбор залога». Производны от карточек залога. */
 export interface CollateralKinds {

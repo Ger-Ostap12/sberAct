@@ -11,17 +11,13 @@ import {
   AccordionDetails,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import { isFnsCreditor } from '../../../shared/lib/banks';
-import AmountField from '../../../shared/components/AmountField';
-import FieldQualityMark from '../../../shared/components/FieldQualityMark';
-import LlmFieldHint from '../../../shared/components/LlmFieldHint';
-import { FieldQuality, MortgageKind } from '../../../types';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { isFnsCreditor } from '@shared/lib';
+import { AmountField } from '@shared/components';
+import { FieldQualityMark } from '@shared/components';
+import LlmFieldHint from '../components/LlmFieldHint';
+import { FieldQuality, MortgageKind } from '@/types';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 /** Разбивка полей финансов на слагаемые (из нескольких обязательств): ключ поля →
  *  список форматированных сумм. Приходит из backend (result.financeBreakdown). */

@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import UpdateDialog from './UpdateDialog';
-import { updateCheck, UpdateCheckResult } from '../../services/electronApi';
+import { updateCheck, UpdateCheckResult } from '@/services/electronApi';
 
 vi.mock('../../services/electronApi', () => ({
   updateCheck: vi.fn(),

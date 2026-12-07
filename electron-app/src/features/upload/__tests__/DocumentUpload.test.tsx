@@ -8,7 +8,7 @@ import {
   selectFile,
   hasElectronAPI,
   getElectronAPI,
-} from '../../../services/electronApi';
+} from '@/services/electronApi';
 
 vi.mock('../../../services/electronApi', () => ({
   analyzeDocument: vi.fn(),

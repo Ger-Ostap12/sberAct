@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { useLlmChecks } from '../useLlmChecks';
-import { FieldQuality } from '../../../../types';
+import { FieldQuality } from '@/types';
 
 const mockStatus = vi.fn();
 const mockCancel = vi.fn();

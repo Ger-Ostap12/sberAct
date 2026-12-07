@@ -1,6 +1,6 @@
 import React from 'react';
 import { TextField, TextFieldProps } from '@mui/material';
-import { formatAmount, editableAmount, parseAmount } from '../lib/amount';
+import { formatAmount, editableAmount, parseAmount } from '@shared/lib';
 
 interface AmountFieldProps extends Omit<TextFieldProps, 'value' | 'onChange'> {
   /** Хранимое каноничное значение суммы (напр. «123456.78»). */

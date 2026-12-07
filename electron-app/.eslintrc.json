@@ -34,9 +34,245 @@
         "skipBlankLines": true,
         "skipComments": true
       }
+    ],
+    "boundaries/dependencies": [
+      "error",
+      {
+        "default": "disallow",
+        "policies": [
+          {
+            "from": {
+              "element": {
+                "type": "app"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "pages",
+                    "widgets",
+                    "features",
+                    "entities",
+                    "shared",
+                    "services",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "pages"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "widgets",
+                    "features",
+                    "entities",
+                    "shared",
+                    "services",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "widgets"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "features",
+                    "entities",
+                    "shared",
+                    "services",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "features"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "entities",
+                    "shared",
+                    "services",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "entities"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "shared",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "shared"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "shared"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "services"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "shared",
+                    "entities",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "legacy"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "pages",
+                    "widgets",
+                    "features",
+                    "entities",
+                    "shared",
+                    "services",
+                    "legacy"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "from": {
+              "element": {
+                "type": "features",
+                "captured": {
+                  "name": "preview"
+                }
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "type": "features",
+                  "captured": {
+                    "name": "analysis"
+                  }
+                }
+              }
+            },
+            "message": "Временно до §U блока 5.2: подписи полей уедут в entities"
+          },
+          {
+            "disallow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "app",
+                    "pages",
+                    "widgets",
+                    "features",
+                    "entities",
+                    "shared"
+                  ],
+                  "internalPath": "!(index.ts)"
+                }
+              }
+            },
+            "message": "Внутренности чужого модуля: импортируй через его index.ts"
+          }
+        ]
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "../../*",
+              "../../../*",
+              "../../../../*"
+            ],
+            "message": "Через границу модуля — только алиасом (@shared, @features, @entities, @/)."
+          }
+        ]
+      }
     ]
   },
   "overrides": [
+    {
+      "files": [
+        "src/**/components/**/*.tsx",
+        "src/**/sections/**/*.tsx",
+        "src/shared/components/**/*.tsx",
+        "src/**/hooks/**/*.ts",
+        "src/**/use*.ts"
+      ],
+      "rules": {
+        "max-lines": [
+          "warn",
+          {
+            "max": 250,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
     {
       "files": [
         "**/*.ts",
@@ -72,7 +308,8 @@
         "@typescript-eslint/no-misused-promises": "off",
         "import/first": "off",
         "testing-library/no-node-access": "off",
-        "testing-library/no-container": "off"
+        "testing-library/no-container": "off",
+        "no-restricted-imports": "off"
       }
     },
     {
@@ -109,5 +346,74 @@
         "max-lines": "off"
       }
     }
-  ]
+  ],
+  "plugins": [
+    "boundaries"
+  ],
+  "settings": {
+    "boundaries/elements": [
+      {
+        "type": "app",
+        "pattern": "src/app"
+      },
+      {
+        "type": "pages",
+        "pattern": "src/pages/*",
+        "capture": [
+          "name"
+        ]
+      },
+      {
+        "type": "widgets",
+        "pattern": "src/widgets/*",
+        "capture": [
+          "name"
+        ]
+      },
+      {
+        "type": "features",
+        "pattern": "src/features/*",
+        "capture": [
+          "name"
+        ]
+      },
+      {
+        "type": "entities",
+        "pattern": "src/entities/*",
+        "capture": [
+          "name"
+        ]
+      },
+      {
+        "type": "shared",
+        "pattern": "src/shared/*",
+        "capture": [
+          "name"
+        ]
+      },
+      {
+        "type": "services",
+        "pattern": "src/services"
+      },
+      {
+        "type": "legacy",
+        "pattern": "src/*.(ts|tsx)",
+        "capture": [
+          "name"
+        ]
+      }
+    ],
+    "boundaries/include": [
+      "src/**/*.ts",
+      "src/**/*.tsx"
+    ],
+    "boundaries/ignore": [
+      "src/**/__tests__/**",
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx"
+    ],
+    "import/resolver": {
+      "./scripts/eslintAliasResolver.cjs": {}
+    }
+  }
 }

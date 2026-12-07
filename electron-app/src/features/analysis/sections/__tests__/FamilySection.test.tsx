@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import FamilySection from '../FamilySection';
-import { GuardianshipOffice } from '../../../../shared/constants/guardianship';
+import { GuardianshipOffice } from '@shared/constants';
 
 const OFFICES: GuardianshipOffice[] = [
   {

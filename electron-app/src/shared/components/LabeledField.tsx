@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX } from '../styles/formStyles';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX } from '@shared/styles';
 
 interface LabeledFieldProps {
   /** Текст метки (обычно с двоеточием, как в макете). */

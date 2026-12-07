@@ -11,8 +11,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { BLOCK_BOX_SX } from '../../../shared/styles/formStyles';
-import { MortgageKind } from '../../../types';
+import { BLOCK_BOX_SX } from '@shared/styles';
+import { MortgageKind } from '@/types';
 import {
   awardAmounts,
   AWARD_OPTIONS,

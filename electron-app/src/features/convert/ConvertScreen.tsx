@@ -1,5 +1,5 @@
-import ErrorNotice from '../../shared/components/ErrorNotice';
-import type { ConverterStartResult } from '../../services/electronApi';
+import { ErrorNotice } from '@shared/components';
+import type { ConverterStartResult } from '@/services/electronApi';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -27,7 +27,7 @@ import ConvertIcon from '@mui/icons-material/AutoFixHigh';
 import DownloadIcon from '@mui/icons-material/Download';
 import NextIcon from '@mui/icons-material/NavigateNext';
 import SkipIcon from '@mui/icons-material/SkipNext';
-import { AnalysisResult } from '../../types';
+import { AnalysisResult } from '@/types';
 import {
   analyzeDocument,
   analyzeText,
@@ -49,10 +49,10 @@ import {
   DocxSection,
   docxApplyEdits,
   docxText,
-} from '../../services/electronApi';
-import { AppFailure, toAppFailure } from '../../shared/api';
-import { newJobKey } from '../../shared/lib/jobKey';
-import { getConverterLlm, getConverterProfile } from '../settings/settingsStore';
+} from '@/services/electronApi';
+import { AppFailure, toAppFailure } from '@shared/api';
+import { newJobKey } from '@shared/lib';
+import { getConverterLlm, getConverterProfile } from '@shared/lib';
 import PdfPanel from './PdfPanel';
 import SectionedEditor from './SectionedEditor';
 

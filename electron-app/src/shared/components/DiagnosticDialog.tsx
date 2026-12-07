@@ -16,7 +16,7 @@ import {
   saveReport,
   subscribeDiagnostics,
   recordFailure,
-} from '../lib/diagnostics';
+} from '@shared/lib';
 
 export default function DiagnosticDialog({
   open,

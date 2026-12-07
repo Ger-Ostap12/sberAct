@@ -1,4 +1,4 @@
-import { ApplicationKind, DebtorStatus, EntityType } from '../../../types';
+import { ApplicationKind, DebtorStatus, EntityType } from '@/types';
 
 export type RtkVariant =
   | 'realization'

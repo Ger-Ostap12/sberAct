@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import LlmChecksProgress from '../LlmChecksProgress';
-import { LlmChecksValue } from '../../lib/LlmChecksContext';
+import { LlmChecksValue } from '@features/analysis/lib/LlmChecksContext';
 
 let mockValue: LlmChecksValue;
 vi.mock('../../lib/LlmChecksContext', () => ({

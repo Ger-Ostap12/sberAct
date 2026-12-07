@@ -3,12 +3,8 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid } from '@mui/material';
-import { isValidFio } from '../../../shared/lib/validators';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { isValidFio } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface RespondentRepresentativeSectionProps {
   editedFields: Record<string, string>;

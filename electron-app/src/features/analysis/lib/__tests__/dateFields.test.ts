@@ -5,7 +5,7 @@ import {
   editDateSlots,
   storedDate,
 } from '../dateFields';
-import { isValidDateStr } from '../../../../shared/lib/dates';
+import { isValidDateStr } from '@shared/lib';
 
 it.each(['29.02.2024', '29.02.2000', '31.12.9999', '01.01.0001', '15.03.2222'])(
   'принимает существующую дату %s',

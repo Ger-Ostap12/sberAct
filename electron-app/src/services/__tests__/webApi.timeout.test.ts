@@ -1,5 +1,5 @@
 import { webApi, resetLiveBase, getBackendDiagnostics } from '../webApi';
-import { isAppError } from '../../shared/api';
+import { isAppError } from '@shared/api';
 
 // Без сторожа времени упавший бэкенд даёт не отказ, а вечный спиннер: запрос
 // висит, форма ждёт, юристу не показано ничего. Проверяем именно это.

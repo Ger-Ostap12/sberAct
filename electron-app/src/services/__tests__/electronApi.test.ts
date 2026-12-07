@@ -7,7 +7,7 @@ import {
   downloadAllDocuments,
   toggleDevTools,
 } from '../electronApi';
-import { diagnosticEntries } from '../../shared/lib/diagnostics';
+import { diagnosticEntries } from '@shared/lib';
 import { webApi } from '../webApi';
 
 const makeApi = () => ({

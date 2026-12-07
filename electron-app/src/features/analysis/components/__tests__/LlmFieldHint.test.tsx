@@ -1,11 +1,11 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import LlmFieldHint, { LlmHintPending } from '../LlmFieldHint';
-import { LlmHintsValue } from '../../../features/analysis/lib/LlmHintsContext';
+import { LlmHintsValue } from '../../lib/LlmHintsContext';
 
 // Контекст подменяем целиком: тестируем поведение компонента, а не сеть.
 let mockValue: LlmHintsValue;
-vi.mock('../../../features/analysis/lib/LlmHintsContext', () => ({
+vi.mock('../../lib/LlmHintsContext', () => ({
   useLlmHints: () => mockValue,
 }));
 

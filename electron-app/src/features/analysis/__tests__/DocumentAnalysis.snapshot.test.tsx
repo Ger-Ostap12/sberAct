@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '../../../types';
+import { DocumentData, ExtractedData } from '@/types';
 
 // Снапшот-сеть на текущий render формы анализа ДО дробления файла.
 // Фиксирует структуру формы, чтобы вынос секций/карточек/хуков не менял вывод.

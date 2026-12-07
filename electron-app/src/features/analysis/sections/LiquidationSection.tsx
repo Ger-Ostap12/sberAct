@@ -1,12 +1,8 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid } from '@mui/material';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
-import { maskDate } from '../../../shared/lib/dates';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
+import { maskDate } from '@shared/lib';
 
 interface LiquidationSectionProps {
   editedFields: Record<string, string>;

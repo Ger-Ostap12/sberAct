@@ -1,12 +1,12 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import LlmCheckBanner from '../LlmCheckBanner';
-import { LlmChecksValue } from '../../../features/analysis/lib/LlmChecksContext';
-import { LlmCheckResult } from '../../../services/electronApi';
+import { LlmChecksValue } from '../../lib/LlmChecksContext';
+import { LlmCheckResult } from '@/services/electronApi';
 
 // Контекст подменяем целиком: проверяем поведение баннера, а не сеть.
 let mockValue: LlmChecksValue;
-vi.mock('../../../features/analysis/lib/LlmChecksContext', () => ({
+vi.mock('../../lib/LlmChecksContext', () => ({
   useLlmChecksContext: () => mockValue,
 }));
 

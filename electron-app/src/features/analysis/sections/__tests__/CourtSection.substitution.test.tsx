@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import CourtSection from '../CourtSection';
-import { buildSubmitData } from '../../lib/buildSubmitData';
-import { judgeSubstitutionError, resetJudgeSubstitution } from '../../lib/judgeSubstitution';
-import { ExtractedData } from '../../../../types';
+import { buildSubmitData } from '@features/analysis/lib/buildSubmitData';
+import {
+  judgeSubstitutionError,
+  resetJudgeSubstitution,
+} from '@features/analysis/lib/judgeSubstitution';
+import { ExtractedData } from '@/types';
 
 const main = 'Панова Кристина Олеговна';
 const replacement = 'Тютюник Павел Николаевич';

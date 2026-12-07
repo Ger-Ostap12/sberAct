@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '../../../types';
+import { DocumentData, ExtractedData } from '@/types';
 
 // Замер отзывчивости ввода: сколько стоит один символ в поле формы.
 // Порог намеренно щадящий — ловим деградацию, а не микросекунды.

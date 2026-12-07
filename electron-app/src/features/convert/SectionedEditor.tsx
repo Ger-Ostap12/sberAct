@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
-import { DocxSection } from '../../services/electronApi';
+import { DocxSection } from '@/services/electronApi';
 
 interface SectionedEditorProps {
   /** Секции из /docx-text — представление строк extract_text (3 блока). */

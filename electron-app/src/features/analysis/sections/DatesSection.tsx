@@ -1,11 +1,7 @@
 import React from 'react';
 import { Box, Grid, Typography } from '@mui/material';
 import DateInput from '../components/DateInput';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface DatesSectionProps {
   editedFields: Record<string, string>;

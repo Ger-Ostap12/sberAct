@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '../../../types';
+import { DocumentData, ExtractedData } from '@/types';
 
 // Окно «Промежуточные»: упрощёнка только у РТК, возврат разделён на два акта.
 

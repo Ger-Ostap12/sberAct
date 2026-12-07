@@ -5,7 +5,7 @@ import {
   militaryError,
   withMilitaryAwards,
 } from './militaryMortgageAwards';
-import { MortgageKind } from '../../../types';
+import { MortgageKind } from '@/types';
 
 export const AWARD_OPTIONS = [
   { key: 'mortgageAwardTermination', label: 'Расторгнуть кредитный договор' },

@@ -15,20 +15,11 @@ import {
   FormControlLabel,
   Radio,
 } from '@mui/material';
-import { JUDGES } from '../../../shared/constants/judges';
-import { formatJudgeName } from '../../../shared/lib/judges';
-import {
-  isValidEmail,
-  isValidUrl,
-  isValidCaseNumber,
-  isValidFio,
-} from '../../../shared/lib/validators';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
-import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
+import { JUDGES } from '@shared/constants';
+import { formatJudgeName } from '@shared/lib';
+import { isValidEmail, isValidUrl, isValidCaseNumber, isValidFio } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
+import LlmFieldHint, { LlmHintPending } from '../components/LlmFieldHint';
 
 interface CourtSectionProps {
   editedFields: Record<string, string>;

@@ -1,4 +1,4 @@
-import { isValidFio } from '../../../shared/lib/validators';
+import { isValidFio } from '@shared/lib';
 
 export const judgeSubstitutionError = (fields: Record<string, string>): string => {
   if (fields.judgeSubstitutionEnabled !== 'true') return '';

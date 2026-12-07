@@ -1,4 +1,4 @@
-import { COURTS, Court } from '../constants/courts';
+import { COURTS, Court } from '@shared/constants';
 
 /** Дефолты суда (email/сайт/адрес), извлекаемые из справочника. */
 export interface CourtDefaults {

@@ -14,7 +14,7 @@ import {
   DocxTextResult,
   LlmHintsStatus,
   LlmChecksStatus,
-} from './electronApi';
+} from './contract';
 import { AppError, networkError, responseError, toAppError } from '../shared/api';
 
 // Прямые fetch к бэкенду — транспорт того же контракта, что и мост Electron.
@@ -216,11 +216,11 @@ function bridgeResponse(answer: {
     json: () => text().then((body) => (body ? JSON.parse(body) : null)),
     blob: () =>
       Promise.resolve(
-        new Blob([answer.bytes], {
+        new Blob([new Uint8Array(answer.bytes).buffer], {
           type: headers.get('content-type') || 'application/octet-stream',
         }),
       ),
-    arrayBuffer: () => Promise.resolve(answer.bytes.buffer),
+    arrayBuffer: () => Promise.resolve(new Uint8Array(answer.bytes).buffer),
   } as unknown as Response;
 }
 

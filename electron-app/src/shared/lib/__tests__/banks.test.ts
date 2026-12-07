@@ -1,5 +1,5 @@
 import { matchBankKey, normalizeBanks } from '../banks';
-import { Bank } from '../../constants/banks';
+import { Bank } from '@shared/constants';
 
 // Фикстура в форме ответа /banks (подмножество единого реестра).
 const BANKS: Bank[] = [

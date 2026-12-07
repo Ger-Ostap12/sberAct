@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Typography } from '@mui/material';
-import { toAppFailure } from '../api';
-import { recordFailure } from '../lib/diagnostics';
+import { toAppFailure } from '@shared/api';
+import { recordFailure } from '@shared/lib';
 import DiagnosticDialog from './DiagnosticDialog';
 
 export default function ErrorNotice({ error }: { error: unknown }) {

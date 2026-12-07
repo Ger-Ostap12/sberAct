@@ -1,8 +1,8 @@
 import React from 'react';
 import { Alert, AlertTitle, Box, Tooltip } from '@mui/material';
 import PendingIcon from '@mui/icons-material/HourglassEmpty';
-import { useLlmHints } from '../../features/analysis/lib/LlmHintsContext';
-import { useLlmChecksContext } from '../../features/analysis/lib/LlmChecksContext';
+import { useLlmHints } from '../lib/LlmHintsContext';
+import { useLlmChecksContext } from '../lib/LlmChecksContext';
 import LlmCheckBanner from './LlmCheckBanner';
 
 /**

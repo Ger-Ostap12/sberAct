@@ -1,11 +1,7 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid } from '@mui/material';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface ManagerSectionProps {
   editedFields: Record<string, string>;

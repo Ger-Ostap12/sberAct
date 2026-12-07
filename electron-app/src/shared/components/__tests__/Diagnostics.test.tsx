@@ -9,9 +9,9 @@ import {
   guarded,
   recordFailure,
   redact,
-} from '../../lib/diagnostics';
-import { AppError } from '../../api';
-import type { ElectronAPI } from '../../../services/electronApi';
+} from '@shared/lib';
+import { AppError } from '@shared/api';
+import type { ElectronAPI } from '@/services/electronApi';
 
 vi.mock('../../../services/webApi', () => ({
   getBackendDiagnostics: vi.fn(async () => ({ events: [] })),

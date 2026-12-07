@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData, EntityType } from '../../../types';
+import { DocumentData, ExtractedData, EntityType } from '@/types';
 
 const documentData: DocumentData = {
   filePath: 'test.docx',

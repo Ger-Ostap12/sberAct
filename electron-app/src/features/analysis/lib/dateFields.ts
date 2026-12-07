@@ -1,4 +1,4 @@
-import { fromInputDate, isValidDateStr, toInputDate } from '../../../shared/lib/dates';
+import { fromInputDate, isValidDateStr, toInputDate } from '@shared/lib';
 
 export const dateTemplate = (withTime = false) => (withTime ? '__.__.____ __:__' : '__.__.____');
 export const dateSlots = (withTime = false) =>

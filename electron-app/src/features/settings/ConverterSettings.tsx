@@ -6,7 +6,7 @@
 // его как разовое переопределение), поэтому выбор действует всегда.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { ConvertSettings, convertSaveSettings, convertSettings } from '../../services/electronApi';
+import { ConvertSettings, convertSaveSettings, convertSettings } from '@/services/electronApi';
 import {
   ConverterLlmChoice,
   ConverterProfileChoice,
@@ -14,7 +14,7 @@ import {
   getConverterProfile,
   setConverterLlm,
   setConverterProfile,
-} from './settingsStore';
+} from '@shared/lib';
 
 /** Подписи профилей. Замеры на корпусе из 8 сканов — в INTEGRATION.md конвертера. */
 const PROFILES: { value: ConverterProfileChoice; label: string; note: string }[] = [

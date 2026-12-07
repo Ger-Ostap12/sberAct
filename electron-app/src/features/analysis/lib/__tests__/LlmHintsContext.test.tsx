@@ -11,7 +11,7 @@ vi.mock('../../../../services/electronApi', () => ({
 }));
 
 let mockEnabled = true;
-vi.mock('../../../settings/settingsStore', () => ({
+vi.mock('@shared/lib/settingsStore', () => ({
   isLlmHintsEnabled: () => mockEnabled,
 }));
 

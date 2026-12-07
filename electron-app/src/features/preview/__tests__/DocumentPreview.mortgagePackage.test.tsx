@@ -2,9 +2,9 @@ import type { MockedFunction } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentPreview from '../DocumentPreview';
-import { ALL_TEMPLATES } from '../../../templates';
-import { ExtractedData } from '../../../types';
-import { generateDocument } from '../../../services/electronApi';
+import { ALL_TEMPLATES } from '@/templates';
+import { ExtractedData } from '@/types';
+import { generateDocument } from '@/services/electronApi';
 
 vi.mock('../../../services/electronApi');
 const generate = generateDocument as MockedFunction<typeof generateDocument>;

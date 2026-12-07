@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, AlertTitle, Button, Stack } from '@mui/material';
-import { appendEvent, collectReport, recordFailure, saveReport } from '../lib/diagnostics';
-import type { AppFailure } from '../api';
+import { appendEvent, collectReport, recordFailure, saveReport } from '@shared/lib';
+import type { AppFailure } from '@shared/api';
 import ErrorNotice from './ErrorNotice';
 
 interface Props {

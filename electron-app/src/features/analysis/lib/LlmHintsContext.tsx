@@ -7,13 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  LlmHint,
-  llmHintsCancel,
-  llmHintsStart,
-  llmHintsStatus,
-} from '../../../services/electronApi';
-import { isLlmHintsEnabled } from '../../settings/settingsStore';
+import { LlmHint, llmHintsCancel, llmHintsStart, llmHintsStatus } from '@/services/electronApi';
+import { isLlmHintsEnabled } from '@shared/lib';
 
 /**
  * Теневой LLM-слой: второй независимый способ разбора, работающий в фоне.

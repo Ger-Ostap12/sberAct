@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LlmCheckResult, llmChecksCancel, llmChecksStatus } from '../../../services/electronApi';
-import { FieldIssue, FieldQuality } from '../../../types';
+import { LlmCheckResult, llmChecksCancel, llmChecksStatus } from '@/services/electronApi';
+import { FieldIssue, FieldQuality } from '@/types';
 
 /**
  * Фоновая проверка полей выбором кандидата. Задачу ставит бэкенд при анализе,

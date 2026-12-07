@@ -1,6 +1,6 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
-import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
+import LlmFieldHint, { LlmHintPending } from '../components/LlmFieldHint';
 import {
   Box,
   Typography,
@@ -14,13 +14,9 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { Obligation } from '../../../types';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { Obligation } from '@/types';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface ObligationsSectionProps {
   obligations: Obligation[];

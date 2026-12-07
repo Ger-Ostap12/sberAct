@@ -43,7 +43,7 @@ import {
   converterStart,
   converterStop,
   docxText,
-} from '../../../services/electronApi';
+} from '@/services/electronApi';
 
 const mockStart = converterStart as Mock;
 const mockAnalyze = convertAnalyze as Mock;

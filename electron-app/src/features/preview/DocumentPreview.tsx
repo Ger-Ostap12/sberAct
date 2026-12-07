@@ -1,5 +1,5 @@
-import StepNavigation from '../../shared/components/StepNavigation';
-import ErrorNotice from '../../shared/components/ErrorNotice';
+import { StepNavigation } from '@shared/components';
+import { ErrorNotice } from '@shared/components';
 import React from 'react';
 import {
   Box,
@@ -22,7 +22,7 @@ import CheckIcon from '@mui/icons-material/CheckCircle';
 import DownloadIcon from '@mui/icons-material/Download';
 import AddIcon from '@mui/icons-material/Add';
 import DocumentIcon from '@mui/icons-material/Description';
-import { ExtractedData, SelectedAct, TemplateType } from '../../types';
+import { ExtractedData, SelectedAct, TemplateType } from '@/types';
 import { useGenerateDocument } from './hooks/useGenerateDocument';
 import { useDownloadDocument } from './hooks/useDownloadDocument';
 import TemplatePreview from './TemplatePreview';

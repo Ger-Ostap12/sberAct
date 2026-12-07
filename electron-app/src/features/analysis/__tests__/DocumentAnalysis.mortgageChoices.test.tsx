@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData, MortgageKind } from '../../../types';
+import { DocumentData, ExtractedData, MortgageKind } from '@/types';
 import { mortgageChoicesError, resetMortgageChoices } from '../lib/mortgageChoices';
 
 // Под покрытием (--coverage) рендер формы на 1700 строк вдвое медленнее,

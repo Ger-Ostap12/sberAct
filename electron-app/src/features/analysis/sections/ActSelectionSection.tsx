@@ -25,7 +25,7 @@ import {
   DebtorStatus,
   RecommendedActs,
   SelectedAct,
-} from '../../../types';
+} from '@/types';
 import { CollateralKinds } from '../lib/collateralSync';
 import {
   COLLATERAL_NO_DUTY_ID,

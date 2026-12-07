@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
-import { downloadDocument, downloadAllDocuments } from '../../../services/electronApi';
-import { AppError, toAppFailure } from '../../../shared/api';
+import { downloadDocument, downloadAllDocuments } from '@/services/electronApi';
+import { AppError, toAppFailure } from '@shared/api';
 import { GenerationState, DownloadMessage } from '../types';
 
 interface UseDownloadDocument {

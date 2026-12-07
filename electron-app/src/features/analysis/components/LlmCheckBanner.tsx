@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Box, Button, Collapse, Stack, Tooltip, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/CheckCircleOutline';
-import { useLlmChecksContext } from '../../features/analysis/lib/LlmChecksContext';
+import { useLlmChecksContext } from '../lib/LlmChecksContext';
 
 /**
  * Расхождение проверки: выбор из двух с цитатами документа.

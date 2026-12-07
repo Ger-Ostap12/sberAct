@@ -2,7 +2,7 @@ import type { MockedFunction } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SettingsDialog from '../SettingsDialog';
-import * as api from '../../../services/electronApi';
+import * as api from '@/services/electronApi';
 
 vi.mock('../../../services/electronApi');
 vi.mock('../ConverterSettings', () => ({ default: () => null }));

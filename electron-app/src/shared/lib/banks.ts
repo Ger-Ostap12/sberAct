@@ -1,4 +1,4 @@
-import { Bank } from '../constants/banks';
+import { Bank } from '@shared/constants';
 
 /**
  * Приводит ответ `/banks` к записям, с которыми форма работать умеет.

@@ -1,13 +1,9 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid, Card, MenuItem, TextField } from '@mui/material';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import { GuardianshipOffice } from '../../../shared/constants/guardianship';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { GuardianshipOffice } from '@shared/constants';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 /** Слотов под детей столько же, сколько в шаблонах актов. */
 const MAX_CHILDREN = 5;

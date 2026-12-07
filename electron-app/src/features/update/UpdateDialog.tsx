@@ -1,4 +1,4 @@
-import ErrorNotice from '../../shared/components/ErrorNotice';
+import { ErrorNotice } from '@shared/components';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Dialog,
@@ -22,7 +22,7 @@ import {
   onConverterProgress,
   onUpdateError,
   UpdateCheckResult,
-} from '../../services/electronApi';
+} from '@/services/electronApi';
 
 interface UpdateDialogProps {
   open: boolean;

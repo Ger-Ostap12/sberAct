@@ -4,12 +4,8 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid } from '@mui/material';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface PaymentOrdersSectionProps {
   editedFields: Record<string, string>;

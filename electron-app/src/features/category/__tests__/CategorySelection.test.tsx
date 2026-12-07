@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CategorySelection from '../CategorySelection';
-import { ExtractedData } from '../../../types';
+import { ExtractedData } from '@/types';
 
 const makeData = (documentType: string): ExtractedData => ({
   documentType,

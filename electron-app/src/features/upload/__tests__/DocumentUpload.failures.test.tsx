@@ -2,8 +2,8 @@ import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DocumentUpload from '../DocumentUpload';
-import { analyzeDocument, selectFile, hasElectronAPI } from '../../../services/electronApi';
-import { AppError, networkError, OFFLINE_TEXT } from '../../../shared/api';
+import { analyzeDocument, selectFile, hasElectronAPI } from '@/services/electronApi';
+import { AppError, networkError, OFFLINE_TEXT } from '@shared/api';
 
 vi.mock('../../../services/electronApi', () => ({
   analyzeDocument: vi.fn(),

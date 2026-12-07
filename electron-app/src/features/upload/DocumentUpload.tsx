@@ -1,5 +1,5 @@
-import ErrorNotice from '../../shared/components/ErrorNotice';
-import { AppFailure, toAppFailure } from '../../shared/api';
+import { ErrorNotice } from '@shared/components';
+import { AppFailure, toAppFailure } from '@shared/api';
 import React, { useCallback, useState } from 'react';
 import {
   Box,
@@ -14,15 +14,15 @@ import {
 import UploadIcon from '@mui/icons-material/CloudUpload';
 import FileIcon from '@mui/icons-material/Description';
 import { useDropzone } from 'react-dropzone';
-import { DocumentData, AnalysisResult } from '../../types';
+import { DocumentData, AnalysisResult } from '@/types';
 import {
   analyzeDocument,
   llmWarmup,
   selectFile,
   hasElectronAPI,
   getElectronAPI,
-} from '../../services/electronApi';
-import { isLlmHintsEnabled } from '../settings/settingsStore';
+} from '@/services/electronApi';
+import { isLlmHintsEnabled } from '@shared/lib';
 
 interface DocumentUploadProps {
   onDocumentUploaded: (data: DocumentData, analysisResult?: AnalysisResult) => void;
@@ -137,7 +137,11 @@ const DocumentUpload: React.FC<DocumentUploadProps> = ({ onDocumentUploaded, onP
         // PDF — на convert-шаг: байты читает main, окно отдаёт их как File
         if (picked.name.toLowerCase().endsWith('.pdf') && onPdfSelected) {
           const bytes = await getElectronAPI().readFile(picked);
-          const file = new File([bytes], picked.name, { type: 'application/pdf' });
+          // Копия в свой буфер: File принимает только представление над
+          // ArrayBuffer, а байты из IPC типизованы как ArrayBufferLike.
+          const file = new File([new Uint8Array(bytes).buffer], picked.name, {
+            type: 'application/pdf',
+          });
           setError(null);
           setUploadedFile(file);
           onPdfSelected(file);

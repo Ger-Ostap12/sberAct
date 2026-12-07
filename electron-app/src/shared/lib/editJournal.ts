@@ -1,4 +1,4 @@
-import { ExtractedData } from '../../types';
+import { ExtractedData } from '@/types';
 
 /**
  * Журнал правок: что разбор дал и что в итоге ушло в акт.

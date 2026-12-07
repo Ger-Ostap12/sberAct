@@ -8,7 +8,7 @@
 // Ветвление ДУБЛИРУЕТ бэкенд (templates_resolver_mixin._mortgage_decision_file).
 // Здесь только имя для показа юристу; файл выбирает бэкенд. Если правишь
 // таблицу там — поправь и здесь, иначе предпросмотр начнёт врать.
-import { MortgageKind } from '../../../types';
+import { MortgageKind } from '@/types';
 
 export interface MortgagePackageAct {
   id: string;

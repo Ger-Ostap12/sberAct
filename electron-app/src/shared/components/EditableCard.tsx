@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, Box, Typography, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { CARD_SX, CARD_HEADER_SX, CARD_TITLE_SX, CARD_REMOVE_BTN_SX } from '../styles/formStyles';
+import { CARD_SX, CARD_HEADER_SX, CARD_TITLE_SX, CARD_REMOVE_BTN_SX } from '@shared/styles';
 
 interface EditableCardProps {
   /** Заголовок карточки, напр. «Обязательство 1». */

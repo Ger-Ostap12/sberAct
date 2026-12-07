@@ -3,14 +3,10 @@ import React from 'react';
 import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
-import { ThirdParty } from '../../../types';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
-import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
+import { ThirdParty } from '@/types';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
+import LlmFieldHint, { LlmHintPending } from '../components/LlmFieldHint';
 
 interface ThirdPartiesSectionProps {
   thirdParties: ThirdParty[];

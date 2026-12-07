@@ -3,14 +3,10 @@
 import { FieldInput } from '../components/FieldInput';
 import React from 'react';
 import { Box, Typography, Grid } from '@mui/material';
-import { toInputDate, fromInputDate } from '../../../shared/lib/dates';
-import { isValidFio } from '../../../shared/lib/validators';
-import {
-  LABEL_OVERLAP_BOX,
-  LABEL_OVERLAP_SX,
-  BLOCK_BOX_SX,
-} from '../../../shared/styles/formStyles';
-import LlmFieldHint, { LlmHintPending } from '../../../shared/components/LlmFieldHint';
+import { toInputDate, fromInputDate } from '@shared/lib';
+import { isValidFio } from '@shared/lib';
+import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
+import LlmFieldHint, { LlmHintPending } from '../components/LlmFieldHint';
 
 interface RepresentativeSectionProps {
   editedFields: Record<string, string>;

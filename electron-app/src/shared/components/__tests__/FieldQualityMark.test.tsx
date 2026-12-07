@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TextField } from '@mui/material';
 import FieldQualityMark from '../FieldQualityMark';
-import { FieldQuality } from '../../../types';
+import { FieldQuality } from '@/types';
 
 /**
  * Подсветка поля, к которому у разбора есть претензия. Ключевое требование —

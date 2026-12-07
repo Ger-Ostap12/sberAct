@@ -1,8 +1,8 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import DocumentPreview from '../DocumentPreview';
-import { ALL_TEMPLATES } from '../../../templates';
-import { ExtractedData } from '../../../types';
+import { ALL_TEMPLATES } from '@/templates';
+import { ExtractedData } from '@/types';
 
 // Базовый снапшот вывода предпросмотра по КАЖДОМУ шаблону. Фиксирует текущий
 // (до config-изации getTemplatePreview) рендер, чтобы поймать любое расхождение

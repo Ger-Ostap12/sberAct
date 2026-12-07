@@ -1,7 +1,7 @@
 import DiagnosticIcon from '@mui/icons-material/Assignment';
-import DiagnosticDialog from './shared/components/DiagnosticDialog';
-import DiagnosticsBoundary from './shared/components/DiagnosticsBoundary';
-import { initializeDiagnostics } from './shared/lib/diagnostics';
+import { DiagnosticDialog } from '@shared/components';
+import { DiagnosticsBoundary } from '@shared/components';
+import { initializeDiagnostics, setRemoteDiagnostics } from '@shared/lib';
 import React, { useEffect, useRef, useState } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import {
@@ -18,12 +18,12 @@ import DocumentIcon from '@mui/icons-material/LocalOffer';
 import DevToolsIcon from '@mui/icons-material/BugReport';
 import UpdateIcon from '@mui/icons-material/SystemUpdateAlt';
 import SettingsIcon from '@mui/icons-material/Settings';
-import DocumentUpload from './features/upload/DocumentUpload';
-import DocumentAnalysis from './features/analysis/DocumentAnalysis';
-import DocumentPreview from './features/preview/DocumentPreview';
-import ConvertScreen from './features/convert/ConvertScreen';
-import CategorySelection from './features/category/CategorySelection';
-import CollectionStub from './features/category/CollectionStub';
+import { DocumentUpload } from '@features/upload';
+import { DocumentAnalysis } from '@features/analysis';
+import { DocumentPreview } from '@features/preview';
+import { ConvertScreen } from '@features/convert';
+import { CategorySelection } from '@features/category';
+import { CollectionStub } from '@features/category';
 import {
   DocumentData,
   TemplateType,
@@ -34,8 +34,9 @@ import {
 import { pickTemplate } from './templates';
 import { getAppVersion, hasElectronAPI } from './services/electronApi';
 import { toggleDevTools } from './services/electronApi';
-import UpdateDialog from './features/update/UpdateDialog';
-import SettingsDialog from './features/settings/SettingsDialog';
+import { getBackendDiagnostics } from './services/webApi';
+import { UpdateDialog } from '@features/update';
+import { SettingsDialog } from '@features/settings';
 
 const theme = createTheme({
   palette: {
@@ -96,7 +97,11 @@ function App() {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
-  useEffect(() => initializeDiagnostics(), []);
+  useEffect(() => {
+    // Журнал сам до бэкенда не ходит: источник сводки сервисов даём сверху.
+    setRemoteDiagnostics(getBackendDiagnostics);
+    return initializeDiagnostics();
+  }, []);
 
   useEffect(() => {
     getAppVersion()
