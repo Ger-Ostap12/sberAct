@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, LinearProgress, Typography } from '@mui/material';
 import { useLlmChecksContext } from '../lib/LlmChecksContext';
-import { fieldLabel } from './FieldIssuesPanel';
+import { fieldLabel } from '@shared/lib';
 
 /**
  * Строка хода проверки: «проверено N из M» и поле, которое считается сейчас.

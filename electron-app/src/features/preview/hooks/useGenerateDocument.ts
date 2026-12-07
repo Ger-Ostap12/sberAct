@@ -1,11 +1,10 @@
-import { recordFailure } from '@shared/lib';
+import { fieldLabel, recordFailure } from '@shared/lib';
 import { useState, useCallback } from 'react';
 import { TemplateType } from '@shared/api';
 import { ExtractedData } from '@entities/document';
 import { generateDocument } from '@entities/act';
 import { journalAppend } from '@entities/document';
 import { buildJournalRows } from '@entities/document';
-import { fieldLabel } from '@features/analysis';
 import { GenerationState } from '../types';
 
 interface UseGenerateDocument {

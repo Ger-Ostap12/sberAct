@@ -18,12 +18,14 @@ import DocumentIcon from '@mui/icons-material/LocalOffer';
 import DevToolsIcon from '@mui/icons-material/BugReport';
 import UpdateIcon from '@mui/icons-material/SystemUpdateAlt';
 import SettingsIcon from '@mui/icons-material/Settings';
-import { DocumentUpload } from '@features/upload';
-import { DocumentAnalysis } from '@features/analysis';
-import { DocumentPreview } from '@features/preview';
-import { ConvertScreen } from '@features/convert';
-import { CategorySelection } from '@features/category';
-import { CollectionStub } from '@features/category';
+import {
+  AnalysisPage,
+  CategoryPage,
+  CollectionStubPage,
+  ConvertPage,
+  PreviewPage,
+  UploadPage,
+} from '@pages/wizard';
 import { AnalysisResult, TemplateType } from '@shared/api';
 import { DocumentCategory, DocumentData, ExtractedData } from '@entities/document';
 import { pickTemplate } from './templates';
@@ -175,64 +177,60 @@ function App() {
     toggleDevTools();
   };
 
+  // Шаг без своих данных — не состояние, а сбой перехода: показываем загрузку,
+  // а не пустое окно (утверждения `!` по пропсам это маскировали).
+  const уходНаЗагрузку = (
+    <UploadPage onDocumentUploaded={handleDocumentUploaded} onPdfSelected={handlePdfSelected} />
+  );
+
   const renderCurrentStep = () => {
     switch (currentStep) {
-      case 'upload':
-        return (
-          <DocumentUpload
-            onDocumentUploaded={handleDocumentUploaded}
-            onPdfSelected={handlePdfSelected}
-          />
-        );
       case 'convert':
-        return (
-          <ConvertScreen
-            file={pdfFile!}
-            onComplete={handleConvertComplete}
-            onBack={resetToUpload}
-          />
+        return pdfFile ? (
+          <ConvertPage file={pdfFile} onComplete={handleConvertComplete} onBack={resetToUpload} />
+        ) : (
+          уходНаЗагрузку
         );
       case 'category':
         return (
-          <CategorySelection
-            extractedData={extractedData || undefined}
+          <CategoryPage
+            extractedData={extractedData}
             onSelect={handleCategorySelected}
             onBack={resetToUpload}
           />
         );
       case 'collection-stub':
-        return <CollectionStub onBack={() => setCurrentStep('category')} />;
+        return <CollectionStubPage onBack={() => setCurrentStep('category')} />;
       case 'analysis':
-        return (
-          <DocumentAnalysis
-            documentData={documentData!}
-            extractedData={extractedData || undefined}
+        return documentData ? (
+          <AnalysisPage
+            documentData={documentData}
+            extractedData={extractedData}
             llmCheckJobId={llmCheckJobId}
             mode={analysisMode}
-            onAnalysisComplete={handleAnalysisComplete}
+            onComplete={handleAnalysisComplete}
             onBack={() => setCurrentStep('category')}
             onMainMenu={resetToUpload}
           />
+        ) : (
+          уходНаЗагрузку
         );
       case 'preview':
-        return (
-          <DocumentPreview
-            extractedData={extractedData!}
-            parsedSnapshot={parsedSnapshot.current || undefined}
-            documentName={documentData?.fileName}
-            selectedTemplate={selectedTemplate!}
+        return extractedData && selectedTemplate ? (
+          <PreviewPage
+            extractedData={extractedData}
+            parsedSnapshot={parsedSnapshot.current}
+            documentData={documentData}
+            selectedTemplate={selectedTemplate}
             onDocumentGenerated={handleDocumentGenerated}
             onBack={() => setCurrentStep('analysis')}
             onNewDocument={resetToUpload}
           />
+        ) : (
+          уходНаЗагрузку
         );
       default:
-        return (
-          <DocumentUpload
-            onDocumentUploaded={handleDocumentUploaded}
-            onPdfSelected={handlePdfSelected}
-          />
-        );
+        return уходНаЗагрузку;
     }
   };
 

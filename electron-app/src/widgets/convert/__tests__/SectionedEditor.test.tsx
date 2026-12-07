@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import SectionedEditor from '../SectionedEditor';
+import SectionedEditor from '../ui/SectionedEditor';
 import { DocxSection } from '@shared/api';
 
 // Три блока (Шапка → Основной текст → Просительная) с индексами по порядку.

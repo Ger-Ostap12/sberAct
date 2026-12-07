@@ -199,27 +199,6 @@
           {
             "from": {
               "element": {
-                "type": "features",
-                "captured": {
-                  "name": "preview"
-                }
-              }
-            },
-            "allow": {
-              "to": {
-                "element": {
-                  "type": "features",
-                  "captured": {
-                    "name": "analysis"
-                  }
-                }
-              }
-            },
-            "message": "Временно до §U блока 5.2: подписи полей уедут в entities"
-          },
-          {
-            "from": {
-              "element": {
                 "type": "shared",
                 "captured": {
                   "name": "api"

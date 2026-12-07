@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { journalAppend } from '@entities/document';
 import { LlmCheckResult } from '@shared/api';
 import { markEvent } from '@entities/document';
-import { fieldLabel } from '../sections/FieldIssuesPanel';
+import { fieldLabel } from '@shared/lib';
 import { LlmChecks } from './useLlmChecks';
 
 /**

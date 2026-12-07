@@ -6,6 +6,7 @@ export * from './courts';
 export * from './dates';
 export * from './deathCertificate';
 export * from './diagnostics';
+export * from './fieldLabels';
 export * from './jobKey';
 export * from './judges';
 export * from './log';

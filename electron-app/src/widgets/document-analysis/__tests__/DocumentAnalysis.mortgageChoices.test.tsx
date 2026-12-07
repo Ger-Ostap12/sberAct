@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
 import { MortgageKind } from '@entities/collateral';
 import { DocumentData, ExtractedData } from '@entities/document';
-import { mortgageChoicesError, resetMortgageChoices } from '../lib/mortgageChoices';
+import { mortgageChoicesError, resetMortgageChoices } from '@features/analysis';
 
 // Под покрытием (--coverage) рендер формы на 1700 строк вдвое медленнее,
 // и трёх десятков секунд на три вида ипотеки не хватает.

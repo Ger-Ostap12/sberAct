@@ -61,7 +61,7 @@ export default defineConfig({
       ],
       // Порог равен текущему замеру. Числа НЕ сравнимы с прежними: провайдер
       // v8 считает иначе, чем istanbul у CRA (строки выше, функции ниже).
-      thresholds: { statements: 87, branches: 85, functions: 66, lines: 87 },
+      thresholds: { statements: 87, branches: 86, functions: 69, lines: 87 },
     },
   },
 });

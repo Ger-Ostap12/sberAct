@@ -27,7 +27,7 @@ vi.mock('@entities/converter/api', () => ({
 }));
 
 // Тяжёлая панель PDF (pdfjs) в юнит-тестах не рендерится
-vi.mock('../PdfPanel', () => ({ default: () => <div data-testid="pdf-panel" /> }));
+vi.mock('../ui/PdfPanel', () => ({ default: () => <div data-testid="pdf-panel" /> }));
 
 import { analyzeDocument, analyzeText } from '@entities/document';
 import {
