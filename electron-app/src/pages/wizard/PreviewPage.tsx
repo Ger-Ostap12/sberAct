@@ -1,8 +1,13 @@
 // Шаг «Предпросмотр»: что будет сформировано, генерация и скачивание.
-import React from 'react';
-import { DocumentPreview } from '@widgets/preview';
+// Экран грузится отдельным куском: до выбора актов он не нужен.
+import React, { Suspense, lazy } from 'react';
+import { ScreenLoading } from '@shared/components';
 import type { TemplateType } from '@shared/api';
 import type { DocumentData, ExtractedData } from '@entities/document';
+
+const DocumentPreview = lazy(() =>
+  import('@widgets/preview').then((модуль) => ({ default: модуль.DocumentPreview })),
+);
 
 interface Props {
   extractedData: ExtractedData;
@@ -24,13 +29,15 @@ export const PreviewPage: React.FC<Props> = ({
   onBack,
   onNewDocument,
 }) => (
-  <DocumentPreview
-    extractedData={extractedData}
-    parsedSnapshot={parsedSnapshot || undefined}
-    documentName={documentData?.fileName}
-    selectedTemplate={selectedTemplate}
-    onDocumentGenerated={onDocumentGenerated}
-    onBack={onBack}
-    onNewDocument={onNewDocument}
-  />
+  <Suspense fallback={<ScreenLoading title="Загружаем предпросмотр…" />}>
+    <DocumentPreview
+      extractedData={extractedData}
+      parsedSnapshot={parsedSnapshot || undefined}
+      documentName={documentData?.fileName}
+      selectedTemplate={selectedTemplate}
+      onDocumentGenerated={onDocumentGenerated}
+      onBack={onBack}
+      onNewDocument={onNewDocument}
+    />
+  </Suspense>
 );
