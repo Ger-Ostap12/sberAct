@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, AlertTitle } from '@mui/material';
-import { ExtractedData } from '@/types';
+import { ExtractedData } from '@entities/document';
 
 /**
  * Предупреждение, когда второй независимый способ определения типа документа

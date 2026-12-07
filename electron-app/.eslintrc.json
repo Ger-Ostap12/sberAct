@@ -132,6 +132,7 @@
               "to": {
                 "element": {
                   "types": [
+                    "entities",
                     "shared",
                     "legacy"
                   ]
@@ -217,6 +218,24 @@
             "message": "Временно до §U блока 5.2: подписи полей уедут в entities"
           },
           {
+            "from": {
+              "element": {
+                "type": "shared",
+                "captured": {
+                  "name": "api"
+                }
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "type": "entities"
+                }
+              }
+            },
+            "message": "Описание моста ссылается на DTO сущностей; обратной зависимости нет, циклы сторожит madge"
+          },
+          {
             "disallow": {
               "to": {
                 "element": {
@@ -233,6 +252,25 @@
               }
             },
             "message": "Внутренности чужого модуля: импортируй через его index.ts"
+          },
+          {
+            "from": {
+              "element": {
+                "types": [
+                  "entities",
+                  "shared"
+                ]
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "type": "entities",
+                  "internalPath": "model.ts"
+                }
+              }
+            },
+            "message": "Модель сущности читается напрямую: её фасад тянет слой запросов и даёт кольцо"
           }
         ]
       }

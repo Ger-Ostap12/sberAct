@@ -14,9 +14,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { toInputDate, fromInputDate } from '@shared/lib';
 import { isFnsCreditor } from '@shared/lib';
 import { AmountField } from '@shared/components';
-import { FieldQualityMark } from '@shared/components';
+import { FieldQualityMark } from '@entities/llm-check';
 import LlmFieldHint from '../components/LlmFieldHint';
-import { FieldQuality, MortgageKind } from '@/types';
+import { MortgageKind } from '@entities/collateral';
+import { FieldQuality } from '@entities/llm-check';
 import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 /** Разбивка полей финансов на слагаемые (из нескольких обязательств): ключ поля →

@@ -3,7 +3,7 @@ import React from 'react';
 import { Box, Typography, Card, IconButton, Grid, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
-import { Creditor } from '@/types';
+import { Creditor } from '@entities/creditor';
 import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface CreditorsListSectionProps {

@@ -11,7 +11,7 @@ import {
   redact,
 } from '@shared/lib';
 import { AppError } from '@shared/api';
-import type { ElectronAPI } from '@/services/electronApi';
+import type { ElectronAPI } from '@shared/api';
 
 vi.mock('../../../services/webApi', () => ({
   getBackendDiagnostics: vi.fn(async () => ({ events: [] })),

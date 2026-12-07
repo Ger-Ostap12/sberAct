@@ -13,16 +13,16 @@ import {
   Stack,
   Divider,
 } from '@mui/material';
+import { UpdateCheckResult } from '@shared/api';
 import {
-  updateCheck,
-  updatePickSource,
-  updateDownload,
-  updateApply,
-  onUpdateProgress,
   onConverterProgress,
   onUpdateError,
-  UpdateCheckResult,
-} from '@/services/electronApi';
+  onUpdateProgress,
+  updateApply,
+  updateCheck,
+  updateDownload,
+  updatePickSource,
+} from '@shared/desktop';
 
 interface UpdateDialogProps {
   open: boolean;

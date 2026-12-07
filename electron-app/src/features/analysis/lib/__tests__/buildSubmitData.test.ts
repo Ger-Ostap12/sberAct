@@ -1,5 +1,5 @@
 import { buildSubmitData, SubmitDataInput } from '../buildSubmitData';
-import { ExtractedData } from '@/types';
+import { ExtractedData } from '@entities/document';
 
 const baseAnalysis = (fields: Record<string, string> = {}): ExtractedData => ({
   documentType: 'rtk_application',

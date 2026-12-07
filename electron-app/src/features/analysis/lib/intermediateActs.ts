@@ -1,4 +1,4 @@
-import { ApplicationKind } from '@/types';
+import { ApplicationKind } from '@entities/act';
 
 /** Акты упрощённого производства: при инициировании их не бывает. */
 export const SIMPLIFIED_ACT_IDS = [

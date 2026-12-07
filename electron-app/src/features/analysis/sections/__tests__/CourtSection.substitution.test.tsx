@@ -6,7 +6,7 @@ import {
   judgeSubstitutionError,
   resetJudgeSubstitution,
 } from '@features/analysis/lib/judgeSubstitution';
-import { ExtractedData } from '@/types';
+import { ExtractedData } from '@entities/document';
 
 const main = 'Панова Кристина Олеговна';
 const replacement = 'Тютюник Павел Николаевич';

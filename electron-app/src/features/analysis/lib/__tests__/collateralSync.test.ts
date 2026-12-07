@@ -1,4 +1,4 @@
-import { Collateral } from '@/types';
+import { Collateral } from '@entities/collateral';
 import {
   anyKind,
   hasCardOfKind,

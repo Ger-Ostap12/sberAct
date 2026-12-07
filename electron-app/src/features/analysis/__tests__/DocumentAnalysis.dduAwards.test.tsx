@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '@/types';
+import { DocumentData, ExtractedData } from '@entities/document';
 
 it('в форме ДДУ передаёт выбор требований и обе присуждённые неустойки', async () => {
   const document: DocumentData = {

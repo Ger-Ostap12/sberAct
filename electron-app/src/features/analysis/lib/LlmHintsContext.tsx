@@ -7,7 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { LlmHint, llmHintsCancel, llmHintsStart, llmHintsStatus } from '@/services/electronApi';
+import { llmHintsCancel, llmHintsStart, llmHintsStatus } from '@entities/llm-check';
+import { LlmHint } from '@shared/api';
 import { isLlmHintsEnabled } from '@shared/lib';
 
 /**

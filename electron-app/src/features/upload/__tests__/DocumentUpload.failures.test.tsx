@@ -2,16 +2,23 @@ import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DocumentUpload from '../DocumentUpload';
-import { analyzeDocument, selectFile, hasElectronAPI } from '@/services/electronApi';
+import { analyzeDocument } from '@entities/document';
+import { hasElectronAPI, selectFile } from '@shared/desktop';
 import { AppError, networkError, OFFLINE_TEXT } from '@shared/api';
 
-vi.mock('../../../services/electronApi', () => ({
+vi.mock('@entities/document/api', () => ({
   analyzeDocument: vi.fn(),
+}));
+vi.mock('@entities/llm-check/api', () => ({
+  llmWarmup: vi.fn(),
+}));
+vi.mock('@entities/converter/api', () => ({
   converterStart: vi.fn(),
+}));
+vi.mock('@shared/desktop/desktop', () => ({
   selectFile: vi.fn(),
   hasElectronAPI: vi.fn(() => false),
   getElectronAPI: vi.fn(),
-  llmWarmup: vi.fn(),
 }));
 
 // Сценарии отказа §U 3.3: у каждого — понятный текст, возможность повторить и

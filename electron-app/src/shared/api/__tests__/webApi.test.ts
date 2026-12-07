@@ -1,6 +1,7 @@
 import type { MockedFunction } from 'vitest';
-import { webApi, resetLiveBase, fileNameFromResponse } from '../webApi';
-import { isAppError, OFFLINE_TEXT } from '@shared/api';
+import { webApi } from '../webApi';
+import { fileNameFromResponse, resetLiveBase } from '../transport';
+import { isAppError, OFFLINE_TEXT } from '../appError';
 
 // Мокаем сеть и браузерные API скачивания.
 const okJson = (body: unknown) =>

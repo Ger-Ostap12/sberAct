@@ -6,7 +6,8 @@
 // его как разовое переопределение), поэтому выбор действует всегда.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { ConvertSettings, convertSaveSettings, convertSettings } from '@/services/electronApi';
+import { convertSaveSettings, convertSettings } from '@entities/converter';
+import { ConvertSettings } from '@shared/api';
 import {
   ConverterLlmChoice,
   ConverterProfileChoice,

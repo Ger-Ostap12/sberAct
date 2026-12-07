@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Bank } from '@shared/constants';
 import { normalizeBanks } from '@shared/lib';
 import { log } from '@shared/lib';
-import { getBanks } from '@/services/electronApi';
+import { getBanks } from '@entities/creditor';
 
 /**
  * Загружает единый реестр банков с бэкенда (GET /banks) один раз при монтировании.

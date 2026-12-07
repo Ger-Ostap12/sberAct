@@ -3,10 +3,10 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentPreview from '../DocumentPreview';
 import { ALL_TEMPLATES } from '@/templates';
-import { ExtractedData } from '@/types';
-import { generateDocument } from '@/services/electronApi';
+import { ExtractedData } from '@entities/document';
+import { generateDocument } from '@entities/act';
 
-vi.mock('../../../services/electronApi');
+vi.mock('@entities/act/api');
 const generate = generateDocument as MockedFunction<typeof generateDocument>;
 afterEach(() => vi.clearAllMocks());
 

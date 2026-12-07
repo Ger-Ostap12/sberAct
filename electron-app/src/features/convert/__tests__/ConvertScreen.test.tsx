@@ -5,9 +5,11 @@ import userEvent from '@testing-library/user-event';
 import ConvertScreen from '../ConvertScreen';
 
 // Транспорт — моками: конвертер в тестах не поднимаем
-vi.mock('../../../services/electronApi', () => ({
+vi.mock('@entities/document/api', () => ({
   analyzeDocument: vi.fn(),
   analyzeText: vi.fn(),
+}));
+vi.mock('@entities/converter/api', () => ({
   convertAnalyze: vi.fn(),
   convertCancel: vi.fn(),
   convertDownload: vi.fn(),
@@ -27,9 +29,8 @@ vi.mock('../../../services/electronApi', () => ({
 // Тяжёлая панель PDF (pdfjs) в юнит-тестах не рендерится
 vi.mock('../PdfPanel', () => ({ default: () => <div data-testid="pdf-panel" /> }));
 
+import { analyzeDocument, analyzeText } from '@entities/document';
 import {
-  analyzeDocument,
-  analyzeText,
   convertAnalyze,
   convertCancel,
   convertDownload,
@@ -43,7 +44,7 @@ import {
   converterStart,
   converterStop,
   docxText,
-} from '@/services/electronApi';
+} from '@entities/converter';
 
 const mockStart = converterStart as Mock;
 const mockAnalyze = convertAnalyze as Mock;

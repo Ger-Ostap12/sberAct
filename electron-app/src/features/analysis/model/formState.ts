@@ -2,7 +2,7 @@
 //
 // Домены разведены по файлам (`listsReducer`, `fieldsReducer`, `actsReducer`) и
 // проверяются без рендера; здесь только их сборка и действия верхнего уровня.
-import type { ExtractedData } from '@/types';
+import type { ExtractedData } from '@entities/document';
 import { listsReducer, type ListAction } from './listsReducer';
 import { fieldsReducer, type Fields, type FieldsAction } from './fieldsReducer';
 import { actsReducer, НАЧАЛЬНЫЕ_АКТЫ, type ActsAction, type ActsState } from './actsReducer';

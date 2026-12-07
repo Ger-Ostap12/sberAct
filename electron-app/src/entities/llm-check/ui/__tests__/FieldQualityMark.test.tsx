@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TextField } from '@mui/material';
-import FieldQualityMark from '../FieldQualityMark';
-import { FieldQuality } from '@/types';
+import { FieldQualityMark } from '@entities/llm-check';
+import { FieldQuality } from '@entities/llm-check';
 
 /**
  * Подсветка поля, к которому у разбора есть претензия. Ключевое требование —

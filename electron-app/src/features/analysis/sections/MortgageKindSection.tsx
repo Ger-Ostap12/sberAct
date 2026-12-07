@@ -2,7 +2,7 @@
 // военная ипотека (меняется блок «Финансовые данные» на поля по ЦЖЗ).
 import React from 'react';
 import { Box, Typography, RadioGroup, FormControlLabel, Radio } from '@mui/material';
-import { MortgageKind } from '@/types';
+import { MortgageKind } from '@entities/collateral';
 import { BLOCK_BOX_SX } from '@shared/styles';
 
 interface MortgageKindSectionProps {

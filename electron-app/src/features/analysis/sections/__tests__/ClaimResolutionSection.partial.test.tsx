@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ClaimResolutionSection from '../ClaimResolutionSection';
-import { MortgageKind } from '@/types';
+import { MortgageKind } from '@entities/collateral';
 
 const initial = {
   claimResolution: 'full',

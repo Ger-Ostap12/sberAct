@@ -1,11 +1,13 @@
 // Формы запросов и ответов бэкенда и описание моста Electron.
 //
+// Запись журнала тоже здесь: она ходит через IPC, её форма — часть контракта.
+//
 // Отдельно от реализации, потому что типы нужны обоим слоям транспорта:
 // иначе electronApi и webApi импортируют друг друга по кругу.
-import { AnalysisResult, ExtractedData, FieldIssue } from '../types';
+import type { ExtractedData } from '@entities/document/model';
+import { FieldIssue } from '@entities/llm-check/model';
 import { Bank } from '@shared/constants';
 import { GuardianshipOffice } from '@shared/constants';
-import type { DiagnosticEvent } from '@shared/lib';
 
 // ── Формы запросов/ответов backend (snake_case — как отдаёт Python/preload) ──
 
@@ -444,4 +446,71 @@ declare global {
     /** Фолбэк-функция открытия DevTools из консоли (preload). */
     openDevTools?: () => void;
   }
+}
+
+// Результаты разбора и генерации: ответы бэкенда, а не модели формы.
+export interface AnalysisResult {
+  success: boolean;
+  data?: ExtractedData | undefined;
+  error?: string | undefined;
+  suggestions?: string[] | undefined;
+  /** Номер фоновой LLM-проверки: её ставит бэкенд, форма её не ждёт. */
+  llmCheckJobId?: string | undefined;
+}
+
+export interface GenerationRequest {
+  templateType: string;
+  data: ExtractedData;
+  outputFormat?: 'docx' | 'pdf' | undefined;
+}
+
+export interface GenerationResult {
+  success: boolean;
+  documentId?: string | undefined;
+  filePath?: string | undefined;
+  error?: string | undefined;
+}
+
+export interface GeneratedDocument {
+  id: string;
+  templateType: string;
+  fileName: string;
+  filePath: string;
+  generationDate: Date;
+  status: 'generated' | 'error';
+  errorMessage?: string | undefined;
+}
+
+export interface TemplateType {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  fields: TemplateField[];
+  previewImage?: string | undefined;
+}
+
+export interface TemplateField {
+  name: string;
+  label: string;
+  type: 'text' | 'date' | 'number' | 'select' | 'textarea';
+  required: boolean;
+  defaultValue?: string | undefined;
+  options?: string[] | undefined;
+  validation?: {
+    minLength?: number | undefined;
+    maxLength?: number | undefined;
+    pattern?: string | undefined;
+  };
+}
+
+export interface DiagnosticEvent {
+  time: string;
+  component: string;
+  level: string;
+  message: string;
+  code?: string | undefined;
+  operation?: string | undefined;
+  hint?: string | undefined;
+  incidentId?: string | undefined;
 }

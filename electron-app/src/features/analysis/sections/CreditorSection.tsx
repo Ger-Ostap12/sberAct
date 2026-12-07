@@ -3,8 +3,8 @@ import React from 'react';
 import { Box, Typography, Grid, FormControl, Select, MenuItem } from '@mui/material';
 import { Bank } from '@shared/constants';
 import { matchBankKey, isFnsCreditor, FNS_CREDITOR_KEY } from '@shared/lib';
-import { FieldQualityMark } from '@shared/components';
-import { FieldQuality } from '@/types';
+import { FieldQualityMark } from '@entities/llm-check';
+import { FieldQuality } from '@entities/llm-check';
 import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 
 interface CreditorSectionProps {

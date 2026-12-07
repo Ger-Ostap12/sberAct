@@ -1,5 +1,5 @@
 import { ErrorNotice } from '@shared/components';
-import type { ConverterStartResult } from '@/services/electronApi';
+import type { ConverterStartResult } from '@shared/api';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -27,29 +27,25 @@ import ConvertIcon from '@mui/icons-material/AutoFixHigh';
 import DownloadIcon from '@mui/icons-material/Download';
 import NextIcon from '@mui/icons-material/NavigateNext';
 import SkipIcon from '@mui/icons-material/SkipNext';
-import { AnalysisResult } from '@/types';
+import { AnalysisResult } from '@shared/api';
+import { analyzeDocument, analyzeText } from '@entities/document';
 import {
-  analyzeDocument,
-  analyzeText,
   convertAnalyze,
   convertCancel,
-  converterWarmup,
   convertDownload,
   convertHealth,
-  ConvertHealthResult,
   convertLog,
-  ConvertJobStatus,
   convertNative,
   convertPolish,
   convertProfile,
   convertScan,
   convertStatus,
   converterStart,
-  ConvertScanFlags,
-  DocxSection,
+  converterWarmup,
   docxApplyEdits,
   docxText,
-} from '@/services/electronApi';
+} from '@entities/converter';
+import { ConvertHealthResult, ConvertJobStatus, ConvertScanFlags, DocxSection } from '@shared/api';
 import { AppFailure, toAppFailure } from '@shared/api';
 import { newJobKey } from '@shared/lib';
 import { getConverterLlm, getConverterProfile } from '@shared/lib';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '@/types';
+import { DocumentData, ExtractedData } from '@entities/document';
 
 vi.setConfig({ testTimeout: 30000 });
 const document = (name: string): DocumentData => ({

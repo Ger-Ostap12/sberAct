@@ -14,14 +14,11 @@ import {
 import UploadIcon from '@mui/icons-material/CloudUpload';
 import FileIcon from '@mui/icons-material/Description';
 import { useDropzone } from 'react-dropzone';
-import { DocumentData, AnalysisResult } from '@/types';
-import {
-  analyzeDocument,
-  llmWarmup,
-  selectFile,
-  hasElectronAPI,
-  getElectronAPI,
-} from '@/services/electronApi';
+import { AnalysisResult } from '@shared/api';
+import { DocumentData } from '@entities/document';
+import { analyzeDocument } from '@entities/document';
+import { llmWarmup } from '@entities/llm-check';
+import { getElectronAPI, hasElectronAPI, selectFile } from '@shared/desktop';
 import { isLlmHintsEnabled } from '@shared/lib';
 
 interface DocumentUploadProps {

@@ -3,12 +3,14 @@ import React, { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import RepresentativeSection from '../RepresentativeSection';
 import { buildSubmitData } from '@features/analysis/lib/buildSubmitData';
-import { ExtractedData, MortgageKind, TemplateType } from '@/types';
+import { TemplateType } from '@shared/api';
+import { MortgageKind } from '@entities/collateral';
+import { ExtractedData } from '@entities/document';
 
 import { useGenerateDocument } from '@features/preview';
-import { generateDocument } from '@/services/electronApi';
+import { generateDocument } from '@entities/act';
 
-vi.mock('../../../../services/electronApi');
+vi.mock('@entities/act/api');
 const send = generateDocument as MockedFunction<typeof generateDocument>;
 const template: TemplateType = {
   id: 'mortgage',

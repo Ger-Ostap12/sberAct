@@ -1,4 +1,5 @@
-import { ExtractedData, TemplateType, DocumentCategory } from './types';
+import { TemplateType } from '@shared/api';
+import { DocumentCategory, ExtractedData } from '@entities/document';
 
 // Каталог доступных шаблонов судебных актов.
 // Раньше жил в компоненте TemplateSelection; вынесен сюда, чтобы автоподбор

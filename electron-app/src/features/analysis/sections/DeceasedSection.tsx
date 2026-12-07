@@ -3,7 +3,7 @@ import React from 'react';
 import { Box, Typography, Grid, Card, IconButton, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
-import { Heir } from '@/types';
+import { Heir } from '@entities/debtor';
 import { LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX, BLOCK_BOX_SX } from '@shared/styles';
 import { maskDate, isValidDateStr } from '@shared/lib';
 import { maskDeathCertificate, isValidDeathCertificate } from '@shared/lib';

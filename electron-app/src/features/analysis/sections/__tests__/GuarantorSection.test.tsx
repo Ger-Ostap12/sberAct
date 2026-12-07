@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import GuarantorSection from '../GuarantorSection';
-import { PartyLite } from '@/types';
+import { PartyLite } from '@entities/party';
 
 const makeParty = (over: Partial<PartyLite> = {}): PartyLite => ({
   id: 'g-1',

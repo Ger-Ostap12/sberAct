@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import DebtorsSection from '../DebtorsSection';
-import { Debtor } from '@/types';
+import { Debtor } from '@entities/debtor';
 
 // Карточки должников строятся ОТДЕЛЬНЫМ путём, мимо `fields` (ловушка §J.3), поэтому
 // у претензий контракта к ним свои ключи — `debtors[N].address`, а не плоское имя

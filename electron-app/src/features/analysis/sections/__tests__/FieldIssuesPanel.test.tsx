@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import FieldIssuesPanel from '../FieldIssuesPanel';
-import { FieldIssue } from '@/types';
+import { FieldIssue } from '@entities/llm-check';
 
 /**
  * Панель адресует юриста к полям, которые контракт счёл чужими. Ключевое

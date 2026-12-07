@@ -4,7 +4,7 @@ import { CARD_CHECKED_FIELDS, LlmHintsProvider, useLlmHints } from '../LlmHintsC
 
 const mockStart = vi.fn();
 const mockStatus = vi.fn();
-vi.mock('../../../../services/electronApi', () => ({
+vi.mock('@entities/llm-check/api', () => ({
   llmHintsStart: (...a: unknown[]) => mockStart(...a),
   llmHintsStatus: (...a: unknown[]) => mockStatus(...a),
   llmHintsCancel: vi.fn(),

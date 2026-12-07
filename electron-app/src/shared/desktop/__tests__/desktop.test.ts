@@ -1,14 +1,8 @@
-import {
-  getElectronAPI,
-  getApi,
-  hasElectronAPI,
-  analyzeDocument,
-  generateDocument,
-  downloadAllDocuments,
-  toggleDevTools,
-} from '../electronApi';
+import { getApi, getElectronAPI, hasElectronAPI, toggleDevTools } from '../desktop';
+import { analyzeDocument } from '@entities/document';
+import { downloadAllDocuments, generateDocument } from '@entities/act';
 import { diagnosticEntries } from '@shared/lib';
-import { webApi } from '../webApi';
+import { webApi } from '@shared/api';
 
 const makeApi = () => ({
   isReady: vi.fn(() => true),

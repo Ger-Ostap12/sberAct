@@ -2,9 +2,10 @@ import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import UpdateDialog from './UpdateDialog';
-import { updateCheck, UpdateCheckResult } from '@/services/electronApi';
+import { UpdateCheckResult } from '@shared/api';
+import { updateCheck } from '@shared/desktop';
 
-vi.mock('../../services/electronApi', () => ({
+vi.mock('@shared/desktop/desktop', () => ({
   updateCheck: vi.fn(),
   onUpdateProgress: () => () => {},
   onConverterProgress: () => () => {},

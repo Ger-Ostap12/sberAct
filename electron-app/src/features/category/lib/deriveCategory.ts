@@ -1,4 +1,4 @@
-import { DocumentCategory } from '@/types';
+import { DocumentCategory } from '@entities/document';
 
 /**
  * Деривирует категорию дела из documentType классификатора backend.

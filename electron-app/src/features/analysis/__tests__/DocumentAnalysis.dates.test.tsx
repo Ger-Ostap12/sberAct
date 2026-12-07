@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '@/types';
+import { DocumentData, ExtractedData } from '@entities/document';
 
 it('не передаёт неверную дату в генерацию, после исправления отправляет дату и время в прежнем ISO-формате', () => {
   const documentData: DocumentData = {

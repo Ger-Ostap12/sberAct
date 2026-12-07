@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { BLOCK_BOX_SX } from '@shared/styles';
-import { MortgageKind } from '@/types';
+import { MortgageKind } from '@entities/collateral';
 import {
   awardAmounts,
   AWARD_OPTIONS,

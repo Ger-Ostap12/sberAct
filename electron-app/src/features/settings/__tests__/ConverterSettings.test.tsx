@@ -7,12 +7,12 @@ import { getConverterLlm, getConverterProfile } from '@shared/lib';
 
 // Выбор хранится в настройках приложения, конвертер нужен лишь для пояснения
 // про эту машину. Транспорт — моками.
-vi.mock('../../../services/electronApi', () => ({
+vi.mock('@entities/converter/api', () => ({
   convertSettings: vi.fn(),
   convertSaveSettings: vi.fn(),
 }));
 
-import { convertSaveSettings, convertSettings } from '@/services/electronApi';
+import { convertSaveSettings, convertSettings } from '@entities/converter';
 
 const mockGet = convertSettings as Mock;
 const mockSave = convertSaveSettings as Mock;

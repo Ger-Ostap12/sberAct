@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import MortgagePropertySection from '../MortgagePropertySection';
-import { MortgageProperty } from '@/types';
+import { MortgageProperty } from '@entities/collateral';
 
 const makeProperty = (over: Partial<MortgageProperty> = {}): MortgageProperty => ({
   id: 'mp-1',

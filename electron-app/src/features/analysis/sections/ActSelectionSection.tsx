@@ -18,14 +18,9 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
-import {
-  EntityType,
-  CollateralOption,
-  ApplicationKind,
-  DebtorStatus,
-  RecommendedActs,
-  SelectedAct,
-} from '@/types';
+import { ApplicationKind, RecommendedActs, SelectedAct } from '@entities/act';
+import { CollateralOption } from '@entities/collateral';
+import { DebtorStatus, EntityType } from '@entities/debtor';
 import { CollateralKinds } from '../lib/collateralSync';
 import {
   COLLATERAL_NO_DUTY_ID,

@@ -24,17 +24,12 @@ import { DocumentPreview } from '@features/preview';
 import { ConvertScreen } from '@features/convert';
 import { CategorySelection } from '@features/category';
 import { CollectionStub } from '@features/category';
-import {
-  DocumentData,
-  TemplateType,
-  ExtractedData,
-  AnalysisResult,
-  DocumentCategory,
-} from './types';
+import { AnalysisResult, TemplateType } from '@shared/api';
+import { DocumentCategory, DocumentData, ExtractedData } from '@entities/document';
 import { pickTemplate } from './templates';
-import { getAppVersion, hasElectronAPI } from './services/electronApi';
-import { toggleDevTools } from './services/electronApi';
-import { getBackendDiagnostics } from './services/webApi';
+import { getAppVersion, hasElectronAPI } from '@shared/desktop';
+import { toggleDevTools } from '@shared/desktop';
+import { getBackendDiagnostics } from '@shared/api';
 import { UpdateDialog } from '@features/update';
 import { SettingsDialog } from '@features/settings';
 

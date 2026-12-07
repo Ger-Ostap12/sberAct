@@ -1,3 +1,4 @@
+import type { DiagnosticEvent } from '@shared/api';
 import { AppError, AppFailure, toAppFailure } from '@shared/api';
 
 /**
@@ -11,16 +12,6 @@ export function setRemoteDiagnostics(источник: (() => Promise<unknown>) 
   сводкаСервисов = источник;
 }
 
-export interface DiagnosticEvent {
-  time: string;
-  component: string;
-  level: string;
-  message: string;
-  code?: string | undefined;
-  operation?: string | undefined;
-  hint?: string | undefined;
-  incidentId?: string | undefined;
-}
 const entries: DiagnosticEvent[] = [];
 const listeners = new Set<() => void>();
 let sequence = 0;

@@ -1,9 +1,9 @@
 import type { MockedFunction } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useBanks } from '../useBanks';
-import * as api from '@/services/electronApi';
+import * as api from '@entities/creditor/api';
 
-vi.mock('../../../../services/electronApi');
+vi.mock('@entities/creditor/api');
 const mockedGetBanks = api.getBanks as MockedFunction<typeof api.getBanks>;
 
 afterEach(() => vi.clearAllMocks());

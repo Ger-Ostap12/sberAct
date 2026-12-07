@@ -1,8 +1,10 @@
 import { recordFailure } from '@shared/lib';
 import { useState, useCallback } from 'react';
-import { ExtractedData, TemplateType } from '@/types';
-import { generateDocument, journalAppend } from '@/services/electronApi';
-import { buildJournalRows } from '@shared/lib';
+import { TemplateType } from '@shared/api';
+import { ExtractedData } from '@entities/document';
+import { generateDocument } from '@entities/act';
+import { journalAppend } from '@entities/document';
+import { buildJournalRows } from '@entities/document';
 import { fieldLabel } from '@features/analysis';
 import { GenerationState } from '../types';
 

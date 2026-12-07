@@ -1,6 +1,7 @@
 import { actsReducer, НАЧАЛЬНЫЕ_АКТЫ, type ActsState } from '../actsReducer';
 import { COLLATERAL_NO_DUTY_ID, SIMPLIFIED_ACT_IDS } from '../../lib/intermediateActs';
-import type { Collateral, SelectedAct } from '@/types';
+import type { SelectedAct } from '@entities/act';
+import type { Collateral } from '@entities/collateral';
 
 // Правила выбора актов раньше жили в эффектах формы и проверялись только через
 // рендер всего экрана. Теперь они здесь и проверяются таблицей.

@@ -1,5 +1,5 @@
 import { pickTemplate } from '../templates';
-import { ExtractedData } from '../types';
+import { ExtractedData } from '@entities/document';
 
 const make = (sourceDocumentType: string, documentType?: string): ExtractedData =>
   ({

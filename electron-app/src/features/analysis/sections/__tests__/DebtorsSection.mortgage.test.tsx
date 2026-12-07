@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DebtorsSection from '../DebtorsSection';
-import { Debtor } from '@/types';
+import { Debtor } from '@entities/debtor';
 
 const debtor: Debtor = { id: 'd1', name: 'Иванов Иван', address: 'адрес', inn: '111' };
 

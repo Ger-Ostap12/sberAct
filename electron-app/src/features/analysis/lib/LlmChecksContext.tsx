@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { LlmCheckResult, journalAppend } from '@/services/electronApi';
-import { markEvent } from '@shared/lib';
+import { journalAppend } from '@entities/document';
+import { LlmCheckResult } from '@shared/api';
+import { markEvent } from '@entities/document';
 import { fieldLabel } from '../sections/FieldIssuesPanel';
 import { LlmChecks } from './useLlmChecks';
 

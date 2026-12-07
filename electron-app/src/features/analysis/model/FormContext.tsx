@@ -4,7 +4,11 @@
 // Редьюсер держит экран формы, а провайдер только раздаёт его значение: двух
 // источников правды быть не должно.
 import React, { createContext, useContext, useMemo } from 'react';
-import type { Collateral, Debtor, ExtractedData, Obligation, SelectedAct } from '@/types';
+import type { SelectedAct } from '@entities/act';
+import type { Collateral } from '@entities/collateral';
+import type { Debtor } from '@entities/debtor';
+import type { ExtractedData } from '@entities/document';
+import type { Obligation } from '@entities/obligation';
 import type { FormAction, FormState } from './formState';
 import type { Fields } from './fieldsReducer';
 import type { ActsState } from './actsReducer';

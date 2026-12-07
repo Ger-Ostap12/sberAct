@@ -1,13 +1,8 @@
 // Выбор актов, статус должника и вид заявления. Правила живут здесь, а не в
 // обработчиках формы: их проверяют без рендера.
-import type {
-  ApplicationKind,
-  CollateralOption,
-  DebtorStatus,
-  EntityType,
-  MortgageKind,
-  SelectedAct,
-} from '@/types';
+import type { ApplicationKind, SelectedAct } from '@entities/act';
+import type { CollateralOption, MortgageKind } from '@entities/collateral';
+import type { DebtorStatus, EntityType } from '@entities/debtor';
 import {
   defaultRtkVariant,
   initiationFinalActs,
@@ -26,7 +21,7 @@ import {
   SIMPLIFIED_ACT_IDS,
   simplifiedActsSelected,
 } from '../lib/intermediateActs';
-import type { Collateral } from '@/types';
+import type { Collateral } from '@entities/collateral';
 
 export interface ActsState {
   entityType: EntityType | null;

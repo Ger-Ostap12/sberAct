@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ObligationsSection from '../ObligationsSection';
-import { Obligation } from '@/types';
+import { Obligation } from '@entities/obligation';
 
 const obl: Obligation = {
   id: 'o1',

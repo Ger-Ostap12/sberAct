@@ -55,12 +55,13 @@ export default defineConfig({
         'src/**/*.test.{ts,tsx}',
         'src/**/*.d.ts',
         'src/setupTests.ts',
-        'src/services/contract.ts',
+        'src/shared/api/contract.ts',
+        'src/entities/*/model.ts',
         'src/**/index.ts',
       ],
       // Порог равен текущему замеру. Числа НЕ сравнимы с прежними: провайдер
       // v8 считает иначе, чем istanbul у CRA (строки выше, функции ниже).
-      thresholds: { statements: 84, branches: 85, functions: 64, lines: 84 },
+      thresholds: { statements: 87, branches: 85, functions: 66, lines: 87 },
     },
   },
 });

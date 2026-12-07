@@ -1,13 +1,7 @@
-import {
-  ExtractedData,
-  EntityType,
-  CollateralOption,
-  DebtorStatus,
-  ApplicationKind,
-  SelectedAct,
-  DocumentCategory,
-  MortgageKind,
-} from '@/types';
+import { ApplicationKind, SelectedAct } from '@entities/act';
+import { CollateralOption, MortgageKind } from '@entities/collateral';
+import { DebtorStatus, EntityType } from '@entities/debtor';
+import { DocumentCategory, ExtractedData } from '@entities/document';
 import { formatJudgeName } from '@shared/lib';
 import { withMortgageAwards } from './mortgageAwards';
 

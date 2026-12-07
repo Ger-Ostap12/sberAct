@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentAnalysis from '../DocumentAnalysis';
-import { DocumentData, ExtractedData } from '@/types';
+import { DocumentData, ExtractedData } from '@entities/document';
 
 // Interaction-тесты на CRUD-логику формы (страхуют вынос секций/карточек).
 

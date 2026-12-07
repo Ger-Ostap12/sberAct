@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DeceasedSection from '../DeceasedSection';
-import { Heir } from '@/types';
+import { Heir } from '@entities/debtor';
 
 const heirs: Heir[] = [
   { id: 'heir-1', name: 'Ким Эмма Николаевна', address: '346744, Ростовская обл., с. Кулешовка' },

@@ -1,11 +1,11 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { useLlmChecks } from '../useLlmChecks';
-import { FieldQuality } from '@/types';
+import { FieldQuality } from '@entities/llm-check';
 
 const mockStatus = vi.fn();
 const mockCancel = vi.fn();
-vi.mock('../../../../services/electronApi', () => ({
+vi.mock('@entities/llm-check/api', () => ({
   llmChecksStatus: (...a: unknown[]) => mockStatus(...a),
   llmChecksCancel: (...a: unknown[]) => mockCancel(...a),
 }));

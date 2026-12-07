@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { GuardianshipOffice } from '@shared/constants';
-import { getGuardianshipOffices } from '@/services/electronApi';
+import { getGuardianshipOffices } from '@entities/debtor';
 import { log } from '@shared/lib';
 
 /**

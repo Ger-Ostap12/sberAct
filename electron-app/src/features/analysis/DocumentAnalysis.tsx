@@ -17,25 +17,19 @@ import {
 } from '@mui/material';
 import BackIcon from '@mui/icons-material/ArrowBack';
 import CheckIcon from '@mui/icons-material/CheckCircle';
+import { ApplicationKind, SelectedAct } from '@entities/act';
 import {
-  DocumentData,
-  ExtractedData,
-  Obligation,
   Collateral,
-  CollateralType,
-  EntityType,
   CollateralOption,
-  DebtorStatus,
-  ApplicationKind,
-  SelectedAct,
-  ThirdParty,
-  Creditor,
-  Debtor,
-  Heir,
-  PartyLite,
+  CollateralType,
   MortgageKind,
   MortgageProperty,
-} from '@/types';
+} from '@entities/collateral';
+import { Creditor } from '@entities/creditor';
+import { Debtor, DebtorStatus, EntityType, Heir } from '@entities/debtor';
+import { DocumentData, ExtractedData } from '@entities/document';
+import { Obligation } from '@entities/obligation';
+import { PartyLite, ThirdParty } from '@entities/party';
 import { useBanks } from './hooks/useBanks';
 import { useGuardianshipOffices } from './hooks/useGuardianshipOffices';
 import { extractCollateralData } from '@shared/lib';
@@ -95,6 +89,7 @@ import SolidaryLiabilitySection from './sections/SolidaryLiabilitySection';
 import { findCourtDefaults } from '@shared/lib';
 import { formReducer, НАЧАЛЬНОЕ_СОСТОЯНИЕ } from './model/formState';
 import { FormStateProvider } from './model/FormContext';
+import { managerFields } from '@entities/manager';
 
 interface DocumentAnalysisProps {
   documentData: DocumentData;
@@ -1140,18 +1135,15 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
     return null;
   }
 
-  // Поле «Саморегулируемая организация» управляется видом заявления: «Включение в
-  // РТК» → управляющий уже утверждён, СРО скрыта; иначе (инициирование/самобанкрот)
-  // — суд утверждает управляющего из предложенной СРО, поле показывается.
   const rtkInclusion = applicationKind === 'rtk';
-  const showSroField = !rtkInclusion;
-  // Поле «ФИО» управляющего скрывается там, где конкретный управляющий ещё не
-  // утверждён и в заявлении названа только СРО: банк-инициирование и самобанкрот.
-  // Показывается при РТК (управляющий уже утверждён) и во всех ФНС-заявлениях
-  // (уполномоченный орган указывает кандидатуру). Матрица: см. блок «Управляющий».
   const isSelf = selfBankruptcy;
   const isFns = isFnsCreditor(editedFields.creditorName);
-  const showFioField = !isSelf && (rtkInclusion || isFns);
+  // Матрица видимости полей управляющего — в entities/manager (табличный тест).
+  const { showSro: showSroField, showFio: showFioField } = managerFields({
+    applicationKind,
+    selfBankruptcy,
+    fnsCreditor: isFns,
+  });
 
   return (
     <FormStateProvider state={form} dispatch={dispatch}>

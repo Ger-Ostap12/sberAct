@@ -2,25 +2,26 @@ import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DocumentUpload from '../DocumentUpload';
-import {
-  analyzeDocument,
-  converterStart,
-  selectFile,
-  hasElectronAPI,
-  getElectronAPI,
-} from '@/services/electronApi';
+import { analyzeDocument } from '@entities/document';
+import { converterStart } from '@entities/converter';
+import { getElectronAPI, hasElectronAPI, selectFile } from '@shared/desktop';
 
-vi.mock('../../../services/electronApi', () => ({
+vi.mock('@entities/document/api', () => ({
   analyzeDocument: vi.fn(),
+}));
+// Прогрев LLM экран зовёт при выборе файла: без подмены вызов падал раньше
+// маршрутизации PDF, и тест проверял не то, что заявлено в названии.
+vi.mock('@entities/llm-check/api', () => ({
+  llmWarmup: vi.fn(),
+}));
+vi.mock('@entities/converter/api', () => ({
   converterStart: vi.fn(),
+}));
+vi.mock('@shared/desktop/desktop', () => ({
   selectFile: vi.fn(),
   // Режим задаётся в тесте: браузерная ветка и десктопная ведут себя по-разному.
   hasElectronAPI: vi.fn(() => false),
   getElectronAPI: vi.fn(),
-  // Прогрев LLM экран зовёт при выборе файла. В моке метода не было, и вызов
-  // падал с «llmWarmup is not a function» ещё до маршрутизации PDF — тест
-  // проверял не то, что заявлено в названии.
-  llmWarmup: vi.fn(),
 }));
 
 // Кнопка «Выбрать файл»: в браузере нет моста Electron (selectFile всегда null),

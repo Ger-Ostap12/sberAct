@@ -1,16 +1,11 @@
 // Списки записей разбора (должники, обязательства, залог и прочие): создание,
 // правка и удаление. Чистые функции — проверяются без рендера формы.
-import type {
-  Collateral,
-  Creditor,
-  Debtor,
-  ExtractedData,
-  Heir,
-  MortgageProperty,
-  Obligation,
-  PartyLite,
-  ThirdParty,
-} from '@/types';
+import type { Collateral, MortgageProperty } from '@entities/collateral';
+import type { Creditor } from '@entities/creditor';
+import type { Debtor, Heir } from '@entities/debtor';
+import type { ExtractedData } from '@entities/document';
+import type { Obligation } from '@entities/obligation';
+import type { PartyLite, ThirdParty } from '@entities/party';
 
 /** Новый идентификатор записи: список правится по индексу, но ключи React — по id. */
 function новыйId(префикс: string): string {

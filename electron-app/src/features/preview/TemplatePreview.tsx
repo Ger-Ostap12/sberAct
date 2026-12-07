@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import { ExtractedData } from '@/types';
+import { ExtractedData } from '@entities/document';
 import { TEMPLATE_PREVIEW_SPECS, PreviewRow, TemplatePreviewSpec } from './templatePreviewSpecs';
 
 interface TemplatePreviewProps {

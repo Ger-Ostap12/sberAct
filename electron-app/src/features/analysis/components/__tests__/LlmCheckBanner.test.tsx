@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import LlmCheckBanner from '../LlmCheckBanner';
 import { LlmChecksValue } from '../../lib/LlmChecksContext';
-import { LlmCheckResult } from '@/services/electronApi';
+import { LlmCheckResult } from '@shared/api';
 
 // Контекст подменяем целиком: проверяем поведение баннера, а не сеть.
 let mockValue: LlmChecksValue;

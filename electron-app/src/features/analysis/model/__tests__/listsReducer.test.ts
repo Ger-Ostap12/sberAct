@@ -1,5 +1,5 @@
 import { listsReducer, ЗАГОТОВКИ, type ListKey } from '../listsReducer';
-import type { ExtractedData } from '@/types';
+import type { ExtractedData } from '@entities/document';
 
 // Редьюсер списков проверяется без рендера формы: это и есть смысл переноса
 // правил из обработчиков в модель.

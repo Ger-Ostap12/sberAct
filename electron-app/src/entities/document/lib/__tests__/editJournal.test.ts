@@ -1,5 +1,5 @@
 import { buildJournalRows, markEvent, MANUAL_FIELDS } from '../editJournal';
-import { ExtractedData } from '@/types';
+import { ExtractedData } from '@entities/document';
 
 const разбор = (over: Partial<ExtractedData> = {}): ExtractedData =>
   ({

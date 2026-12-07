@@ -1,12 +1,15 @@
 import type { MockedFunction } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGenerateDocument } from '../useGenerateDocument';
-import * as api from '@/services/electronApi';
-import { ExtractedData, TemplateType } from '@/types';
+import * as api from '@entities/act/api';
+import * as журнал from '@entities/document/api';
+import { TemplateType } from '@shared/api';
+import { ExtractedData } from '@entities/document';
 
-vi.mock('../../../../services/electronApi');
+vi.mock('@entities/act/api');
+vi.mock('@entities/document/api');
 const mockedGenerate = api.generateDocument as MockedFunction<typeof api.generateDocument>;
-const mockedJournal = api.journalAppend as MockedFunction<typeof api.journalAppend>;
+const mockedJournal = журнал.journalAppend as MockedFunction<typeof журнал.journalAppend>;
 
 const baseData = (): ExtractedData => ({
   documentType: 'rtk_application',

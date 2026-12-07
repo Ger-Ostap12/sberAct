@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { isLlmHintsEnabled, setLlmHintsEnabled } from '@shared/lib';
 import ConverterSettings from './ConverterSettings';
-import { journalText } from '@/services/electronApi';
+import { journalText } from '@entities/document';
 
 interface SettingsDialogProps {
   open: boolean;

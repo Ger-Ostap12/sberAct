@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CreditorsListSection from '../CreditorsListSection';
-import { Creditor } from '@/types';
+import { Creditor } from '@entities/creditor';
 
 const cred = (over: Partial<Creditor> = {}): Creditor => ({
   id: 'cr-1',

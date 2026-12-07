@@ -2,9 +2,9 @@ import type { MockedFunction } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import SettingsDialog from '../SettingsDialog';
-import * as api from '@/services/electronApi';
+import * as api from '@entities/document/api';
 
-vi.mock('../../../services/electronApi');
+vi.mock('@entities/document/api');
 vi.mock('../ConverterSettings', () => ({ default: () => null }));
 const mockedJournal = api.journalText as MockedFunction<typeof api.journalText>;
 
