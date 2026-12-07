@@ -51,12 +51,21 @@ function json(ответ: http.ServerResponse, тело: unknown, код = 200) 
   ответ.end(JSON.stringify(тело));
 }
 
+/** Что фейк отвечает на разбор: сценарий теста меняет это между прогонами. */
+export interface Настройки {
+  разбор: Record<string, unknown>;
+  /** Отказ вместо разбора: код HTTP и конверт `detail`, как у настоящего. */
+  отказАнализа: { код: number; code: string; message: string; hint: string } | null;
+}
+
 /** Поднимает фейк и возвращает его вместе с журналом обращений. */
 export function startFakeBackend(): Promise<{
   запросы: string[];
+  настройки: Настройки;
   stop: () => Promise<void>;
 }> {
   const запросы: string[] = [];
+  const настройки: Настройки = { разбор: РАЗБОР, отказАнализа: null };
   const сервер = http.createServer((запрос, ответ) => {
     const путь = (запрос.url || '').split('?')[0];
     запросы.push(запрос.method + ' ' + путь);
@@ -95,7 +104,14 @@ export function startFakeBackend(): Promise<{
 
     if (путь === '/analyze-document' || путь === '/analyze-text') {
       запрос.resume();
-      запрос.on('end', () => json(ответ, { success: true, data: РАЗБОР }));
+      запрос.on('end', () => {
+        const сбой = настройки.отказАнализа;
+        if (сбой) {
+          const { код, ...конверт } = сбой;
+          return отказ(ответ, код, конверт);
+        }
+        return json(ответ, { success: true, data: настройки.разбор });
+      });
       return undefined;
     }
 
@@ -127,6 +143,7 @@ export function startFakeBackend(): Promise<{
     сервер.listen(PORT, '127.0.0.1', () =>
       resolve({
         запросы,
+        настройки,
         stop: () => new Promise((готово) => сервер.close(готово)),
       }),
     );
