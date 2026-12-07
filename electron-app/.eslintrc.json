@@ -43,6 +43,23 @@
           {
             "from": {
               "element": {
+                "type": "entry"
+              }
+            },
+            "allow": {
+              "to": {
+                "element": {
+                  "types": [
+                    "app"
+                  ]
+                }
+              }
+            },
+            "message": "Точка входа окна монтирует вершину app; остальное берётся из неё"
+          },
+          {
+            "from": {
+              "element": {
                 "type": "app"
               }
             },
@@ -54,9 +71,7 @@
                     "widgets",
                     "features",
                     "entities",
-                    "shared",
-                    "services",
-                    "legacy"
+                    "shared"
                   ]
                 }
               }
@@ -75,9 +90,7 @@
                     "widgets",
                     "features",
                     "entities",
-                    "shared",
-                    "services",
-                    "legacy"
+                    "shared"
                   ]
                 }
               }
@@ -95,9 +108,7 @@
                   "types": [
                     "features",
                     "entities",
-                    "shared",
-                    "services",
-                    "legacy"
+                    "shared"
                   ]
                 }
               }
@@ -114,9 +125,7 @@
                 "element": {
                   "types": [
                     "entities",
-                    "shared",
-                    "services",
-                    "legacy"
+                    "shared"
                   ]
                 }
               }
@@ -133,8 +142,7 @@
                 "element": {
                   "types": [
                     "entities",
-                    "shared",
-                    "legacy"
+                    "shared"
                   ]
                 }
               }
@@ -151,46 +159,6 @@
                 "element": {
                   "types": [
                     "shared"
-                  ]
-                }
-              }
-            }
-          },
-          {
-            "from": {
-              "element": {
-                "type": "services"
-              }
-            },
-            "allow": {
-              "to": {
-                "element": {
-                  "types": [
-                    "shared",
-                    "entities",
-                    "legacy"
-                  ]
-                }
-              }
-            }
-          },
-          {
-            "from": {
-              "element": {
-                "type": "legacy"
-              }
-            },
-            "allow": {
-              "to": {
-                "element": {
-                  "types": [
-                    "pages",
-                    "widgets",
-                    "features",
-                    "entities",
-                    "shared",
-                    "services",
-                    "legacy"
                   ]
                 }
               }
@@ -268,7 +236,9 @@
           }
         ]
       }
-    ]
+    ],
+    "boundaries/no-unknown": "error",
+    "boundaries/no-unknown-files": "error"
   },
   "overrides": [
     {
@@ -348,7 +318,8 @@
     },
     {
       "files": [
-        "*.ts"
+        "*.ts",
+        "main/**/*.ts"
       ],
       "excludedFiles": [
         "vite.config.ts",
@@ -360,7 +331,8 @@
       },
       "rules": {
         "no-console": "off",
-        "max-lines": "off"
+        "max-lines": "off",
+        "no-restricted-imports": "off"
       }
     }
   ],
@@ -409,15 +381,9 @@
         ]
       },
       {
-        "type": "services",
-        "pattern": "src/services"
-      },
-      {
-        "type": "legacy",
-        "pattern": "src/*.(ts|tsx)",
-        "capture": [
-          "name"
-        ]
+        "type": "entry",
+        "pattern": "src/index.tsx",
+        "mode": "file"
       }
     ],
     "boundaries/include": [
@@ -427,7 +393,9 @@
     "boundaries/ignore": [
       "src/**/__tests__/**",
       "src/**/*.test.ts",
-      "src/**/*.test.tsx"
+      "src/**/*.test.tsx",
+      "src/setupTests.ts",
+      "src/shared/ipc.d.ts"
     ],
     "import/resolver": {
       "./scripts/eslintAliasResolver.cjs": {}

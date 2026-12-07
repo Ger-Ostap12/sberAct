@@ -1,29 +1,12 @@
 // Вторая часть военной ипотеки: взыскание в пользу ФГКУ «Росвоенипотека» (ЦЖЗ).
 // Поля вводит юрист, расчёт по формулам показывается справочно.
 import React from 'react';
-import { Box, Grid, TextField, Typography } from '@mui/material';
+import { Box, Grid, Typography } from '@mui/material';
 import { AmountField } from '@shared/components';
 import { fromInputDate, toInputDate } from '@shared/lib';
 import { BLOCK_BOX_SX, LABEL_OVERLAP_BOX, LABEL_OVERLAP_SX } from '@shared/styles';
 import { FieldInput } from '../components/FieldInput';
-import { DAYS_IN_YEAR, formatAmount, overdueDays, parseAmount, rawAmount } from '../lib/amounts';
-
-/** Число из строки суммы/ставки (пробелы/запятая/знак). */
-const milNum = (v?: string): number =>
-  parseFloat((v ?? '').toString().replace(/\s/g, '').replace(',', '.')) || 0;
-const milFmt = (n: number): string =>
-  n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** Дни просрочки = разница дат периода (по − с), в днях. 0, если даты пусты/некорректны. */
-const milOverdueDays = (fromStr?: string, toStr?: string): number => {
-  const fromIso = toInputDate(fromStr);
-  const toIso = toInputDate(toStr);
-  if (!fromIso || !toIso) return 0;
-  const from = new Date(fromIso).getTime();
-  const to = new Date(toIso).getTime();
-  if (Number.isNaN(from) || Number.isNaN(to) || to < from) return 0;
-  return Math.round((to - from) / 86400000);
-};
+import { DAYS_IN_YEAR, formatAmount, overdueDays, parseAmount } from '../lib/amounts';
 
 /**
  * Справочная строка формульного расчёта (ориентировочно). НЕ сверка и НЕ ошибка:

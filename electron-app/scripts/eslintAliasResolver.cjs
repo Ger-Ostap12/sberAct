@@ -49,5 +49,8 @@ exports.resolve = function resolve(source, file, config) {
       return { found: false };
     }
   }
-  return node.resolve(source, file, config);
+  // Относительные пути отдаём штатному резолверу, но со СВОИМИ расширениями:
+  // по умолчанию он не знает про .ts/.tsx, и каждый `./модуль` оказывался
+  // «неразрешённым» — правила границ такие импорты просто не видели.
+  return node.resolve(source, file, { ...(config || {}), extensions: РАСШИРЕНИЯ });
 };

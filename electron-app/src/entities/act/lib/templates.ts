@@ -1,9 +1,9 @@
 import { TemplateType } from '@shared/api';
 import { DocumentCategory, ExtractedData } from '@entities/document';
 
-// Каталог доступных шаблонов судебных актов.
-// Раньше жил в компоненте TemplateSelection; вынесен сюда, чтобы автоподбор
-// можно было выполнять без отдельной страницы выбора (App → сразу предпросмотр).
+// Каталог шаблонов судебных актов и автоподбор по разбору. Лежит в сущности
+// акта: это её справочник, а выбирать шаблон приходится и мастеру, и
+// предпросмотру.
 export const ALL_TEMPLATES: TemplateType[] = [
   {
     id: 'rtk_single_obligation',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Grid, Tooltip, Typography } from '@mui/material';
+import { Box, Grid, Typography } from '@mui/material';
 import { AmountField } from '@shared/components';
 import { FieldQualityMark, type FieldQuality } from '@entities/llm-check';
 import type { MortgageKind } from '@entities/collateral';

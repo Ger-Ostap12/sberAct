@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import DocumentPreview from '../DocumentPreview';
-import { ALL_TEMPLATES } from '@/templates';
+import { ALL_TEMPLATES } from '@entities/act';
 import { ExtractedData } from '@entities/document';
 
 // Базовый снапшот вывода предпросмотра по КАЖДОМУ шаблону. Фиксирует текущий

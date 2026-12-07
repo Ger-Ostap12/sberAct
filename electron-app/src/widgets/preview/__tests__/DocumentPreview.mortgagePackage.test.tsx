@@ -2,7 +2,7 @@ import type { MockedFunction } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import DocumentPreview from '../DocumentPreview';
-import { ALL_TEMPLATES } from '@/templates';
+import { ALL_TEMPLATES } from '@entities/act';
 import { ExtractedData } from '@entities/document';
 import { generateDocument } from '@entities/act';
 
