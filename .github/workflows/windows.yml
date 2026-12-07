@@ -75,7 +75,7 @@ jobs:
       - name: Build main process
         run: npm --prefix electron-app run build:electron
       - name: Test CI helpers
-        run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js scripts/tests/package-files.test.js scripts/tests/service-log.test.js scripts/tests/boundaries-contract.test.js
+        run: node --test scripts/tests/ci-contract.test.js scripts/tests/cloud-ci.test.js scripts/tests/picked-files.test.js scripts/tests/backend-routes.test.js scripts/tests/package-files.test.js scripts/tests/service-log.test.js scripts/tests/boundaries-contract.test.js scripts/tests/ipc-contract.test.js
       - name: Check frontend cycles
         run: npm --prefix electron-app run lint:cycles
       - name: Check frontend types
@@ -100,9 +100,14 @@ jobs:
         run: npm run test:updater
       - name: Test installer
         run: npm run test:installer
+      # Сборка нужна на каждом прогоне: сквозной набор запускает СОБРАННОЕ
+      # приложение, а не исходники.
       - name: Build frontend
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: npm run build
+      # Набор сценариев (§U 7.3): банкротство, ипотека, ФНС, самобанкрот,
+      # умерший должник, отказ бэкенда плюс проверки изоляции окна.
+      - name: Test end-to-end
+        run: npx playwright test
       - name: Transfer built frontend
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7

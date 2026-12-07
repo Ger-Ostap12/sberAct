@@ -27,6 +27,7 @@
     "baseline": "node scripts/baseline.mjs",
     "perf": "vitest run --config vitest.perf.config.ts",
     "build:stats": "node scripts/buildStats.mjs",
+    "docs:ipc": "node scripts/ipcContract.mjs",
     "lint:strict": "eslint src scripts main *.ts --ext .ts,.tsx,.js,.mjs --max-warnings=0",
     "build:electron": "tsc -p tsconfig.electron.json",
     "lint:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src"

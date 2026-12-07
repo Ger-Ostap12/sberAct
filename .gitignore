@@ -6,7 +6,11 @@ yarn-error.log*
 
 # Production builds
 /Заявления
-/docs
+# Папка отчётов: замеры и сводки генерируются по требованию и в git не нужны.
+# Документы архитектуры и контракта каналов — нужны, их исключения ниже.
+/docs/*
+!/docs/frontend-architecture.md
+!/docs/ipc-contract.md
 dist/
 build/
 release/
