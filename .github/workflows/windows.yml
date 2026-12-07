@@ -86,6 +86,10 @@ jobs:
         run: npm --prefix electron-app run format:check
       - name: Test frontend
         run: npm --prefix electron-app run test:ci
+      # Замер формы — гейт на изоляцию перерисовок: принятая правка обязана
+      # перерисовывать только свою секцию (§U 6.2).
+      - name: Measure analysis form
+        run: npm --prefix electron-app run perf
       # Теперь это гейт, а не предупреждение: в прод-зависимостях после снятия
       # react-scripts уязвимостей нет. Инструменты сборки сюда не входят.
       - name: Audit frontend dependencies

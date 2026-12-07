@@ -323,6 +323,7 @@
       ],
       "excludedFiles": [
         "vite.config.ts",
+        "vitest.perf.config.ts",
         "src/**",
         "scripts/**"
       ],

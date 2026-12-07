@@ -25,6 +25,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"main/**/*.ts\" \"scripts/**/*.mjs\" \"*.ts\"",
     "test:ci": "vitest run --coverage",
     "baseline": "node scripts/baseline.mjs",
+    "perf": "vitest run --config vitest.perf.config.ts",
+    "build:stats": "node scripts/buildStats.mjs",
     "lint:strict": "eslint src scripts main *.ts --ext .ts,.tsx,.js,.mjs --max-warnings=0",
     "build:electron": "tsc -p tsconfig.electron.json",
     "lint:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src"
@@ -59,6 +61,7 @@
     "jsdom": "^25.0.1",
     "madge": "^8.0.0",
     "prettier": "^3.3.3",
+    "rollup-plugin-visualizer": "^5.14.0",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
     "vitest": "^2.1.8"

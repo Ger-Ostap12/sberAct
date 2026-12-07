@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { visualizer } from 'rollup-plugin-visualizer';
 
 const путь = (относительный: string) => fileURLToPath(new URL(относительный, import.meta.url));
 
@@ -19,9 +20,15 @@ const алиасы = {
 
 // Сборка относительными путями: Electron грузит фронт через file://, и
 // root-absolute `/static/...` там уезжает в корень диска.
+// Карта бандла по требованию: `npm run build:stats` пишет `build/stats.html`
+// и не замедляет обычную сборку.
+const карта = process.env.VISUALIZE
+  ? [visualizer({ filename: 'build/stats.html', gzipSize: true, template: 'treemap' })]
+  : [];
+
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), ...карта],
   resolve: { alias: алиасы },
   // Папка сборки и порт разработки оставлены прежними: на них настроены
   // main.js, CSP, electron-builder и сквозной тест.
@@ -52,6 +59,7 @@ export default defineConfig({
       // реэкспорт).
       exclude: [
         'src/**/__tests__/**',
+        'src/**/__perf__/**',
         'src/**/*.test.{ts,tsx}',
         'src/**/*.d.ts',
         'src/setupTests.ts',
