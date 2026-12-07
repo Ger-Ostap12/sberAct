@@ -7,9 +7,22 @@ import {
   DebtorsSection,
   RepresentativeSection,
   RespondentRepresentativeSection,
+  memoFields,
   type AnalysisFormApi,
 } from '@features/analysis';
 import { SectionSlot } from './SectionSlot';
+// Каждая секция мемоизирована по полям, которые читает сама: принятая
+// правка перерисовывает только свою секцию.
+const Court = memoFields(CourtSection);
+const Dates = memoFields(DatesSection);
+const Debtors = memoFields(DebtorsSection);
+const Creditor = memoFields(CreditorSection);
+const Representative = memoFields(RepresentativeSection);
+const RespondentRepresentative = memoFields(RespondentRepresentativeSection);
+
+// Пустой список одной константой: подстановка нового массива на каждый рендер
+// отменяла мемоизацию секции.
+const ПУСТО: never[] = [];
 
 export const CaseSections: React.FC<{ form: AnalysisFormApi; mode: 'bankruptcy' | 'mortgage' }> = ({
   form,
@@ -20,7 +33,7 @@ export const CaseSections: React.FC<{ form: AnalysisFormApi; mode: 'bankruptcy' 
     <>
       {visible.court && (
         <SectionSlot name="Судебная информация" md={6}>
-          <CourtSection
+          <Court
             editedFields={fields}
             onFieldChange={form.onFieldChange}
             mode={mode}
@@ -31,14 +44,14 @@ export const CaseSections: React.FC<{ form: AnalysisFormApi; mode: 'bankruptcy' 
 
       {visible.dates && (
         <SectionSlot name="Даты и сроки" md={6}>
-          <DatesSection editedFields={fields} onFieldChange={form.onFieldChange} mode={mode} />
+          <Dates editedFields={fields} onFieldChange={form.onFieldChange} mode={mode} />
         </SectionSlot>
       )}
 
       {visible.debtors && (
         <SectionSlot name="Должник" md={6}>
-          <DebtorsSection
-            debtors={data?.debtors || []}
+          <Debtors
+            debtors={data?.debtors ?? ПУСТО}
             entityType={acts.entityType}
             onUpdate={lists.updateDebtor}
             onAdd={lists.addDebtor}
@@ -53,7 +66,7 @@ export const CaseSections: React.FC<{ form: AnalysisFormApi; mode: 'bankruptcy' 
 
       {visible.creditor && (
         <SectionSlot name="Кредитор" md={6}>
-          <CreditorSection
+          <Creditor
             editedFields={fields}
             onFieldChange={form.onFieldChange}
             onCreditorChange={form.onCreditorChange}
@@ -66,16 +79,13 @@ export const CaseSections: React.FC<{ form: AnalysisFormApi; mode: 'bankruptcy' 
 
       {visible.representative && (
         <SectionSlot name="Представитель истца" md={6}>
-          <RepresentativeSection editedFields={fields} onFieldChange={form.onFieldChange} />
+          <Representative editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
 
       {visible.respondentRepresentative && (
         <SectionSlot name="Представитель ответчика" md={6}>
-          <RespondentRepresentativeSection
-            editedFields={fields}
-            onFieldChange={form.onFieldChange}
-          />
+          <RespondentRepresentative editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
     </>

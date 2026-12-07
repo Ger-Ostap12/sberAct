@@ -4,6 +4,9 @@ export * from './lib/LlmHintsContext';
 export { default as FieldIssuesPanel } from './sections/FieldIssuesPanel';
 export * from './sections/FieldIssuesPanel';
 
+// Мемоизация секции по прочитанным полям: ею виджет оборачивает секции.
+export { memoFields } from './lib/memoFields';
+
 // Правила обязательного выбора по ипотеке: их проверяет и виджет.
 export * from './lib/mortgageChoices';
 

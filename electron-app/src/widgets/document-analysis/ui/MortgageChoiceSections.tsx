@@ -5,9 +5,15 @@ import {
   ClaimResolutionSection,
   MortgageKindSection,
   SolidaryLiabilitySection,
+  memoFields,
   type AnalysisFormApi,
 } from '@features/analysis';
 import { SectionSlot } from './SectionSlot';
+// Каждая секция мемоизирована по полям, которые читает сама: принятая
+// правка перерисовывает только свою секцию.
+const MortgageKind = memoFields(MortgageKindSection);
+const SolidaryLiability = memoFields(SolidaryLiabilitySection);
+const ClaimResolution = memoFields(ClaimResolutionSection);
 
 export const MortgageChoiceSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) => {
   const { fields, acts, visible } = form;
@@ -15,19 +21,19 @@ export const MortgageChoiceSections: React.FC<{ form: AnalysisFormApi }> = ({ fo
     <>
       {visible.mortgageKind && (
         <SectionSlot name="Вид ипотеки">
-          <MortgageKindSection mortgageKind={acts.mortgageKind} onChange={form.setMortgageKind} />
+          <MortgageKind mortgageKind={acts.mortgageKind} onChange={form.setMortgageKind} />
         </SectionSlot>
       )}
 
       {visible.solidaryLiability && (
         <SectionSlot name="Солидарность">
-          <SolidaryLiabilitySection editedFields={fields} onFieldChange={form.onFieldChange} />
+          <SolidaryLiability editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
 
       {visible.claimResolution && (
         <SectionSlot name="Удовлетворение иска">
-          <ClaimResolutionSection
+          <ClaimResolution
             editedFields={fields}
             onFieldChange={form.onFieldChange}
             mortgageKind={acts.mortgageKind}

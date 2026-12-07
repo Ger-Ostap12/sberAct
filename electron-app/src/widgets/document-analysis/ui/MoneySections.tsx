@@ -7,9 +7,21 @@ import {
   ObligationsSection,
   PaymentOrdersSection,
   PriorCollectionSection,
+  memoFields,
   type AnalysisFormApi,
 } from '@features/analysis';
 import { SectionSlot } from './SectionSlot';
+// Каждая секция мемоизирована по полям, которые читает сама: принятая
+// правка перерисовывает только свою секцию.
+const Finances = memoFields(FinancesSection);
+const PaymentOrders = memoFields(PaymentOrdersSection);
+const PriorCollection = memoFields(PriorCollectionSection);
+const Obligations = memoFields(ObligationsSection);
+const Collateral = memoFields(CollateralSection);
+
+// Пустой список одной константой: подстановка нового массива на каждый рендер
+// отменяла мемоизацию секции.
+const ПУСТО: never[] = [];
 
 export const MoneySections: React.FC<{
   form: AnalysisFormApi;
@@ -21,7 +33,7 @@ export const MoneySections: React.FC<{
       {visible.finances && (
         // Военная ипотека показывает суммы банка и ЦЖЗ — ей нужна вся строка.
         <SectionSlot name="Финансы" md={isMortgage && acts.mortgageKind === 'military' ? 12 : 6}>
-          <FinancesSection
+          <Finances
             editedFields={fields}
             onFieldChange={form.onFieldChange}
             financeBreakdown={data?.financeBreakdown}
@@ -35,20 +47,20 @@ export const MoneySections: React.FC<{
           скрыт, а даты ПП депозит и ГП нужны при любом заявителе. */}
       {visible.paymentOrders && (
         <SectionSlot name="Платёжные поручения" md={6}>
-          <PaymentOrdersSection editedFields={fields} onFieldChange={form.onFieldChange} />
+          <PaymentOrders editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
 
       {visible.priorCollection && (
         <SectionSlot name="Сведения о взыскании" md={6}>
-          <PriorCollectionSection editedFields={fields} onFieldChange={form.onFieldChange} />
+          <PriorCollection editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
 
       {visible.obligations && (
         <SectionSlot name="Обязательства" md={6}>
-          <ObligationsSection
-            obligations={data?.obligations || []}
+          <Obligations
+            obligations={data?.obligations ?? ПУСТО}
             onUpdate={lists.updateObligation}
             onAdd={lists.addObligation}
             onRemove={lists.removeObligation}
@@ -59,8 +71,8 @@ export const MoneySections: React.FC<{
 
       {visible.collateral && (
         <SectionSlot name="Залог">
-          <CollateralSection
-            collaterals={data?.collaterals || []}
+          <Collateral
+            collaterals={data?.collaterals ?? ПУСТО}
             onUpdate={lists.updateCollateral}
             onAdd={lists.addCollateral}
             onRemove={lists.removeCollateral}

@@ -21,6 +21,7 @@ import {
   LlmChecksProvider,
   LlmHintsProgress,
   LlmHintsProvider,
+  memoFields,
   useAnalysisForm,
 } from '@features/analysis';
 import { ActSelectionBlock } from './ui/ActSelectionBlock';
@@ -32,6 +33,12 @@ import { MoneySections } from './ui/MoneySections';
 import { MortgageChoiceSections } from './ui/MortgageChoiceSections';
 import { PartyListSections } from './ui/PartyListSections';
 import { StatusSections } from './ui/StatusSections';
+
+// Шапки проверки полей правок не читают: без мемоизации они перерисовываются
+// на каждую принятую правку вместе с формой.
+const Issues = memoFields(FieldIssuesPanel);
+const ChecksProgress = memoFields(LlmChecksProgress);
+const HintsProgress = memoFields(LlmHintsProgress);
 
 interface DocumentAnalysisProps {
   documentData: DocumentData;
@@ -134,7 +141,7 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                 {/* Адресный список подозрительных полей от контракта поля: что
                     вычищено и что стоит сверить. Стоит первым — это то, что юрист
                     смотрит раньше остальной формы. */}
-                <FieldIssuesPanel issues={llm.issues} />
+                <Issues issues={llm.issues} />
 
                 <LlmChecksProvider
                   checks={llm.checks}
@@ -147,8 +154,8 @@ const DocumentAnalysis: React.FC<DocumentAnalysisProps> = ({
                     enabled={isMortgage}
                     mortgageKind={acts.mortgageKind}
                   >
-                    <LlmChecksProgress />
-                    <LlmHintsProgress />
+                    <ChecksProgress />
+                    <HintsProgress />
 
                     <Grid container spacing={2} sx={{ width: '100%' }}>
                       <MortgageChoiceSections form={form} />

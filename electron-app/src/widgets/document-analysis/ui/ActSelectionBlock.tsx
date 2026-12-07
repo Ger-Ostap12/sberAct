@@ -3,7 +3,10 @@
 import React from 'react';
 import { Grid } from '@mui/material';
 import { SectionBoundary } from '@shared/components';
-import { ActSelectionSection, type AnalysisFormApi } from '@features/analysis';
+import { ActSelectionSection, memoFields, type AnalysisFormApi } from '@features/analysis';
+
+// Блок выбора актов полей не читает: правка поля его не касается.
+const ActSelection = memoFields(ActSelectionSection);
 
 interface Props {
   form: AnalysisFormApi;
@@ -17,7 +20,7 @@ export const ActSelectionBlock: React.FC<Props> = ({ form, anchor }) => {
   return (
     <Grid item xs={12} ref={anchor}>
       <SectionBoundary name="Выбор актов">
-        <ActSelectionSection
+        <ActSelection
           entityType={acts.entityType}
           setEntityType={form.setEntityType}
           collateralOption={acts.collateralOption}

@@ -11,9 +11,22 @@ import {
   LiquidationSection,
   ManagerSection,
   PriorCollectionSection,
+  memoFields,
   type AnalysisFormApi,
 } from '@features/analysis';
 import { SectionSlot } from './SectionSlot';
+// Каждая секция мемоизирована по полям, которые читает сама: принятая
+// правка перерисовывает только свою секцию.
+const Manager = memoFields(ManagerSection);
+const Finances = memoFields(FinancesSection);
+const PriorCollection = memoFields(PriorCollectionSection);
+const Liquidation = memoFields(LiquidationSection);
+const AbsentDebtor = memoFields(AbsentDebtorSection);
+const Deceased = memoFields(DeceasedSection);
+
+// Пустой список одной константой: подстановка нового массива на каждый рендер
+// отменяла мемоизацию секции.
+const ПУСТО: never[] = [];
 
 export const StatusSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) => {
   const { fields, data, visible, manager, llm, lists } = form;
@@ -24,7 +37,7 @@ export const StatusSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) =>
           <Grid container spacing={3}>
             <Grid item xs={12} md={6}>
               <SectionBoundary name="Управляющий">
-                <ManagerSection
+                <Manager
                   editedFields={fields}
                   onFieldChange={form.onFieldChange}
                   showSro={manager.showSro}
@@ -34,7 +47,7 @@ export const StatusSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) =>
               {visible.financesInFnsColumn && (
                 <Box sx={{ mt: 3 }}>
                   <SectionBoundary name="Финансы">
-                    <FinancesSection
+                    <Finances
                       editedFields={fields}
                       onFieldChange={form.onFieldChange}
                       financeBreakdown={data?.financeBreakdown}
@@ -46,7 +59,7 @@ export const StatusSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) =>
             </Grid>
             <Grid item xs={12} md={6}>
               <SectionBoundary name="Сведения о взыскании">
-                <PriorCollectionSection editedFields={fields} onFieldChange={form.onFieldChange} />
+                <PriorCollection editedFields={fields} onFieldChange={form.onFieldChange} />
               </SectionBoundary>
             </Grid>
           </Grid>
@@ -55,7 +68,7 @@ export const StatusSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) =>
 
       {visible.manager && (
         <SectionSlot name="Управляющий" md={6}>
-          <ManagerSection
+          <Manager
             editedFields={fields}
             onFieldChange={form.onFieldChange}
             showSro={manager.showSro}
@@ -66,22 +79,22 @@ export const StatusSections: React.FC<{ form: AnalysisFormApi }> = ({ form }) =>
 
       {visible.liquidation && (
         <SectionSlot name="Ликвидация" md={6}>
-          <LiquidationSection editedFields={fields} onFieldChange={form.onFieldChange} />
+          <Liquidation editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
 
       {visible.absentDebtor && (
         <SectionSlot name="Отсутствующий должник" md={6}>
-          <AbsentDebtorSection editedFields={fields} onFieldChange={form.onFieldChange} />
+          <AbsentDebtor editedFields={fields} onFieldChange={form.onFieldChange} />
         </SectionSlot>
       )}
 
       {visible.deceased && (
         <SectionSlot name="Умерший должник" md={6}>
-          <DeceasedSection
+          <Deceased
             editedFields={fields}
             onFieldChange={form.onFieldChange}
-            heirs={data?.heirs || []}
+            heirs={data?.heirs ?? ПУСТО}
             onHeirUpdate={lists.updateHeir}
             onHeirAdd={lists.addHeir}
             onHeirRemove={lists.removeHeir}

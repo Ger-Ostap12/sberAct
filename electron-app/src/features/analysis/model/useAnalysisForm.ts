@@ -24,6 +24,8 @@ import { useFormSync } from './useFormSync';
 import { useListHandlers } from './useListHandlers';
 import { useLlmBridge } from './useLlmBridge';
 
+const ПУСТОЙ_ЗАЛОГ: never[] = [];
+
 interface Вход {
   documentData: DocumentData;
   extractedData: ExtractedData | undefined;
@@ -43,6 +45,9 @@ export function useAnalysisForm({
   const [form, dispatch] = useReducer(formReducer, НАЧАЛЬНОЕ_СОСТОЯНИЕ);
   const { fields, data, acts } = form;
   const fnsCreditor = isFnsCreditor(fields.creditorName);
+
+  // Один и тот же пустой список: `|| []` давал новую ссылку и отменял мемоизацию.
+  const collaterals = data?.collaterals ?? ПУСТОЙ_ЗАЛОГ;
 
   const banks = useBanks();
   const guardianshipOffices = useGuardianshipOffices();
@@ -131,6 +136,53 @@ export function useAnalysisForm({
     [dispatch, banks],
   );
 
+  // Обработчики залога и актов отдельной памяткой: они зависят от карточек
+  // залога, а правка поля не должна менять ссылки на них.
+  const актыИЗалог = useMemo(
+    () => ({
+      // Групповая правка актов: набор финальных переставит правило по контексту.
+      setActSelections: (ids: string[], selected: boolean) =>
+        dispatch({ type: 'acts/bulk', ids, selected, introducedProcedure }),
+
+      /** Снять галку вида, под которой живёт карточка, нельзя: состав залога в
+       *  акте разойдётся с тем, что юрист видит в блоке «Залог». */
+      toggleCollateralKind: (kind: keyof CollateralKinds, checked: boolean) => {
+        if (!checked && hasCardOfKind(kind, collaterals)) {
+          dispatch({
+            type: 'notice/collateral',
+            value: `«${KIND_LABEL[kind]}» подтверждён карточкой в блоке «Залог» — сначала удалите карточку.`,
+          });
+          return;
+        }
+        dispatch({ type: 'notice/collateral', value: null });
+        dispatch({ type: 'collateralKinds/toggle', kind, checked });
+      },
+
+      selectNoCollateral: () => {
+        if (collaterals.length > 0) {
+          dispatch({
+            type: 'notice/collateral',
+            value: 'В блоке «Залог» есть карточки — удалите их, чтобы выбрать «Без залога».',
+          });
+          return;
+        }
+        dispatch({ type: 'notice/collateral', value: null });
+        dispatch({ type: 'collateralKinds/set', value: NO_COLLATERAL });
+      },
+
+      /** Отмечен вид залога без карточки: акт напечатает залог, которого в форме
+       *  не видно, поэтому переход не даём и говорим, что заполнить. */
+      noticeMissingCollateral: (kinds: string[]) =>
+        dispatch({
+          type: 'notice/collateral',
+          value:
+            `Отмечено: ${kinds.join(', ')} — но карточка залога не заполнена. ` +
+            'Заполните её в блоке «Залог» или снимите галку.',
+        }),
+    }),
+    [dispatch, collaterals, introducedProcedure],
+  );
+
   return {
     form,
     dispatch,
@@ -150,50 +202,11 @@ export function useAnalysisForm({
     mortgageChoiceError,
     notices: form.notices,
     ...handlers,
-
-    // Групповая правка актов: набор финальных переставит правило по контексту.
-    setActSelections: (ids: string[], selected: boolean) =>
-      dispatch({ type: 'acts/bulk', ids, selected, introducedProcedure }),
-
-    /** Снять галку вида, под которой живёт карточка, нельзя: состав залога в
-     *  акте разойдётся с тем, что юрист видит в блоке «Залог». */
-    toggleCollateralKind: (kind: keyof CollateralKinds, checked: boolean) => {
-      if (!checked && hasCardOfKind(kind, data?.collaterals || [])) {
-        dispatch({
-          type: 'notice/collateral',
-          value: `«${KIND_LABEL[kind]}» подтверждён карточкой в блоке «Залог» — сначала удалите карточку.`,
-        });
-        return;
-      }
-      dispatch({ type: 'notice/collateral', value: null });
-      dispatch({ type: 'collateralKinds/toggle', kind, checked });
-    },
-
-    selectNoCollateral: () => {
-      if ((data?.collaterals || []).length > 0) {
-        dispatch({
-          type: 'notice/collateral',
-          value: 'В блоке «Залог» есть карточки — удалите их, чтобы выбрать «Без залога».',
-        });
-        return;
-      }
-      dispatch({ type: 'notice/collateral', value: null });
-      dispatch({ type: 'collateralKinds/set', value: NO_COLLATERAL });
-    },
+    ...актыИЗалог,
 
     /** Отмечен вид залога, а карточки нет: акт напечатает залог, которого в
      *  форме не видно. */
-    missingCollateralCards: () => kindsWithoutCards(acts.collateralKinds, data?.collaterals || []),
-
-    /** Отмечен вид залога без карточки: акт напечатает залог, которого в форме
-     *  не видно, поэтому переход не даём и говорим, что заполнить. */
-    noticeMissingCollateral: (kinds: string[]) =>
-      dispatch({
-        type: 'notice/collateral',
-        value:
-          `Отмечено: ${kinds.join(', ')} — но карточка залога не заполнена. ` +
-          'Заполните её в блоке «Залог» или снимите галку.',
-      }),
+    missingCollateralCards: () => kindsWithoutCards(acts.collateralKinds, collaterals),
 
     submit: () => {
       if (!data) return;

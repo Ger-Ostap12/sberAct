@@ -7,9 +7,22 @@ import {
   GuarantorSection,
   MortgagePropertySection,
   ThirdPartiesSection,
+  memoFields,
   type AnalysisFormApi,
 } from '@features/analysis';
 import { SectionSlot } from './SectionSlot';
+// Каждая секция мемоизирована по полям, которые читает сама: принятая
+// правка перерисовывает только свою секцию.
+const ThirdParties = memoFields(ThirdPartiesSection);
+const CreditorsList = memoFields(CreditorsListSection);
+const Family = memoFields(FamilySection);
+const Coborrower = memoFields(CoborrowerSection);
+const Guarantor = memoFields(GuarantorSection);
+const MortgageProperty = memoFields(MortgagePropertySection);
+
+// Пустой список одной константой: подстановка нового массива на каждый рендер
+// отменяла мемоизацию секции.
+const ПУСТО: never[] = [];
 
 export const PartyListSections: React.FC<{
   form: AnalysisFormApi;
@@ -20,8 +33,8 @@ export const PartyListSections: React.FC<{
     <>
       {visible.thirdParties && (
         <SectionSlot name="Третьи лица" md={6}>
-          <ThirdPartiesSection
-            thirdParties={data?.thirdParties || []}
+          <ThirdParties
+            thirdParties={data?.thirdParties ?? ПУСТО}
             onUpdate={lists.updateThirdParty}
             onAdd={lists.addThirdParty}
             onRemove={lists.removeThirdParty}
@@ -32,8 +45,8 @@ export const PartyListSections: React.FC<{
 
       {visible.creditorsList && (
         <SectionSlot name="Список кредиторов" md={6}>
-          <CreditorsListSection
-            creditors={data?.creditors || []}
+          <CreditorsList
+            creditors={data?.creditors ?? ПУСТО}
             onUpdate={lists.updateCreditor}
             onAdd={lists.addCreditor}
             onRemove={lists.removeCreditor}
@@ -43,7 +56,7 @@ export const PartyListSections: React.FC<{
 
       {visible.family && (
         <SectionSlot name="Семья и опека" md={6}>
-          <FamilySection
+          <Family
             editedFields={fields}
             onFieldChange={form.onFieldChange}
             offices={form.guardianshipOffices}
@@ -53,8 +66,8 @@ export const PartyListSections: React.FC<{
 
       {visible.coborrower && (
         <SectionSlot name="Созаёмщик" md={6}>
-          <CoborrowerSection
-            coborrowers={data?.coborrowers || []}
+          <Coborrower
+            coborrowers={data?.coborrowers ?? ПУСТО}
             onUpdate={lists.updateCoborrower}
             onAdd={lists.addCoborrower}
             onRemove={lists.removeCoborrower}
@@ -64,8 +77,8 @@ export const PartyListSections: React.FC<{
 
       {visible.guarantor && (
         <SectionSlot name="Поручитель" md={6}>
-          <GuarantorSection
-            guarantors={data?.guarantors || []}
+          <Guarantor
+            guarantors={data?.guarantors ?? ПУСТО}
             onUpdate={lists.updateGuarantor}
             onAdd={lists.addGuarantor}
             onRemove={lists.removeGuarantor}
@@ -75,8 +88,8 @@ export const PartyListSections: React.FC<{
 
       {visible.mortgageProperty && (
         <SectionSlot name="Недвижимость" md={6}>
-          <MortgagePropertySection
-            mortgageProperties={data?.mortgageProperties || []}
+          <MortgageProperty
+            mortgageProperties={data?.mortgageProperties ?? ПУСТО}
             onUpdate={lists.updateMortgageProperty}
             onAdd={lists.addMortgageProperty}
             onRemove={lists.removeMortgageProperty}
