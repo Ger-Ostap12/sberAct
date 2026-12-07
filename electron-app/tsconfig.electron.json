@@ -32,6 +32,7 @@
     "serviceLog.ts",
     "converter-update.ts",
     "update-package.ts",
-    "src/shared/ipc.d.ts"
+    "src/shared/ipc.d.ts",
+    "main/**/*.ts"
   ]
 }

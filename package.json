@@ -40,6 +40,8 @@
       "!electron-app/build/**/*.map",
       "!electron-app/*.js.map",
       "electron-app/main.js",
+      "electron-app/main/**/*.js",
+      "!electron-app/main/**/*.js.map",
       "electron-app/updater.js",
       "electron-app/preload.js",
       "electron-app/diagnostics.js",
